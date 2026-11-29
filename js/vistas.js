@@ -92,6 +92,11 @@
       L.DomEvent.disableClickPropagation(c); return c; } });
     new C().addTo(m);
   }
+  // Estadísticas (Labores e Incidencias): una fila de cabecera (título de las barras · título de la tabla y selectores), que queda fija
+  // arriba al bajar por dentro, y debajo las barras (una cuarta parte) alineadas con las filas de la tabla (el resto)
+  const cuerpoEst = (titBarras, barras, titTabla, selectores, tabla) =>
+    '<div class="estcab"><h3 class="lbl estbar">' + titBarras + '</h3><div class="esttab"><h3 class="lbl">' + titTabla + '</h3><span class="estsel">' + selectores + '</span></div></div>'
+    + '<div class="fila" style="margin:0"><div class="estbar"><div class="estbars">' + barras + '</div></div><div class="esttab">' + tabla + '</div></div>';
   // Encuadra el mapa para que se vean todos los puntos ([lat, lon]); uno solo, de cerca. Devuelve false si no hay ninguno
   function encuadrar(m, b) {
     if (!b.length) return false;
@@ -389,8 +394,7 @@
     const selVal = sel('data-isval', [['v', 'Número', 'Número de incidencias'], ['p', '%', 'En % del total de cada fila']], enPct ? 'p' : 'v', 'Mostrar las incidencias en');
     const selVis = sel('data-isvis', [['tipo', 'Tipos'], ['emp', 'Operarios']], porEmp ? 'emp' : 'tipo', 'Ver por');
     return '<details class="pleg card" data-pleg="ires"' + (pl.ires ? '' : ' open') + '><summary><h2>Estadísticas</h2></summary><div class="plegc">'
-      + '<div class="fila" style="margin:0"><div class="estbar"><h3 class="lbl">' + (porEmp ? 'Por operario' : 'Por tipo') + ' · % de ' + nomCol + '</h3><div class="estbars">' + barras + '</div></div>'
-      + '<div class="esttab"><div class="estcab"><h3 class="lbl">Distribución de las incidencias por ' + (porEmp ? 'tipo' : 'operario') + '</h3><span class="estsel">' + selVal + selVis + '</span></div>' + tabla + '</div></div>'
+      + cuerpoEst((porEmp ? 'Por operario' : 'Por tipo') + ' · % de ' + nomCol, barras, 'Distribución de las incidencias por ' + (porEmp ? 'tipo' : 'operario'), selVal + selVis, tabla)
       + '</div></details>';
   }
 
@@ -667,8 +671,7 @@
       + '</tbody></table></div>';
     const selVis = '<div class="seg svis" role="group" aria-label="Ver por">' + [['lab', 'Labores'], ['emp', 'Operarios']].map(([k, t]) => '<button type="button" data-svis="' + k + '" class="' + ((porEmp ? 'emp' : 'lab') === k ? 'on' : '') + '" aria-pressed="' + ((porEmp ? 'emp' : 'lab') === k) + '">' + t + '</button>').join('') + '</div>';
     const selVal = '<div class="seg svis" role="group" aria-label="Mostrar el tiempo en">' + [['v', 'Duración'], ['p', '%']].map(([k, t]) => '<button type="button" data-sval="' + k + '" class="' + ((enPct ? 'p' : 'v') === k ? 'on' : '') + '" aria-pressed="' + ((enPct ? 'p' : 'v') === k) + '"' + (k === 'p' ? ' title="Tiempo en % del total de cada fila"' : ' title="Tiempo en horas"') + '>' + t + '</button>').join('') + '</div>';
-    const resumenH = labs.length ? plegable('lres', 'Estadísticas', '<div class="fila" style="margin:0"><div class="estbar"><h3 class="lbl">' + (porEmp ? 'Por operario' : 'Por labor') + ' · % de ' + nomCol + '</h3><div class="estbars">' + barras + '</div></div>'
-      + '<div class="esttab"><div class="estcab"><h3 class="lbl">Distribución del tiempo por ' + (porEmp ? 'labor' : 'jornalero') + '</h3><span class="estsel">' + selVal + selVis + '</span></div>' + tabla + '</div></div>', 'card') : '';
+    const resumenH = labs.length ? plegable('lres', 'Estadísticas', cuerpoEst((porEmp ? 'Por operario' : 'Por labor') + ' · % de ' + nomCol, barras, 'Distribución del tiempo por ' + (porEmp ? 'labor' : 'jornalero'), selVal + selVis, tabla), 'card') : '';
 
     const l = G.labFiltradas(), sels = G.labSeleccionadas(), sel = sels[0], multi = sels.length > 1, enSel = new Set(sels.map(a => a.id));
     const todas = l.length > 1 && sels.length === l.length;

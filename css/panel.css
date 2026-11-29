@@ -361,3 +361,8 @@ details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height
 @media (max-width:900px){.estbar,.esttab{flex:1 1 100%}}
 .estscroll{overflow-x:auto}
 .estscroll .t th:first-child,.estscroll .t td:first-child{position:sticky;left:0;z-index:1;background:#fff;box-shadow:inset -1px 0 0 #eceee3}
+/* Estadísticas: fila de cabecera (títulos y selectores) fija arriba al bajar por dentro; mismas proporciones y separación que barras y tabla */
+.estcab{position:sticky;top:0;z-index:3;background:#fff;gap:16px;align-items:center;margin:0 0 6px;padding:2px 0 8px}
+.estcab > .esttab{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 10px}
+.estcab h3{margin:0}
+@media (max-width:900px){.estcab{flex-wrap:wrap;gap:6px}}
