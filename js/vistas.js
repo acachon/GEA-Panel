@@ -435,7 +435,8 @@
   // Selección (una o varias filas), igual que en Incidencias
   G.labSeleccionadas = () => { const l = G.labFiltradas(), q = S().labSels || []; const v = l.filter(a => q.includes(a.id)); return v.length ? v : l.slice(0, 1); };
   const chipLab = a => /paus/i.test(a.estado) ? '<span class="chip c-av">En pausa</span>' : /curso/i.test(a.estado) ? '<span class="chip c-ok">En curso</span>' : '<span class="chip c-gr">Cerrada</span>';
-  const horario = a => G.hhmm(a.t) + '–' + G.hhmm(a.fin);
+  // Horario inicio–fin; si la labor no está cerrada (en curso o en pausa), el fin es «--»
+  const horario = a => G.hhmm(a.t) + ' – ' + (/curso|paus/i.test(a.estado) ? '--' : G.hhmm(a.fin));
   // Icono de la labor con su nombre corto debajo (como el tipo en Incidencias)
   const icoLab = L => '<span class="tipoico" title="' + esc(L.n) + '"><img alt="" src="' + G.iconoLabor(L) + '"><b>' + esc(G.laborCorta(L)) + '</b></span>';
 
@@ -478,11 +479,13 @@
     if (!l.length) return barra + '<div class="fila">' + ficha(vacio('Ningún registro cumple los filtros.')) + '</div>' + resumenH;
 
     // Fila: casilla, número (con el color de la labor, el mismo que su recorrido en el mapa), icono de la labor, operario y horario,
-    // duración, superficie y estado
+    // duración, distancia y superficie
     const item = (a, k) => '<div class="it clic' + (enSel.has(a.id) ? ' sel' : '') + '" data-lab="' + esc(a.id) + '"><input type="checkbox" class="selc" aria-label="Seleccionar el registro ' + (k + 1) + '"' + (enSel.has(a.id) ? ' checked' : '') + '>'
       + '<span class="nro num" style="background:' + a.L.c + '">' + (k + 1) + '</span>' + icoLab(a.L)
-      + '<div class="itx" style="flex:1;min-width:0"><div style="font-weight:700">' + esc(a.nombre) + '</div><div class="sub">' + G.diaCorto(a.dia) + ' · ' + horario(a) + (a.km ? ' · ' + G.fmtNum(a.km, 2) + ' km' : '') + '</div></div>'
-      + '<span class="chip c-gr num" title="Tiempo trabajado">' + G.fmtMin(a.trab) + '</span>' + (a.ha ? '<span class="chip c-gr num ha" title="Superficie">' + G.fmtNum(a.ha, 2) + ' ha</span>' : '') + chipLab(a) + '</div>';
+      + '<div class="itx" style="flex:1;min-width:0"><div style="font-weight:700">' + esc(a.nombre) + '</div><div class="sub">' + G.diaCorto(a.dia) + ' · <span class="nw">' + horario(a) + '</span></div></div>'
+      + '<span class="chip c-gr num" title="Duración">' + G.fmtMin(a.trab) + '</span>'
+      + '<span class="chip c-gr num km" title="Distancia">' + (a.km ? G.fmtNum(a.km, 2) + ' km' : '—') + '</span>'
+      + '<span class="chip c-gr num ha" title="Superficie">' + (a.ha ? G.fmtNum(a.ha, 2) + ' ha' : '—') + '</span></div>';
 
     // Ficha de detalle: con varios registros, los datos comunes o «Varios/Varias» y las sumas
     const uno = fn => { const v = new Set(sels.map(fn)); return v.size === 1 ? fn(sel) : null; };
@@ -497,10 +500,11 @@
       + '<div>' + (labC || estC ? '<div class="barra" style="gap:8px">' + (labC ? '<span class="lbl">' + esc(labC.n) + '</span>' : '') + (estC || '') + '</div>' : '')
       + '<div style="display:flex;align-items:center;gap:12px;margin-top:6px">' + (labC ? '<img class="icodet" alt="" src="' + G.iconoLabor(labC) + '">' : '')
       + '<h2 style="font-size:20px;flex:1;min-width:0">' + (multi ? sels.length + ' registros seleccionados' : esc(sel.nombre) + ' · ' + esc(sel.L.n)) + '</h2></div></div>'
-      + plegable('ldat', 'Resumen', '<div class="datos">' + dato('Operario', esc(nomC || 'Varios')) + dato('Fecha', diaC ? G.diaCorto(diaC) : 'Varias')
-        + (multi ? '' : dato('Horario', horario(sel))) + dato(multi ? 'Tiempo trabajado (suma)' : 'Tiempo trabajado', G.fmtMin(trab)) + dato('Pausas', pausa ? G.fmtMin(pausa) : '—')
-        + dato('Distancia', G.fmtNum(km, 2) + ' km') + dato('Superficie', G.fmtNum(ha, 2) + ' ha') + dato('Velocidad media', vel ? G.fmtNum(vel, 1) + ' km/h' : '—')
-        + dato('Puntos GPS', suma(a => (D.pts.get(a.id) || []).length)) + (multi || sel.exacta ? '' : '<div class="sub" style="flex-basis:100%">La duración se estima con el último punto GPS.</div>') + '</div>')
+      // Datos bajo el título, como en Incidencias: operario, fecha, horario, duración, distancia y superficie; debajo, pausas y velocidad
+      + '<div class="datos">' + dato('Operario', esc(nomC || 'Varios')) + dato('Fecha', diaC ? G.diaCorto(diaC) : 'Varias')
+        + dato('Horario', multi ? 'Varios' : horario(sel)) + dato(multi ? 'Duración (suma)' : 'Duración', G.fmtMin(trab))
+        + dato('Distancia', G.fmtNum(km, 2) + ' km') + dato('Superficie', G.fmtNum(ha, 2) + ' ha') + '</div>'
+      + '<div class="datos">' + dato('Pausas', pausa ? G.fmtMin(pausa) : '—') + dato('Velocidad media', vel ? G.fmtNum(vel, 1) + ' km/h' : '—') + '</div>'
       + plegable('lmapa', 'Mapa', conGps.length ? '<div id="mapa" class="mapa mini" aria-label="Recorrido de ' + (multi ? 'los registros seleccionados' : 'la labor') + '"></div><div class="leyenda">' + leyenda + '</div>' : '<span class="sub">Sin puntos GPS.</span>')
       + '</div>';
     return barra + '<div class="fila">' + ficha('<div class="lista larga">' + l.map(item).join('') + '</div>') + detalle + '</div>' + resumenH;
@@ -535,7 +539,7 @@
     const globo = (k, que, filas) => '<b>' + k + '. ' + que + '</b>' + filas.map(([e, v]) => '<br><span style="color:#5b6c5f">' + e + ':</span> ' + v).join('');
     const tipIni = (a, k) => globo(k, 'Inicio', [['Labor', esc(a.L.n)], ['Operario', esc(a.nombre)], ['Fecha', G.diaCorto(a.dia)]]);
     const tipFin = (a, k) => globo(k, 'Fin', [['Labor', esc(a.L.n)], ['Operario', esc(a.nombre)], ['Duración', G.fmtMin(a.trab)], ['Superficie', G.fmtNum(a.ha || 0, 2) + ' ha']]);
-    const tipArea = (a, k) => globo(k, 'Área', [['Labor', esc(a.L.n)], ['Operario', esc(a.nombre)], ['Fecha', G.diaCorto(a.dia)], ['Hora', G.hhmm(a.t) + ' – ' + G.hhmm(a.fin)]]);
+    const tipArea = (a, k) => globo(k, 'Área', [['Labor', esc(a.L.n)], ['Operario', esc(a.nombre)], ['Fecha', G.diaCorto(a.dia)], ['Hora', horario(a)]]);
     const area = (ll, c, t) => { const h = envolvente(ll); if (h.length >= 3) L.polygon(h, { color: c, weight: 3, opacity: 1, fillColor: c, fillOpacity: .45 }).bindTooltip(t, { sticky: true }).addTo(pol); };
     // Labores no seleccionadas: solo su punto de inicio, más pequeño y difuminado (como las incidencias no elegidas); un clic la selecciona
     l.forEach((a, k) => {
