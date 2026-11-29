@@ -412,7 +412,7 @@
       + '</tbody></table></div>';
     const sel = (attr, ops, act, et) => '<div class="seg svis" role="group" aria-label="' + et + '">' + ops.map(([k, t, tit]) => '<button type="button" ' + attr + '="' + k + '" class="' + (act === k ? 'on' : '') + '" aria-pressed="' + (act === k) + '"' + (tit ? ' title="' + tit + '"' : '') + '>' + t + '</button>').join('') + '</div>';
     const selVal = sel('data-isval', [['v', 'Número', 'Número de incidencias'], ['p', '%', 'En % del total de cada fila']], enPct ? 'p' : 'v', 'Mostrar las incidencias en');
-    const selVis = sel('data-isvis', [['tipo', 'Tipos'], ['emp', 'Operarios']], porEmp ? 'emp' : 'tipo', 'Ver por');
+    const selVis = sel('data-isvis', [['tipo', 'Incidenc.', 'Por tipo de incidencia'], ['emp', 'Operario', 'Por operario']], porEmp ? 'emp' : 'tipo', 'Ver por');
     return '<details class="pleg card" data-pleg="ires"' + (pl.ires ? '' : ' open') + '><summary><h2>Estadísticas</h2></summary><div class="plegc">'
       + cuerpoEst((porEmp ? 'Por operario' : 'Por tipo') + ' · % de ' + nomCol, barras, 'Distribución de las incidencias por ' + (porEmp ? 'tipo' : 'operario'), selVal + selVis, tabla)
       + '</div></details>';
@@ -689,7 +689,7 @@
         + '<td class="r"><b>' + hrs(r.min) + '</b></td><td class="r">' + G.fmtNum(r.km, 1) + ' km</td><td class="r">' + G.fmtNum(r.ha, 1) + ' ha</td><td class="r">' + r.n + '</td>'
         + cols.map(c => porEmp ? celda(r.id, c.L, r.min) : celda(c.e, r.L, r.min)).join('') + '</tr>').join('')
       + '</tbody></table></div>';
-    const selVis = '<div class="seg svis" role="group" aria-label="Ver por">' + [['lab', 'Labores'], ['emp', 'Operarios']].map(([k, t]) => '<button type="button" data-svis="' + k + '" class="' + ((porEmp ? 'emp' : 'lab') === k ? 'on' : '') + '" aria-pressed="' + ((porEmp ? 'emp' : 'lab') === k) + '">' + t + '</button>').join('') + '</div>';
+    const selVis = '<div class="seg svis" role="group" aria-label="Ver por">' + [['lab', 'Labor'], ['emp', 'Operario']].map(([k, t]) => '<button type="button" data-svis="' + k + '" class="' + ((porEmp ? 'emp' : 'lab') === k ? 'on' : '') + '" aria-pressed="' + ((porEmp ? 'emp' : 'lab') === k) + '">' + t + '</button>').join('') + '</div>';
     const selVal = '<div class="seg svis" role="group" aria-label="Mostrar el tiempo en">' + [['v', 'Duración'], ['p', '%']].map(([k, t]) => '<button type="button" data-sval="' + k + '" class="' + ((enPct ? 'p' : 'v') === k ? 'on' : '') + '" aria-pressed="' + ((enPct ? 'p' : 'v') === k) + '"' + (k === 'p' ? ' title="Tiempo en % del total de cada fila"' : ' title="Tiempo en horas"') + '>' + t + '</button>').join('') + '</div>';
     const resumenH = labs.length ? plegable('lres', 'Estadísticas', cuerpoEst((porEmp ? 'Por operario' : 'Por labor') + ' · % de ' + nomCol, barras, 'Distribución del tiempo por ' + (porEmp ? 'labor' : 'jornalero'), selVal + selVis, tabla), 'card') : '';
 
