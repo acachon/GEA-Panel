@@ -92,6 +92,37 @@
       L.DomEvent.disableClickPropagation(c); return c; } });
     new C().addTo(m);
   }
+  // Encuadra el mapa para que se vean todos los puntos ([lat, lon]); uno solo, de cerca. Devuelve false si no hay ninguno
+  function encuadrar(m, b) {
+    if (!b.length) return false;
+    if (b.length === 1) m.setView(b[0], 17); else m.fitBounds(L.latLngBounds(b), { padding: [30, 30], maxZoom: 18 });
+    return true;
+  }
+  // Botones de la izquierda (bajo el +/- y la pantalla completa), en un mismo bloque: lista de [título, icono, acción]
+  function botones(m, lista) {
+    const C = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
+      const c = L.DomUtil.create('div', 'leaflet-bar ubic');
+      lista.forEach(([t, svg, accion]) => {
+        const a = L.DomUtil.create('a', '', c); a.href = '#'; a.setAttribute('role', 'button'); a.title = t; a.setAttribute('aria-label', t); a.innerHTML = svg;
+        L.DomEvent.on(a, 'click', e => { L.DomEvent.preventDefault(e); accion(); });
+      });
+      L.DomEvent.disableClickPropagation(c); return c; } });
+    new C().addTo(m);
+  }
+  const avisoMapa = (m, t) => L.popup().setLatLng(m.getCenter()).setContent(t).openOn(m);
+  // «Ver todo»: encuadra todo lo que da puntos() en ese momento (en Incidencias y Labores, todo lo listado, elegido o no)
+  const botonVerTodo = (m, t, puntos) => [t, ICO_TODO, () => { if (!encuadrar(m, puntos())) avisoMapa(m, 'No hay nada con ubicación.'); }];
+  // Mapa de Incidencias y de Labores: fondo recordado, capas, pantalla completa, «Ver todo lo listado» y selección con polígono
+  function mapaListado(el, puntos, alElegir) {
+    const m = L.map(el, { scrollWheelZoom: false }); mapaActual = m;
+    const fondos = crearFondos();
+    let fondo = 'Aérea'; try { fondo = localStorage.getItem('gea.panel.fondo') || fondo; } catch (e) { /* sin almacenamiento */ }
+    (fondos[fondo] || fondos['Aérea']).addTo(m);
+    L.control.layers(fondos, null, { position: 'topright' }).addTo(m); pantallaCompleta(m, el);
+    botones(m, [botonVerTodo(m, 'Ver en el mapa todo lo listado', puntos)]);
+    lazo(m, el, alElegir);
+    return m;
+  }
   function pintarMapa(el, D, f, capas) {
     G.destruirMapa();
     const m = L.map(el); mapaActual = m;
@@ -124,9 +155,9 @@
     const claveDe = l => l === catastro ? 'gea.panel.catastro' : l === cultivos ? 'gea.panel.cultivos' : null;
     m.on('overlayadd', e => { const k = claveDe(e.layer); if (k) marca(k, true); }); m.on('overlayremove', e => { const k = claveDe(e.layer); if (k) marca(k, false); });
     const b = [], quien = a => (!f.emp || a.nombre === f.emp);
-    const yo = L.layerGroup().addTo(m), aviso = t => L.popup().setLatLng(m.getCenter()).setContent(t).openOn(m);
+    const yo = L.layerGroup().addTo(m), aviso = t => avisoMapa(m, t);
     // Ir a mi ubicación (punto azul) y Ver todo (encuadra recorridos, posiciones e incidencias dibujados)
-    control('topleft', 'leaflet-bar ubic', c => [['Ir a mi ubicación actual', ICO_YO, () => {
+    botones(m, [['Ir a mi ubicación actual', ICO_YO, () => {
       if (!('geolocation' in navigator)) { aviso('Este navegador no puede dar tu ubicación.'); return; }
       navigator.geolocation.getCurrentPosition(p => {
         const pos = [p.coords.latitude, p.coords.longitude]; yo.clearLayers();
@@ -134,10 +165,7 @@
         L.circleMarker(pos, { radius: 8, color: '#fff', weight: 2, fillColor: '#1a73e8', fillOpacity: 1 }).bindTooltip('Estás aquí (±' + Math.round(p.coords.accuracy) + ' m)').addTo(yo);
         m.setView(pos, Math.max(m.getZoom(), 17));
       }, () => aviso('No se ha podido obtener tu ubicación.'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
-    }], ['Ver todo lo marcado en el mapa', ICO_TODO, () => { if (b.length) m.fitBounds(L.latLngBounds(b).pad(0.3), { maxZoom: 18 }); else aviso('No hay nada marcado con ubicación.'); }]].forEach(([t, svg, accion]) => {
-      const a = L.DomUtil.create('a', '', c); a.href = '#'; a.setAttribute('role', 'button'); a.title = t; a.setAttribute('aria-label', t); a.innerHTML = svg;
-      L.DomEvent.on(a, 'click', e => { L.DomEvent.preventDefault(e); accion(); });
-    }));
+    }], botonVerTodo(m, 'Ver todo lo marcado en el mapa', () => b)]);
     // Recorrido / Área (como en la pestaña Supervisor de la app): el recorrido son las líneas GPS y el área, el polígono más pequeño que contiene los puntos de cada actividad
     const pol = L.layerGroup(), lin = L.layerGroup();
     const aplicarVista = () => { [[pol, verMapa.area], [lin, verMapa.recorrido]].forEach(([g, v]) => { if (v) g.addTo(m); else m.removeLayer(g); }); };
@@ -171,7 +199,7 @@
         b.push([i.lat, i.lon]);
       });
     }
-    if (b.length) m.fitBounds(b, { padding: [30, 30], maxZoom: 18 }); else m.setView(BASE, 15);
+    if (!encuadrar(m, b)) m.setView(BASE, 15);
     setTimeout(() => { if (mapaActual === m) m.invalidateSize(); }, 80);
   }
   const capasPor = { recorridos: true, jornada: false, posicion: true, incidencias: true };
@@ -467,13 +495,9 @@
     const enSel = new Set(sels.map(i => i.id));
     G.destruirMapa();
     if (el.closest("details:not([open])")) return; // Sección «Mapa» plegada: se pinta al desplegarla
-    const m = L.map(el, { scrollWheelZoom: false }); mapaActual = m;
-    const fondos = crearFondos();
-    let fondo = 'Aérea'; try { fondo = localStorage.getItem('gea.panel.fondo') || fondo; } catch (e) { /* sin almacenamiento */ }
-    (fondos[fondo] || fondos['Aérea']).addTo(m);
-    L.control.layers(fondos, null, { position: 'topright' }).addTo(m); pantallaCompleta(m, el);
-    // Polígono: elige las incidencias del listado cuya posición cae dentro
-    lazo(m, el, poli => { const ids = G.incFiltradas().filter(i => i.lat != null && dentro([i.lat, i.lon], poli)).map(i => i.id); if (ids.length) { S().incSels = ids; S().incAncla = null; G.render(); } return ids.length; });
+    // Ver todo: todas las incidencias listadas con ubicación. Polígono: elige las del listado cuya posición cae dentro
+    const m = mapaListado(el, () => G.incFiltradas().filter(i => i.lat != null).map(i => [i.lat, i.lon]),
+      poli => { const ids = G.incFiltradas().filter(i => i.lat != null && dentro([i.lat, i.lon], poli)).map(i => i.id); if (ids.length) { S().incSels = ids; S().incAncla = null; G.render(); } return ids.length; });
     // Cada incidencia con su número del listado (mismo orden y filtros)
     // Las elegidas, grandes y con borde lima; las demás, pequeñas y atenuadas (clic: elegir solo esa; Ctrl/Mayús+clic: sumarla)
     l.forEach((i, k) => {
@@ -487,8 +511,7 @@
       const k = l.indexOf(i) + 1;
       L.marker([i.lat, i.lon], { zIndexOffset: 1000, icon: triangulo(i, k, true) }).bindTooltip(k + '. ' + esc(i.tipo) + ' · ' + esc(i.nombre)).addTo(m);
     });
-    if (sels.length === 1) m.setView([sel.lat, sel.lon], 17);
-    else m.fitBounds(L.latLngBounds(sels.map(i => [i.lat, i.lon])), { padding: [36, 36], maxZoom: 18 });
+    encuadrar(m, sels.map(i => [i.lat, i.lon]));
     setTimeout(() => { if (mapaActual === m) m.invalidateSize(); }, 80);
   }
 
@@ -695,14 +718,10 @@
     G.destruirMapa();
     if (el.closest('details:not([open])')) return; // sección «Mapa» plegada: se pinta al desplegarla
     const D = S().data, l = G.labFiltradas(), sels = G.labSeleccionadas(), enSel = new Set(sels.map(a => a.id));
-    const m = L.map(el, { scrollWheelZoom: false }); mapaActual = m;
-    const fondos = crearFondos();
-    let fondo = 'Aérea'; try { fondo = localStorage.getItem('gea.panel.fondo') || fondo; } catch (e) { /* sin almacenamiento */ }
-    (fondos[fondo] || fondos['Aérea']).addTo(m);
-    L.control.layers(fondos, null, { position: 'topright' }).addTo(m); pantallaCompleta(m, el);
-    // Polígono: elige las labores del listado con algún punto de su recorrido dentro (total o parcialmente)
-    lazo(m, el, poli => { const ids = G.labFiltradas().filter(a => (S().data.pts.get(a.id) || []).some(p => dentro([p.lat, p.lon], poli))).map(a => a.id); if (ids.length) { S().labSels = ids; S().labAncla = null; G.render(); } return ids.length; });
     const linea = a => (D.pts.get(a.id) || []).map(p => [p.lat, p.lon]);
+    // Ver todo: los recorridos de todas las labores listadas. Polígono: elige las del listado con algún punto de su recorrido dentro (total o parcialmente)
+    const m = mapaListado(el, () => G.labFiltradas().flatMap(linea),
+      poli => { const ids = G.labFiltradas().filter(a => (S().data.pts.get(a.id) || []).some(p => dentro([p.lat, p.lon], poli))).map(a => a.id); if (ids.length) { S().labSels = ids; S().labAncla = null; G.render(); } return ids.length; });
     // Recorrido / Área (los mismos botones que en el mapa general): el recorrido son las líneas GPS con su inicio y fin;
     // el área, el polígono más pequeño que contiene los puntos de cada labor. Se puede ver uno, otro o ambos.
     const lin = L.layerGroup(), pol = L.layerGroup(), ini = L.layerGroup(); // ini: inicio de las elegidas (se oculta con solo «Área»)
@@ -738,7 +757,7 @@
       pin(ll[0], 'ini', tipIni(a, k)); if (ll.length > 1) pin(ll[ll.length - 1], 'fin', tipFin(a, k));
     });
     aplicarVista();
-    if (b.length > 1) m.fitBounds(L.latLngBounds(b), { padding: [30, 30], maxZoom: 18 }); else if (b.length) m.setView(b[0], 17); else m.setView(BASE, 15);
+    if (!encuadrar(m, b)) m.setView(BASE, 15);
     setTimeout(() => { if (mapaActual === m) m.invalidateSize(); }, 80);
   }
 
