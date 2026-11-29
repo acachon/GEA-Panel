@@ -329,7 +329,6 @@
   const media = (l, f) => l.length ? suma(l, f) / l.length : 0;
   const labsDe = j => Object.keys(j.labores).filter(k => { const L = G.LABORES.find(x => x.k === k); return !(L && L.pausa); });
   const nomLab = k => (G.LABORES.find(x => x.k === k) || { n: k }).n;
-  const colLab = k => (G.LABORES.find(x => x.k === k) || { c: '#9a5b00' }).c;
   const km = n => G.fmtNum(n, 2) + ' km', ha = n => G.fmtNum(n, 2) + ' ha';
   G.KPIS_PERSONAL = [
     { k: 'ini', n: 'Inicio', d: 'Hora de inicio de la jornada', ver: j => G.hhmm(j.ini), med: l => hhmmMin(media(l, j => minDia(j.ini))) },
@@ -337,10 +336,9 @@
     { k: 'dur', n: 'Duración', d: 'Horas trabajadas (sin pausas)', ver: j => G.fmtMin(j.trab), tot: l => G.fmtMin(suma(l, j => j.trab)), med: l => G.fmtMin(media(l, j => j.trab)) },
     { k: 'km', n: 'Distancia', d: 'Kilómetros recorridos en la jornada', ver: j => km(j.km), tot: l => km(suma(l, j => j.km)), med: l => km(media(l, j => j.km)) },
     { k: 'ha', n: 'Superficie', d: 'Hectáreas trabajadas en las labores (el almuerzo no cuenta)', ver: j => ha(j.ha), tot: l => ha(suma(l, j => j.ha)), med: l => ha(media(l, j => j.ha)) },
-    { k: 'lab', n: 'Labores', d: 'Labores distintas hechas cada día (pasa el ratón por la celda para ver cuáles). Total = labores distintas del periodo', 
-      ver: j => { const l = labsDe(j); return l.length ? l.map(k => '<i class="dot" style="background:' + colLab(k) + ';margin:0 0 0 3px"></i>').join('') + ' ' + l.length : '0'; },
-      titulo: j => labsDe(j).map(nomLab).join(', ') || 'Sin labores',
-      tot: l => String(new Set(l.flatMap(labsDe)).size), med: l => G.fmtNum(media(l, j => labsDe(j).length), 1) },
+    { k: 'lab', n: 'Labores', d: 'Labores distintas hechas cada día (pasa el ratón por la celda para ver cuáles). Total = suma de las de cada día',
+      ver: j => String(labsDe(j).length), titulo: j => labsDe(j).map(nomLab).join(', ') || 'Sin labores',
+      tot: l => String(suma(l, j => labsDe(j).length)), med: l => G.fmtNum(media(l, j => labsDe(j).length), 1) },
     { k: 'inc', n: 'Incidencias', d: 'Incidencias registradas cada día', ver: j => String(j.incid), tot: l => String(suma(l, j => j.incid)), med: l => G.fmtNum(media(l, j => j.incid), 1) },
     { k: 'jornal', n: 'Jornales', d: 'Días que cuentan jornal (jornada con el mínimo de horas de Configuración). Media = % de jornadas que llegan a jornal',
       ver: j => j.jornal ? '<span class="chip c-ok">Jornal</span>' : '<span class="chip c-av">Incompleto</span>', tot: l => String(l.filter(j => j.jornal).length), med: l => G.fmtNum(100 * media(l, j => j.jornal ? 1 : 0), 0) + ' %' },
