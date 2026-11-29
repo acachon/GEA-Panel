@@ -307,7 +307,7 @@
     const detalle = '<div class="card" style="flex:1 1 400px;min-width:0;display:flex;flex-direction:column;gap:14px">'
       + '<div>' + (tipoC || estC ? '<div class="barra" style="gap:8px">' + (tipoC ? '<span class="lbl">' + esc(tipoC) + '</span>' : '') + (estC ? chipEst(estC) : '') + '</div>' : '')
       // Título y, a su derecha, el botón para abrir la ubicación en Google Maps (solo con una incidencia con GPS)
-      + '<div style="display:flex;align-items:flex-start;gap:10px;margin-top:6px"><h2 style="font-size:20px;flex:1;min-width:0">' + (multi ? sels.length + ' incidencias seleccionadas' : esc(sel.comentario || 'Sin comentario')) + '</h2>'
+      + '<div style="display:flex;align-items:center;gap:12px;margin-top:6px">' + (tipoC ? '<img class="icodet" alt="" src="' + G.iconoTipo(tipoC) + '">' : '') + '<h2 style="font-size:20px;flex:1;min-width:0">' + (multi ? sels.length + ' incidencias seleccionadas' : esc(sel.comentario || 'Sin comentario')) + '</h2>'
       + (!multi && sel.lat != null ? '<a class="ico gmaps" href="https://maps.google.com/?q=' + encodeURIComponent(sel.lat + ',' + sel.lon) + '" target="_blank" rel="noopener" title="Abrir en Google Maps" aria-label="Abrir en Google Maps">' + ICO_GMAPS + '</a>' : '') + '</div></div>'
       + '<div style="display:flex;flex-wrap:wrap;gap:8px 24px;font-size:14px"><div><span class="sub">Registrada por</span><br><b>' + esc(nombreC || 'Varios') + '</b></div>'
       + (multi ? '<div><span class="sub">Fecha</span><br><b class="num">' + (diaC ? G.diaCorto(diaC) : 'Varias') + '</b></div>'
@@ -519,19 +519,35 @@
     (fondos[fondo] || fondos['Aérea']).addTo(m);
     L.control.layers(fondos, null, { position: 'topright' }).addTo(m);
     const linea = a => (D.pts.get(a.id) || []).map(p => [p.lat, p.lon]);
+    // Recorrido / Área (los mismos botones que en el mapa general): el recorrido son las líneas GPS con su inicio y fin;
+    // el área, el polígono más pequeño que contiene los puntos de cada labor. Se puede ver uno, otro o ambos.
+    const lin = L.layerGroup(), pol = L.layerGroup();
+    const aplicarVista = () => { [[pol, verMapa.area], [lin, verMapa.recorrido]].forEach(([g, v]) => { if (v) g.addTo(m); else m.removeLayer(g); }); };
+    const VM = L.Control.extend({ options: { position: 'bottomleft' }, onAdd() {
+      const c = L.DomUtil.create('div', 'vistamapa');
+      [['recorrido', 'Recorrido'], ['area', 'Área']].forEach(([k, t]) => {
+        const bt = L.DomUtil.create('button', '', c); bt.type = 'button'; bt.textContent = t; bt.setAttribute('aria-pressed', verMapa[k]);
+        L.DomEvent.on(bt, 'click', e => { L.DomEvent.stop(e); verMapa[k] = !verMapa[k]; bt.setAttribute('aria-pressed', verMapa[k]); aplicarVista(); });
+      });
+      L.DomEvent.disableClickPropagation(c); return c; } });
+    new VM().addTo(m);
+    const area = (ll, c, elegida) => { const h = envolvente(ll); if (h.length >= 3) L.polygon(h, { color: c, weight: elegida ? 3 : 1.5, opacity: elegida ? 1 : .5, fillColor: c, fillOpacity: elegida ? .45 : .15, interactive: false }).addTo(pol); };
     l.forEach((a, k) => {
       if (enSel.has(a.id)) return; const ll = linea(a); if (!ll.length) return;
+      area(ll, a.L.c, false);
       L.polyline(ll, { color: a.L.c, weight: 3, opacity: sels.length ? .35 : .8 }).bindTooltip((k + 1) + '. ' + esc(a.nombre) + ' · ' + esc(a.L.n) + ' · ' + horario(a))
-        .on('click', e => { const o = e.originalEvent || {}; G.elegirLab(a.id, o.ctrlKey || o.metaKey || o.shiftKey); }).addTo(m);
+        .on('click', e => { const o = e.originalEvent || {}; G.elegirLab(a.id, o.ctrlKey || o.metaKey || o.shiftKey); }).addTo(lin);
     });
     const b = [];
     sels.forEach(a => {
       const ll = linea(a), k = l.indexOf(a) + 1; if (!ll.length) return; b.push(...ll);
-      L.polyline(ll, { color: '#fff', weight: 9, opacity: .85, interactive: false }).addTo(m);
-      L.polyline(ll, { color: a.L.c, weight: 5, opacity: 1 }).bindTooltip(k + '. ' + esc(a.nombre) + ' · ' + esc(a.L.n) + ' · ' + horario(a)).addTo(m);
-      const pin = (p, cls, t) => L.marker(p, { zIndexOffset: 900, icon: L.divIcon({ className: 'mk', html: '<i class="pin ' + cls + '">' + (cls === 'ini' ? k : '') + '</i>', iconSize: [20, 20], iconAnchor: [10, 10] }) }).bindTooltip(t).addTo(m);
+      area(ll, a.L.c, true);
+      L.polyline(ll, { color: '#fff', weight: 9, opacity: .85, interactive: false }).addTo(lin);
+      L.polyline(ll, { color: a.L.c, weight: 5, opacity: 1 }).bindTooltip(k + '. ' + esc(a.nombre) + ' · ' + esc(a.L.n) + ' · ' + horario(a)).addTo(lin);
+      const pin = (p, cls, t) => L.marker(p, { zIndexOffset: 900, icon: L.divIcon({ className: 'mk', html: '<i class="pin ' + cls + '">' + (cls === 'ini' ? k : '') + '</i>', iconSize: [20, 20], iconAnchor: [10, 10] }) }).bindTooltip(t).addTo(lin);
       pin(ll[0], 'ini', k + '. Inicio ' + G.hhmm(a.t)); if (ll.length > 1) pin(ll[ll.length - 1], 'fin', k + '. Fin ' + G.hhmm(a.fin));
     });
+    aplicarVista();
     if (b.length > 1) m.fitBounds(L.latLngBounds(b), { padding: [30, 30], maxZoom: 18 }); else if (b.length) m.setView(b[0], 17); else m.setView(BASE, 15);
     setTimeout(() => { if (mapaActual === m) m.invalidateSize(); }, 80);
   }
