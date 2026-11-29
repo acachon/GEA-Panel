@@ -140,7 +140,7 @@ button.campo svg{color:var(--olivo)}
 .ico{width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--borde);border-radius:10px;background:#fff;color:var(--olivo);cursor:pointer}
 .ico:hover{border-color:var(--olivo);background:#f0f5e4}
 .ico:disabled{opacity:.4;cursor:default;background:#fff}
-@media (max-width:600px){.cal{right:auto;left:0}}
+@media (max-width:600px){.cab > .barra:last-child{position:relative}.cab .calw{position:static}.cal{right:auto;left:0;top:50px;max-width:100%;box-sizing:border-box}}
 /* Menú: bloque de secciones y estado (días que se ven y hora de actualización) */
 #nav .menu{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
 #nav .estado{margin:10px 4px 0;padding:10px 10px;border-radius:10px;background:rgba(255,255,255,.08);display:flex;flex-direction:column;gap:3px;font-size:13px;line-height:1.3}
@@ -366,3 +366,21 @@ details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height
 .estcab > .esttab{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 10px}
 .estcab h3{margin:0}
 @media (max-width:900px){.estcab{flex-wrap:wrap;gap:6px}}
+/* Cabecera: calendario solo con icono y botón de actualizar algo más pequeño (en el móvil caben en la fila de Hoy · Ayer · 7 días · 30 días) */
+.ico.calico{width:40px;height:40px}
+.ico.act{width:40px;height:40px}
+.ico.act svg{width:19px;height:19px}
+@media (max-width:600px){
+  .cab > .barra:last-child{gap:6px}
+  .cab > .barra:last-child > label.campo{order:1;flex:1 1 100%}
+  .cab .seg button{padding:6px 8px;white-space:nowrap}
+  .ico.calico,.ico.act{width:36px;height:36px;flex:none}
+}
+/* Buscar: solo la lupa; al pulsarla se abre la caja de texto */
+.campo.buscar.lupa{padding:0;gap:0}
+.barra .campo.buscar.lupa:not(.abierto){flex:0 0 auto;margin-left:auto}
+.lupa:not(.abierto) input{display:none}
+.lupa.abierto{padding-right:10px}
+.lupab{flex:none;width:42px;height:42px;display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--olivo);cursor:pointer;border-radius:10px}
+.lupa:not(.abierto) .lupab:hover{background:#f0f5e4}
+.lupa.abierto .lupab{cursor:default}

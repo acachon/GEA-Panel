@@ -3,6 +3,14 @@
   const G = root.GEA, esc = G.esc, S = () => G.state;
   const BASE = [37.8526, -3.7303];
 
+  /* ---------- Buscar (Incidencias y Labores): una lupa que, al pulsarla, se abre en la caja de texto ---------- */
+  // Sigue abierta mientras tenga texto o se esté escribiendo; G.lupaAbierta recuerda las abiertas al repintar
+  G.lupaAbierta = {};
+  const ICO_LUPA = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
+  const buscador = (id, valor, ph) => '<div class="campo buscar lupa' + (valor || G.lupaAbierta[id] ? ' abierto' : '') + '">'
+    + '<button type="button" class="lupab" data-lupa="' + id + '" title="Buscar" aria-label="Buscar">' + ICO_LUPA + '</button>'
+    + '<input type="search" id="' + id + '" aria-label="Buscar" placeholder="' + ph + '" value="' + esc(valor) + '"></div>';
+
   /* ---------- Mapa (Leaflet) ---------- */
   let mapaActual = null;
   let completaEn = null; // pestaña (#hash) cuyo mapa está a pantalla completa: se mantiene al repintar (p. ej. al elegir otra fila)
@@ -409,7 +417,7 @@
       + '<label class="campo"><span>Estado</span><select id="fEst">' + op('', 'Todas', s.est) + op('Pendiente', 'Pendientes', s.est) + op('Resuelta', 'Resueltas', s.est) + '</select></label>'
       + '<label class="campo"><span>Tipo</span><select id="fTipo">' + op('', 'Todos', s.tipo) + tipos.map(t => op(t, t, s.tipo)).join('') + '</select></label>'
       + '<label class="campo"><span>Operario</span><select id="fEmp">' + op('', 'Todos', s.emp) + D.empleados.map(e => op(e, e, s.emp)).join('') + '</select></label>'
-      + '<label class="campo buscar"><span>Buscar</span><input type="search" id="fBuscar" placeholder="Comentario, operario, nota…" value="' + esc(s.q) + '"></label></div>';
+      + buscador('fBuscar', s.q, 'Comentario, operario, nota…') + '</div>';
     // Ficha del listado: título, contador y, a la derecha, el icono para exportar a Excel
     // Casilla «todas»: marcada si están todas elegidas, a medias (indeterminada) si hay varias pero no todas
     const todas = l.length > 1 && sels.length === l.length;
@@ -605,7 +613,7 @@
       + '<label class="campo"><span>Ordenar por</span><select id="fLOrden">' + Object.keys(ORDENES_LAB).map(k => op(k, ORDENES_LAB[k], s.lorden)).join('') + '</select></label>'
       + '<label class="campo"><span>Operario</span><select id="fEmp">' + op('', 'Todos', s.emp) + D.empleados.map(e => op(e, e, s.emp)).join('') + '</select></label>'
       + '<label class="campo"><span>Labor</span><select id="fLab">' + op('', 'Todas', s.lab) + opsLab.map(x => op(x.k, x.n, s.lab)).join('') + '</select></label>'
-      + '<label class="campo buscar"><span>Buscar</span><input type="search" id="fBuscarL" placeholder="Operario, labor…" value="' + esc(s.lq) + '"></label></div>';
+      + buscador('fBuscarL', s.lq, 'Operario, labor…') + '</div>';
 
     // Estadísticas (plegable, justo debajo de los filtros, encima del listado). El selector Labores/Operarios cambia las dos partes:
     // a la derecha, «Quién ha hecho qué» (filas labores, columnas operarios) o «Qué ha hecho quién» (al revés); primero Duración,

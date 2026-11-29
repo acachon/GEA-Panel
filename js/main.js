@@ -34,7 +34,8 @@
     const txtDias = p.length === 1 ? p[0].split('-').reverse().join('/') : seguidos ? ddmm(p[0]) + ' – ' + ddmm(p[p.length - 1]) : p.length + ' días';
     const opts = (lista, sel, vacio) => '<option value="">' + vacio + '</option>' + lista.map(x => '<option value="' + esc(x[0]) + '"' + (x[0] === sel ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join('');
     return '<div class="cab"><div class="barra"><h1>' + v.t + '</h1></div><div class="barra"><div class="seg">' + seg('hoy', 'Hoy') + seg('ayer', 'Ayer') + seg('7d', '7 días') + seg('30d', '30 días') + '</div>'
-      + '<div class="calw"><button type="button" class="campo" id="bCal" aria-haspopup="dialog" aria-expanded="' + !!S.cal + '" title="Elegir uno o varios días"><span>Días</span><b>' + txtDias + '</b>' + ICO_CAL + '</button>' + (S.cal ? htmlCal() : '') + '</div>'
+      // Calendario: solo el icono (los días que se ven ya salen en el menú de la izquierda; aquí, en el globo)
+      + '<div class="calw"><button type="button" class="ico calico" id="bCal" aria-haspopup="dialog" aria-expanded="' + !!S.cal + '" title="Elegir uno o varios días (ahora: ' + txtDias + ')" aria-label="Elegir días · ahora ' + txtDias + '">' + ICO_CAL + '</button>' + (S.cal ? htmlCal() : '') + '</div>'
       + (D ? (S.vista === 'incidencias' || S.vista === 'labores' ? '' : '<label class="campo"><span>Empleado</span><select id="fEmp">' + opts(D.empleados.map(e => [e, e]), S.emp, 'Todos') + '</select></label>')
         + (S.vista === 'resumen' || S.vista === 'mapa' ? '<label class="campo"><span>Labor</span><select id="fLab">' + opts(G.LABORES.filter(l => !l.pausa).map(l => [l.k, l.n]), S.lab, 'Todas') + '</select></label>' : '') : '')
       + '<button type="button" class="ico act' + (S.cargando ? ' gira' : '') + '" id="bAct"' + (S.cargando ? ' disabled' : '') + ' title="' + (S.cargando ? 'Cargando datos…' : 'Actualizar datos') + '" aria-label="' + (S.cargando ? 'Cargando datos' : 'Actualizar datos') + '">' + ICO_ACT + '</button></div></div>';
@@ -267,6 +268,17 @@
     else if (t.id === 'chkTodas') { S.incSels = t.checked ? G.incFiltradas().map(i => i.id) : []; S.incAncla = null; S.incMsg = null; render(); }
     else if (t.dataset && t.dataset.capa) { G.capas[t.dataset.capa] = t.checked; G.repintarMapa(); }
   });
+  // Lupa de Buscar: al pulsarla se abre la caja y se puede escribir; al salir de ella vacía, vuelve a ser solo la lupa
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-lupa]'); if (!b) return;
+    const id = b.dataset.lupa, n = $('#' + id); G.lupaAbierta[id] = true; b.parentNode.classList.add('abierto'); if (n) n.focus();
+  });
+  document.addEventListener('focusout', e => {
+    const t = e.target; if (t.id !== 'fBuscar' && t.id !== 'fBuscarL') return;
+    // tras repintar mientras se escribe, la caja nueva vuelve a tener el foco: entonces sigue abierta
+    setTimeout(() => { const n = $('#' + t.id); if (!n || n === document.activeElement || n.value) return; G.lupaAbierta[t.id] = false; n.parentNode.classList.remove('abierto'); }, 0);
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && (e.target.id === 'fBuscar' || e.target.id === 'fBuscarL') && !e.target.value) e.target.blur(); });
   // Buscar en Incidencias: filtra mientras se escribe sin perder el cursor; la nota se guarda como borrador
   let tBuscar = null;
   document.addEventListener('input', e => {
