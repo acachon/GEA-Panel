@@ -318,7 +318,7 @@
       }).join('') + '<td class="r"><b>' + (k.tot ? k.tot(m) : '—') + '</b></td><td class="r"><b>' + k.med(m) + '</b></td></tr>';
       return '<div class="card" style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h2 style="margin-bottom:8px">' + esc(s.emp) + ' · KPI por día</h2>' + ir(s.emp) + '</div><span class="sub">' + m.length + (m.length === 1 ? ' jornada' : ' jornadas') + ' en el periodo</span><div class="nwscroll"><table class="t nw"><thead><tr><th>KPI</th>' + dias.map(d => '<th class="r">' + G.diaCorto(d) + '</th>').join('') + '<th class="r">Total</th><th class="r" title="Media por jornada trabajada">Media</th></tr></thead><tbody>'
         + G.KPIS_PERSONAL.map(fila).join('') + '</tbody></table></div>'
-        + '<div class="sub" style="margin-top:8px">Media = valor medio por jornada trabajada. Labores: total = suma de las de cada día. Jornales: media = % de jornadas que llegan a jornal. En ámbar, los días que no llegan a ' + s.cfg.jornalH + ' h.</div>' + notaEstimacion(D) + '</div>';
+        + '</div>';
     }
     const emps = Array.from(new Set(J.map(j => j.emp)));
     const filas = emps.map(e => ({ e, m: J.filter(j => j.emp === e) }));
@@ -331,7 +331,7 @@
     return '<div class="card" style="min-width:0"><h2 style="margin-bottom:8px">' + K.n + ' por empleado y día</h2><span class="sub">' + K.d + '</span><div class="nwscroll"><table class="t nw"><thead><tr><th>Empleado</th>' + dias.map(d => '<th class="r">' + G.diaCorto(d) + '</th>').join('') + '<th class="r">Total</th><th class="r" title="Media por jornada trabajada">Media</th><th></th></tr></thead><tbody>'
       + filas.map(r => '<tr><td><b>' + esc(r.e) + '</b></td>' + dias.map(d => celda(r.m.find(x => x.dia === d))).join('') + '<td class="r"><b>' + tot(r.m) + '</b></td><td class="r"><b>' + K.med(r.m) + '</b></td><td>' + ir(r.e) + '</td></tr>').join('')
       + '</tbody><tfoot><tr><td>' + (K.tot ? 'Total' : 'Media') + '</td>' + dias.map(d => { const m = J.filter(j => j.dia === d); return '<td class="r">' + (m.length ? (K.tot ? K.tot(m) : K.med(m)) : '—') + '</td>'; }).join('') + '<td class="r">' + tot(J) + '</td><td class="r">' + K.med(J) + '</td><td></td></tr></tfoot></table></div>'
-      + '<div class="sub" style="margin-top:8px">Media = valor medio por jornada trabajada (días con jornada del empleado; en la última fila, de todas las jornadas).' + (K.k === 'dur' ? ' En ámbar, los días que no llegan a ' + s.cfg.jornalH + ' h (no cuentan jornal).' : '') + '</div>' + notaEstimacion(D) + '</div>';
+      + '</div>';
   }
   // KPI de la matriz de Personal: valor de cada celda (ver), total del periodo (tot; sin él, «—») y media por jornada (med)
   const minDia = t => { const d = new Date(t); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
