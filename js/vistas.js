@@ -429,7 +429,7 @@
       + filtrar([['Estado', 'fEst', op('', 'Todas', s.est) + op('Pendiente', 'Pendientes', s.est) + op('Resuelta', 'Resueltas', s.est), s.est],
         ['Tipo de incidencia', 'fTipo', op('', 'Todos', s.tipo) + tipos.map(t => op(t, t, s.tipo)).join(''), s.tipo],
         ['Operario', 'fEmp', op('', 'Todos', s.emp) + D.empleados.map(e => op(e, e, s.emp)).join(''), s.emp]])
-      + buscador('fBuscar', s.q, 'Comentario, operario, nota…') + '</div>';
+      + buscador('fBuscar', s.q, 'Comentario, operario, nota…') + G.botonAct() + '</div>';
     // Ficha del listado: título, contador y, a la derecha, el icono para exportar a Excel
     // Casilla «todas»: marcada si están todas elegidas, a medias (indeterminada) si hay varias pero no todas
     const todas = l.length > 1 && sels.length === l.length;
@@ -625,7 +625,7 @@
       + '<label class="campo"><span>Ordenar</span><select id="fLOrden">' + Object.keys(ORDENES_LAB).map(k => op(k, ORDENES_LAB[k], s.lorden)).join('') + '</select></label>'
       + filtrar([['Labor', 'fLab', op('', 'Todas', s.lab) + opsLab.map(x => op(x.k, x.n, s.lab)).join(''), s.lab],
         ['Operario', 'fEmp', op('', 'Todos', s.emp) + D.empleados.map(e => op(e, e, s.emp)).join(''), s.emp]])
-      + buscador('fBuscarL', s.lq, 'Operario, labor…') + '</div>';
+      + buscador('fBuscarL', s.lq, 'Operario, labor…') + G.botonAct() + '</div>';
 
     // Estadísticas (plegable, justo debajo de los filtros, encima del listado). El selector Labores/Operarios cambia las dos partes:
     // a la derecha, «Quién ha hecho qué» (filas labores, columnas operarios) o «Qué ha hecho quién» (al revés); primero Duración,

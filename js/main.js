@@ -40,8 +40,12 @@
       + '<div class="calw"><button type="button" class="ico calico" id="bCal" aria-haspopup="dialog" aria-expanded="' + !!S.cal + '" title="Elegir uno o varios días (ahora: ' + txtDias + ')" aria-label="Elegir días · ahora ' + txtDias + '">' + ICO_CAL + '</button>' + (S.cal ? htmlCal() : '') + '</div>'
       + (D ? (S.vista === 'incidencias' || S.vista === 'labores' ? '' : '<label class="campo"><span>Empleado</span><select id="fEmp">' + opts(D.empleados.map(e => [e, e]), S.emp, 'Todos') + '</select></label>')
         + (S.vista === 'resumen' || S.vista === 'mapa' ? '<label class="campo"><span>Labor</span><select id="fLab">' + opts(G.LABORES.filter(l => !l.pausa).map(l => [l.k, l.n]), S.lab, 'Todas') + '</select></label>' : '') : '')
-      + '<button type="button" class="ico act' + (S.cargando ? ' gira' : '') + '" id="bAct"' + (S.cargando ? ' disabled' : '') + ' title="' + (S.cargando ? 'Cargando datos…' : 'Actualizar datos') + '" aria-label="' + (S.cargando ? 'Cargando datos' : 'Actualizar datos') + '">' + ICO_ACT + '</button></div></div>';
+      // En Incidencias y Labores, Actualizar va en la fila de filtros (a la derecha de la lupa), porque también los restablece
+      + (D && (D.acts.length || D.inc.length) && (S.vista === 'incidencias' || S.vista === 'labores') ? '' : G.botonAct()) + '</div></div>';
   }
+  // Botón Actualizar: vuelve a leer los datos y deja filtros, búsqueda, orden y selectores como al abrir el panel; gira mientras carga
+  G.botonAct = () => '<button type="button" class="ico act' + (S.cargando ? ' gira' : '') + '" id="bAct"' + (S.cargando ? ' disabled' : '')
+    + ' title="' + (S.cargando ? 'Cargando datos…' : 'Actualizar datos y restablecer filtros') + '" aria-label="' + (S.cargando ? 'Cargando datos' : 'Actualizar datos y restablecer filtros') + '">' + ICO_ACT + '</button>';
   const ICO_ACT = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const esSeguido = p => p.every((d, i) => !i || G.addDays(p[i - 1], 1) === d);
 

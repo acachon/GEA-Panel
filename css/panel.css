@@ -438,3 +438,16 @@ details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height
 /* Fila de títulos de la tabla de Estadísticas: por encima de las filas cuando se queda fija al bajar */
 .estscroll .t thead{position:relative;z-index:2}
 .estscroll .t thead th{background:#fff}
+/* Fila de filtros (Incidencias y Labores): Ordenar y Filtrar del mismo ancho a la izquierda; la lupa y Actualizar, a la derecha */
+.barra.fija > label.campo,.barra.fija > .filtrw{flex:0 0 210px;width:210px;box-sizing:border-box;min-width:0}
+.barra.fija > label.campo select{flex:1;min-width:0}
+.barra.fija > .filtrw > .filtrb{width:100%;box-sizing:border-box}
+.barra.fija > .filtrw > .filtrb .flecha{margin-left:auto}
+.barra.fija > .ico.act{flex:none}
+@media (max-width:600px){
+  .barra.fija > label.campo,.barra.fija > .filtrw{flex:1 1 0;width:auto}
+}
+@media (max-width:600px){
+  .barra.fija:has(.lupa.abierto) > .lupa{order:1}
+  .barra.fija:has(.lupa.abierto) > #bAct{margin-left:auto}
+}
