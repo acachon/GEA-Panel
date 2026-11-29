@@ -306,13 +306,40 @@
         + J.map(j => '<tr><td><b>' + esc(j.emp) + '</b></td><td class="r">' + G.hhmm(j.ini) + '</td><td class="r">' + G.hhmm(j.fin) + (j.jorn && /curso/i.test(j.jorn.estado) ? ' <span class="chip c-ok">en curso</span>' : '') + '</td><td class="r">' + G.fmtMin(j.trab) + '</td><td class="r">' + (j.pausa ? G.fmtMin(j.pausa) : '—') + '</td><td class="r">' + (j.extra ? G.fmtMin(j.extra) : '—') + '</td><td class="r">' + G.fmtNum(j.km, 2) + ' km</td><td class="r">' + G.fmtNum(j.ha, 2) + ' ha</td><td class="r">' + j.incid + '</td><td>' + (j.jornal ? '<span class="chip c-ok">Jornal</span>' : '<span class="chip c-av">Incompleto</span>') + '</td><td>' + ir(j.emp) + '</td></tr>').join('')
         + '</tbody></table>' + notaEstimacion(D) + '</div>';
     }
+    // Matriz empleados × fecha del KPI elegido en la cabecera (selector «KPI», a la derecha del de Empleado)
+    const K = G.KPIS_PERSONAL.find(k => k.k === s.kpi) || G.KPIS_PERSONAL[2];
     const emps = Array.from(new Set(J.map(j => j.emp)));
-    const filas = emps.map(e => { const m = J.filter(j => j.emp === e); return { e, m, jornales: m.filter(j => j.jornal).length, extra: m.reduce((a, j) => a + j.extra, 0), tot: m.reduce((a, j) => a + j.trab, 0) }; });
-    return '<div class="card" style="overflow-x:auto"><h2 style="margin-bottom:8px">Horas por empleado y día</h2><table class="t"><thead><tr><th>Empleado</th>' + dias.map(d => '<th class="r">' + G.diaCorto(d) + '</th>').join('') + '<th class="r">Total</th><th class="r">Jornales</th><th class="r">Extra</th><th></th></tr></thead><tbody>'
-      + filas.map(r => '<tr><td><b>' + esc(r.e) + '</b></td>' + dias.map(d => { const j = r.m.find(x => x.dia === d); return '<td class="r"' + (j && !j.jornal ? ' style="color:#7a4a00"' : '') + '>' + (j ? G.fmtMin(j.trab) : '—') + '</td>'; }).join('') + '<td class="r"><b>' + G.fmtMin(r.tot) + '</b></td><td class="r"><b>' + r.jornales + '</b></td><td class="r">' + (r.extra ? G.fmtMin(r.extra) : '—') + '</td><td>' + ir(r.e) + '</td></tr>').join('')
-      + '</tbody><tfoot><tr><td>Total</td>' + dias.map(d => '<td class="r">' + G.fmtMin(J.filter(j => j.dia === d).reduce((a, j) => a + j.trab, 0)) + '</td>').join('') + '<td class="r">' + G.fmtMin(filas.reduce((a, r) => a + r.tot, 0)) + '</td><td class="r">' + filas.reduce((a, r) => a + r.jornales, 0) + '</td><td class="r">' + G.fmtMin(filas.reduce((a, r) => a + r.extra, 0)) + '</td><td></td></tr></tfoot></table>'
-      + '<div class="sub" style="margin-top:8px">En ámbar, los días que no llegan a ' + s.cfg.jornalH + ' h (no cuentan jornal).</div>' + notaEstimacion(D) + '</div>';
+    const filas = emps.map(e => { const m = J.filter(j => j.emp === e); return { e, m, jornales: m.filter(j => j.jornal).length, extra: m.reduce((a, j) => a + j.extra, 0) }; });
+    const celda = j => {
+      if (!j) return '<td class="r">—</td>';
+      const ambar = K.k === 'dur' && !j.jornal;
+      return '<td class="r"' + (ambar ? ' style="color:#7a4a00"' : '') + (K.titulo ? ' title="' + esc(K.titulo(j)) + '"' : '') + '>' + K.ver(j) + '</td>';
+    };
+    return '<div class="card" style="overflow-x:auto"><h2 style="margin-bottom:8px">' + K.n + ' por empleado y día</h2><span class="sub">' + K.d + '</span><table class="t" style="margin-top:8px"><thead><tr><th>Empleado</th>' + dias.map(d => '<th class="r">' + G.diaCorto(d) + '</th>').join('') + '<th class="r">' + K.tot + '</th><th class="r">Jornales</th><th class="r">Extra</th><th></th></tr></thead><tbody>'
+      + filas.map(r => '<tr><td><b>' + esc(r.e) + '</b></td>' + dias.map(d => celda(r.m.find(x => x.dia === d))).join('') + '<td class="r"><b>' + K.agr(r.m) + '</b></td><td class="r"><b>' + r.jornales + '</b></td><td class="r">' + (r.extra ? G.fmtMin(r.extra) : '—') + '</td><td>' + ir(r.e) + '</td></tr>').join('')
+      + '</tbody><tfoot><tr><td>' + K.tot + '</td>' + dias.map(d => { const m = J.filter(j => j.dia === d); return '<td class="r">' + (m.length ? K.agr(m) : '—') + '</td>'; }).join('') + '<td class="r">' + K.agr(J) + '</td><td class="r">' + filas.reduce((a, r) => a + r.jornales, 0) + '</td><td class="r">' + G.fmtMin(filas.reduce((a, r) => a + r.extra, 0)) + '</td><td></td></tr></tfoot></table>'
+      + (K.k === 'dur' ? '<div class="sub" style="margin-top:8px">En ámbar, los días que no llegan a ' + s.cfg.jornalH + ' h (no cuentan jornal).</div>' : '') + notaEstimacion(D) + '</div>';
   }
+  // KPI de la matriz de Personal: valor de cada celda (ver), total o media de una fila/columna (agr) y nombre de esa columna (tot)
+  const minDia = t => { const d = new Date(t); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
+  const hhmmMin = m => { m = Math.round(m); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  const media = (l, f) => l.length ? l.reduce((a, j) => a + f(j), 0) / l.length : 0;
+  const suma = (l, f) => l.reduce((a, j) => a + (f(j) || 0), 0);
+  const labsDe = j => Object.keys(j.labores).filter(k => { const L = G.LABORES.find(x => x.k === k); return !(L && L.pausa); });
+  const nomLab = k => (G.LABORES.find(x => x.k === k) || { n: k }).n;
+  const colLab = k => (G.LABORES.find(x => x.k === k) || { c: '#9a5b00' }).c;
+  const labsUnicas = l => Array.from(new Set(l.flatMap(labsDe)));
+  G.KPIS_PERSONAL = [
+    { k: 'ini', n: 'Inicio', d: 'Hora de inicio de la jornada', tot: 'Media', ver: j => G.hhmm(j.ini), agr: l => hhmmMin(media(l, j => minDia(j.ini))) },
+    { k: 'fin', n: 'Fin', d: 'Hora de fin de la jornada (en curso: hora del último punto GPS)', tot: 'Media', ver: j => G.hhmm(j.fin) + (j.jorn && /curso/i.test(j.jorn.estado) ? ' <span class="chip c-ok">en curso</span>' : ''), agr: l => hhmmMin(media(l, j => minDia(j.fin))) },
+    { k: 'dur', n: 'Duración', d: 'Horas trabajadas (sin pausas)', tot: 'Total', ver: j => G.fmtMin(j.trab), agr: l => G.fmtMin(suma(l, j => j.trab)) },
+    { k: 'km', n: 'Distancia', d: 'Kilómetros recorridos en la jornada', tot: 'Total', ver: j => G.fmtNum(j.km, 2) + ' km', agr: l => G.fmtNum(suma(l, j => j.km), 2) + ' km' },
+    { k: 'ha', n: 'Superficie', d: 'Hectáreas trabajadas en las labores (el almuerzo no cuenta)', tot: 'Total', ver: j => G.fmtNum(j.ha, 2) + ' ha', agr: l => G.fmtNum(suma(l, j => j.ha), 2) + ' ha' },
+    { k: 'lab', n: 'Labores', d: 'Labores distintas hechas cada día (pasa el ratón por la celda para ver cuáles)', tot: 'Distintas',
+      ver: j => { const l = labsDe(j); return l.length ? l.map(k => '<i class="dot" style="background:' + colLab(k) + ';margin:0 0 0 3px"></i>').join('') + ' ' + l.length : '0'; },
+      titulo: j => labsDe(j).map(nomLab).join(', ') || 'Sin labores', agr: l => String(labsUnicas(l).length) },
+    { k: 'inc', n: 'Incidencias', d: 'Incidencias registradas cada día', tot: 'Total', ver: j => String(j.incid), agr: l => String(suma(l, j => j.incid)) }
+  ];
   const notaEstimacion = D => D.acts.some(a => !a.exacta) ? '<div class="sub" style="margin-top:6px">Las duraciones se estiman con el último punto GPS de cada actividad. Para que sean exactas, activa «Min activa» en el servicio (ver servicio/LEEME.md).</div>' : '';
 
   /* ---------- Incidencias ---------- */
