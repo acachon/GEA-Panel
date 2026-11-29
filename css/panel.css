@@ -310,3 +310,8 @@ details.pleg.lis > .plegc{margin-top:0}
 .estcab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
 .seg.svis button{min-height:30px;padding:4px 12px}
 .avop{flex:none;width:34px;height:34px;border-radius:50%;background:#e1f0d4;color:var(--olivo);font-weight:800;font-size:15px;display:inline-flex;align-items:center;justify-content:center}
+/* Tabla de Estadísticas: cabeceras que ordenan (▼ mayor a menor, ▲ al revés) */
+.t th.ord{cursor:pointer;user-select:none}
+.t th.ord:hover{color:var(--olivo)}
+.t th.ord.on{color:var(--olivo)}
+.t th.ord .fl{display:inline-block;width:10px;margin-left:3px;font-style:normal;font-size:9px}

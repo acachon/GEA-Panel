@@ -463,37 +463,49 @@
       + '<label class="campo buscar"><span>Buscar</span><input type="search" id="fBuscarL" placeholder="Operario, labor…" value="' + esc(s.lq) + '"></label></div>';
 
     // Estadísticas (plegable, justo debajo de los filtros, encima del listado). El selector Labores/Operarios cambia las dos partes:
-    // a la izquierda, el % de la duración total por labor (o por operario), y al pulsar una barra se filtra esa labor (u operario);
-    // a la derecha, «Quién ha hecho qué» (filas labores, columnas operarios) o «Qué ha hecho quién» (al revés), con los mismos totales.
-    // Al pulsar una celda, ese operario en esa labor. Respeta los filtros de Operario y Labor.
+    // a la derecha, «Quién ha hecho qué» (filas labores, columnas operarios) o «Qué ha hecho quién» (al revés); primero Duración,
+    // Distancia, Superficie y Registros. Al pulsar el nombre de una columna se ordena por ella (mayor a menor; otra vez, al revés),
+    // y las barras de la izquierda siguen ese orden y muestran el % del total de esa columna. Al pulsar una barra se filtra esa
+    // labor (u operario); al pulsar una celda, ese operario en esa labor. Respeta los filtros de Operario y Labor.
     const f = { emp: s.emp, lab: s.lab }, labs = horasPorLabor(D, f), porEmp = s.svis === 'emp';
     const emps = Array.from(new Set(D.acts.filter(a => !a.L.jornada && !a.L.pausa && (!f.emp || a.nombre === f.emp)).map(a => a.nombre))).sort((a, b) => a.localeCompare(b, 'es'));
     const cel = (e, k) => D.acts.filter(a => a.nombre === e && a.L.k === k && !a.L.pausa).reduce((t, a) => t + a.trab, 0);
     const maxCel = Math.max(1, ...labs.flatMap(x => emps.map(e => cel(e, x.L.k))));
-    // Totales por operario (con los mismos filtros que los de por labor), de más a menos tiempo
+    // Totales por operario (con los mismos filtros que los de por labor)
     const ops = emps.map(e => D.acts.filter(a => a.nombre === e && !a.L.jornada && !a.L.pausa && (!f.lab || a.L.k === f.lab))
-      .reduce((x, a) => { x.min += a.trab; x.km += a.km || 0; x.ha += a.ha || 0; x.n++; return x; }, { e, min: 0, km: 0, ha: 0, n: 0 })).filter(x => x.n).sort((a, b) => b.min - a.min);
-    const total = labs.reduce((t, x) => t + x.min, 0) || 1;
-    const pct = m => { const p = m / total * 100; return (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %'; };
-    const barra1 = (attr, on, tit, ico, nombre, m, color) => '<button type="button" class="barlab' + (on ? ' on' : '') + '" ' + attr + ' title="' + (on ? 'Quitar el filtro de ' : 'Ver solo ') + esc(tit) + ' · ' + G.fmtMin(m) + '">'
-      + ico + '<span class="bl"><span class="bn"><b>' + esc(nombre) + '</b><span class="num">' + pct(m) + '</span></span>'
-      + '<span class="bar"><i style="width:' + Math.max(1.5, m / total * 100) + '%;background:' + color + '"></i></span></span></button>';
-    const barras = porEmp
-      ? ops.map(x => barra1('data-femp="' + esc(x.e) + '"', s.emp === x.e, x.e, '<span class="avop" aria-hidden="true">' + esc(x.e.charAt(0).toUpperCase()) + '</span>', x.e, x.min, 'var(--olivo)')).join('')
-      : labs.map(x => barra1('data-flab="' + x.L.k + '"', s.lab === x.L.k, x.L.n, '<img alt="" src="' + G.iconoLabor(x.L) + '">', x.L.n, x.min, x.L.c)).join('');
+      .reduce((x, a) => { x.min += a.trab; x.km += a.km || 0; x.ha += a.ha || 0; x.n++; return x; }, { e, min: 0, km: 0, ha: 0, n: 0 })).filter(x => x.n);
+    const hrs = m => G.fmtNum(m / 60, 1) + ' h';
+    // Filas y columnas según la vista; cada fila sabe su valor en cada columna (para ordenar y para las barras)
+    const filas = porEmp ? ops.map(x => Object.assign({ id: x.e, nombre: x.e }, x)) : labs.map(x => Object.assign({ id: x.L.k, nombre: x.L.n }, x));
+    const cols = porEmp ? labs.map(x => ({ k: 'c:' + x.L.k, L: x.L })) : emps.map(e => ({ k: 'c:' + e, e }));
+    const valCol = (r, k) => porEmp ? cel(r.id, k.slice(2)) : cel(k.slice(2), r.id);
+    const METR = { min: 'Duración', km: 'Distancia', ha: 'Superficie', n: 'Registros' };
+    let ord = s.sord || { k: 'min', dir: -1 }; if (!METR[ord.k] && !cols.some(c => c.k === ord.k)) ord = { k: 'min', dir: -1 };
+    const val = r => METR[ord.k] ? r[ord.k] : valCol(r, ord.k);
+    filas.sort((a, b) => (val(a) - val(b)) * ord.dir || b.min - a.min || a.nombre.localeCompare(b.nombre, 'es'));
+    const fmtVal = (k, v) => k === 'km' ? G.fmtNum(v, 1) + ' km' : k === 'ha' ? G.fmtNum(v, 1) + ' ha' : k === 'n' ? v + (v === 1 ? ' registro' : ' registros') : hrs(v);
+    const total = filas.reduce((t, r) => t + val(r), 0) || 1;
+    const pct = v => { const p = v / total * 100; return (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %'; };
+    const nomCol = METR[ord.k] ? METR[ord.k].toLowerCase() : (porEmp ? 'duración en ' + esc(cols.find(c => c.k === ord.k).L.n) : 'duración de ' + esc(ord.k.slice(2)));
+    const barras = filas.map(r => {
+      const on = porEmp ? s.emp === r.id : s.lab === r.id, v = val(r);
+      return '<button type="button" class="barlab' + (on ? ' on' : '') + '" ' + (porEmp ? 'data-femp' : 'data-flab') + '="' + esc(r.id) + '" title="' + (on ? 'Quitar el filtro de ' : 'Ver solo ') + esc(r.nombre) + ' · ' + fmtVal(METR[ord.k] ? ord.k : 'min', v) + '">'
+        + (porEmp ? '<span class="avop" aria-hidden="true">' + esc(r.nombre.charAt(0).toUpperCase()) + '</span>' : '<img alt="" src="' + G.iconoLabor(r.L) + '">')
+        + '<span class="bl"><span class="bn"><b>' + esc(r.nombre) + '</b><span class="num">' + pct(v) + '</span></span>'
+        + '<span class="bar"><i style="width:' + (v ? Math.max(1.5, v / total * 100) : 0) + '%;background:' + (porEmp ? 'var(--olivo)' : r.L.c) + '"></i></span></span></button>'; }).join('');
     const calor = m => m ? 'background:rgba(31,93,28,' + (0.08 + 0.55 * m / maxCel).toFixed(2) + ');' + (m / maxCel > .6 ? 'color:#fff;' : '') : '';
-    const celda = (e, L) => { const m = cel(e, L.k), on = s.emp === e && s.lab === L.k; return '<td class="r' + (m ? ' clic' : '') + (on ? ' on' : '') + '" style="' + calor(m) + '"' + (m ? ' data-fcel="' + esc(e) + '|' + L.k + '" title="' + (on ? 'Quitar el filtro' : 'Ver solo ' + esc(e) + ' · ' + esc(L.n)) + '"' : '') + '>' + (m ? G.fmtMin(m) : '—') + '</td>'; };
-    const totales = x => '<td class="r"><b>' + G.fmtMin(x.min) + '</b></td><td class="r">' + x.n + '</td><td class="r">' + G.fmtNum(x.km, 2) + ' km</td><td class="r">' + G.fmtNum(x.ha, 2) + ' ha</td>';
-    const colsTot = '<th class="r">Total</th><th class="r">Registros</th><th class="r">Distancia</th><th class="r">Superficie</th>';
-    const tdLab = L => '<span class="tdlab"><img alt="" src="' + G.iconoLabor(L) + '"><b>' + esc(L.n) + '</b></span>';
-    const tabla = '<div style="overflow-x:auto"><table class="t calor">' + (porEmp
-      ? '<thead><tr><th>Operario</th>' + labs.map(x => '<th class="r"><span class="tdlab" title="' + esc(x.L.n) + '"><img alt="" src="' + G.iconoLabor(x.L) + '">' + esc(G.laborCorta(x.L)) + '</span></th>').join('') + colsTot + '</tr></thead><tbody>'
-        + ops.map(x => '<tr><td><b>' + esc(x.e) + '</b></td>' + labs.map(y => celda(x.e, y.L)).join('') + totales(x) + '</tr>').join('')
-      : '<thead><tr><th>Labor</th>' + emps.map(e => '<th class="r">' + esc(e) + '</th>').join('') + colsTot + '</tr></thead><tbody>'
-        + labs.map(x => '<tr><td>' + tdLab(x.L) + '</td>' + emps.map(e => celda(e, x.L)).join('') + totales(x) + '</tr>').join(''))
+    const celda = (e, L) => { const m = cel(e, L.k), on = s.emp === e && s.lab === L.k; return '<td class="r' + (m ? ' clic' : '') + (on ? ' on' : '') + '" style="' + calor(m) + '"' + (m ? ' data-fcel="' + esc(e) + '|' + L.k + '" title="' + (on ? 'Quitar el filtro' : 'Ver solo ' + esc(e) + ' · ' + esc(L.n)) + '"' : '') + '>' + (m ? hrs(m) : '—') + '</td>'; };
+    // Cabecera que ordena: la flecha indica la columna elegida y el sentido (▼ de mayor a menor, ▲ al revés)
+    const th = (k, contenido, tit) => { const on = ord.k === k; return '<th class="r ord' + (on ? ' on' : '') + '" data-sord="' + esc(k) + '" title="Ordenar por ' + esc(tit) + '" aria-sort="' + (on ? (ord.dir < 0 ? 'descending' : 'ascending') : 'none') + '">' + contenido + '<i class="fl">' + (on ? (ord.dir < 0 ? '▼' : '▲') : '') + '</i></th>'; };
+    const tabla = '<div style="overflow-x:auto"><table class="t calor"><thead><tr><th>' + (porEmp ? 'Operario' : 'Labor') + '</th>'
+      + Object.keys(METR).map(k => th(k, METR[k], METR[k].toLowerCase())).join('')
+      + cols.map(c => porEmp ? th(c.k, '<span class="tdlab"><img alt="" src="' + G.iconoLabor(c.L) + '">' + esc(G.laborCorta(c.L)) + '</span>', c.L.n) : th(c.k, esc(c.e), c.e)).join('') + '</tr></thead><tbody>'
+      + filas.map(r => '<tr><td>' + (porEmp ? '<b>' + esc(r.nombre) + '</b>' : '<span class="tdlab"><img alt="" src="' + G.iconoLabor(r.L) + '"><b>' + esc(r.nombre) + '</b></span>') + '</td>'
+        + '<td class="r"><b>' + hrs(r.min) + '</b></td><td class="r">' + G.fmtNum(r.km, 1) + ' km</td><td class="r">' + G.fmtNum(r.ha, 1) + ' ha</td><td class="r">' + r.n + '</td>'
+        + cols.map(c => porEmp ? celda(r.id, c.L) : celda(c.e, r.L)).join('') + '</tr>').join('')
       + '</tbody></table></div>';
     const selVis = '<div class="seg svis" role="group" aria-label="Ver por">' + [['lab', 'Labores'], ['emp', 'Operarios']].map(([k, t]) => '<button type="button" data-svis="' + k + '" class="' + ((porEmp ? 'emp' : 'lab') === k ? 'on' : '') + '" aria-pressed="' + ((porEmp ? 'emp' : 'lab') === k) + '">' + t + '</button>').join('') + '</div>';
-    const resumenH = labs.length ? plegable('lres', 'Estadísticas', '<div class="fila" style="margin:0"><div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:8px"><h3 class="lbl">Tiempo por ' + (porEmp ? 'operario' : 'labor') + ' (% del total)</h3>' + barras + '</div>'
+    const resumenH = labs.length ? plegable('lres', 'Estadísticas', '<div class="fila" style="margin:0"><div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:8px"><h3 class="lbl">' + (porEmp ? 'Por operario' : 'Por labor') + ' · % de ' + nomCol + '</h3>' + barras + '</div>'
       + '<div style="flex:2 1 520px;min-width:0"><div class="estcab"><h3 class="lbl">' + (porEmp ? 'Qué ha hecho quién' : 'Quién ha hecho qué') + '</h3>' + selVis + '</div>' + tabla + '</div></div>', 'card') : '';
 
     const l = G.labFiltradas(), sels = G.labSeleccionadas(), sel = sels[0], multi = sels.length > 1, enSel = new Set(sels.map(a => a.id));
