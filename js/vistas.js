@@ -309,6 +309,17 @@
     // Matriz empleados × fecha del KPI elegido en la cabecera (selector «KPI», a la derecha del de Empleado).
     // Al final, Total del periodo y Media por jornada (días con jornada de ese empleado)
     const K = G.KPIS_PERSONAL.find(k => k.k === s.kpi) || G.KPIS_PERSONAL[2];
+    // Un solo empleado: filas = todos los KPI, columnas = fechas elegidas (más Total y Media); el selector de KPI no se muestra
+    if (s.emp) {
+      const m = J.filter(j => j.emp === s.emp);
+      const fila = k => '<tr><td><b>' + k.n + '</b></td>' + dias.map(d => {
+        const j = m.find(x => x.dia === d); if (!j) return '<td class="r">—</td>';
+        return '<td class="r"' + (k.k === 'dur' && !j.jornal ? ' style="color:#7a4a00"' : '') + (k.titulo ? ' title="' + esc(k.titulo(j)) + '"' : '') + '>' + k.ver(j) + '</td>';
+      }).join('') + '<td class="r"><b>' + (k.tot ? k.tot(m) : '—') + '</b></td><td class="r"><b>' + k.med(m) + '</b></td></tr>';
+      return '<div class="card" style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h2 style="margin-bottom:8px">' + esc(s.emp) + ' · KPI por día</h2>' + ir(s.emp) + '</div><span class="sub">' + m.length + (m.length === 1 ? ' jornada' : ' jornadas') + ' en el periodo</span><div class="nwscroll"><table class="t nw"><thead><tr><th>KPI</th>' + dias.map(d => '<th class="r">' + G.diaCorto(d) + '</th>').join('') + '<th class="r">Total</th><th class="r" title="Media por jornada trabajada">Media</th></tr></thead><tbody>'
+        + G.KPIS_PERSONAL.map(fila).join('') + '</tbody></table></div>'
+        + '<div class="sub" style="margin-top:8px">Media = valor medio por jornada trabajada. Labores: total = suma de las de cada día. Jornales: media = % de jornadas que llegan a jornal. En ámbar, los días que no llegan a ' + s.cfg.jornalH + ' h.</div>' + notaEstimacion(D) + '</div>';
+    }
     const emps = Array.from(new Set(J.map(j => j.emp)));
     const filas = emps.map(e => ({ e, m: J.filter(j => j.emp === e) }));
     const tot = l => K.tot ? K.tot(l) : '—';
