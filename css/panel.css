@@ -329,3 +329,8 @@ details.pleg.lis > .plegc{margin-top:0}
 .estbars.alin .barlab{border-radius:0;padding-top:0;padding-bottom:0}
 .estbars.alin .barlab.on{border-radius:8px}
 .estsel{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+/* Estadísticas de Labores: como mucho media pantalla; si hay más labores o jornaleros, se desplaza por dentro (barras y tabla a la vez,
+   para que sigan alineadas) y en la otra mitad se ven el listado y el mapa */
+details[data-pleg="lres"] > .plegc{max-height:calc(50vh - 40px);overflow-y:auto;overscroll-behavior:contain}
+/* Listado de Labores plegado: su cabecera ocupa una línea y la ficha con el mapa, todo el ancho */
+.fila > details.pleg.lis:not([open]){flex:1 1 100% !important}

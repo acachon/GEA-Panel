@@ -242,7 +242,7 @@
     const d = e.target; if (!d.dataset || !d.dataset.pleg) return;
     const k = d.dataset.pleg, plegada = !d.open; if (!!S.plegadas[k] === plegada) return;
     S.plegadas[k] = plegada;
-    if ((k === 'mapa' || k === 'lmapa') && !plegada) render();
+    if (((k === 'mapa' || k === 'lmapa') && !plegada) || k === 'llis') render(); // el mapa se vuelve a pintar con su nuevo tamaño (al plegar el listado ocupa todo el ancho)
     if (k === 'lres' && !plegada) alinearEst();
   }, true);
   // Mayús+clic en el listado elige un tramo: que no seleccione además el texto de las filas
