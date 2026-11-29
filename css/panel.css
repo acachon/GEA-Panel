@@ -451,3 +451,5 @@ details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height
   .barra.fija:has(.lupa.abierto) > .lupa{order:1}
   .barra.fija:has(.lupa.abierto) > #bAct{margin-left:auto}
 }
+/* Móvil: el título de la pestaña en su fila y, debajo, Hoy · Ayer · 7 días · 30 días con el calendario (igual en todas las pestañas) */
+@media (max-width:600px){.cab > .barra{flex:1 1 100%}}
