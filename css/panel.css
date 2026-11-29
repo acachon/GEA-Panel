@@ -143,7 +143,7 @@ button.campo svg{color:var(--olivo)}
 @media (max-width:600px){.cal{right:auto;left:0}}
 /* Menú: bloque de secciones y estado (días que se ven y hora de actualización) */
 #nav .menu{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
-#nav .estado{margin:0 4px 10px;padding:10px 10px;border-radius:10px;background:rgba(255,255,255,.08);display:flex;flex-direction:column;gap:3px;font-size:13px;line-height:1.3}
+#nav .estado{margin:10px 4px 0;padding:10px 10px;border-radius:10px;background:rgba(255,255,255,.08);display:flex;flex-direction:column;gap:3px;font-size:13px;line-height:1.3}
 #nav .estado .lbl{color:#cfe0cf;font-size:10px}
 #nav .estado b{display:block;color:#fff;font-weight:700}
 #nav .estado .eh{color:#cfe0cf;font-size:12px}
@@ -344,3 +344,10 @@ details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height
 .lazo-on .leaflet-marker-icon,.lazo-on .leaflet-interactive{pointer-events:none!important}
 .lazoaviso{background:rgba(16,38,26,.88);color:#fff;font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:8px;max-width:300px;line-height:1.35}
 .lazoaviso[hidden]{display:none}
+/* Menú de la izquierda (escritorio): ocupa todo el alto y queda fijo al bajar; abajo, Configuración, los datos que se ven y la hora de actualización */
+@media (min-width:901px){
+  #app{flex-wrap:nowrap;align-items:flex-start}
+  #nav{position:sticky;top:0;height:100vh;height:100dvh;box-sizing:border-box;overflow-y:auto;z-index:1150;scrollbar-width:thin}
+  #nav .sp{border-bottom:1px solid rgba(255,255,255,.14);margin:0 4px 6px}
+  #nav .pie{padding:4px 10px 0}
+}
