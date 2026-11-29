@@ -521,8 +521,8 @@
         + cols.map(c => porEmp ? celda(r.id, c.L) : celda(c.e, r.L)).join('') + '</tr>').join('')
       + '</tbody></table></div>';
     const selVis = '<div class="seg svis" role="group" aria-label="Ver por">' + [['lab', 'Labores'], ['emp', 'Operarios']].map(([k, t]) => '<button type="button" data-svis="' + k + '" class="' + ((porEmp ? 'emp' : 'lab') === k ? 'on' : '') + '" aria-pressed="' + ((porEmp ? 'emp' : 'lab') === k) + '">' + t + '</button>').join('') + '</div>';
-    const resumenH = labs.length ? plegable('lres', 'Estadísticas', '<div class="fila" style="margin:0"><div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:8px"><h3 class="lbl">' + (porEmp ? 'Por operario' : 'Por labor') + ' · % de ' + nomCol + '</h3>' + barras + '</div>'
-      + '<div style="flex:2 1 520px;min-width:0"><div class="estcab"><h3 class="lbl">' + (porEmp ? 'Qué ha hecho quién' : 'Quién ha hecho qué') + '</h3>' + selVis + '</div>' + tabla + '</div></div>', 'card') : '';
+    const resumenH = labs.length ? plegable('lres', 'Estadísticas', '<div class="fila" style="margin:0"><div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:8px" class="estbar"><h3 class="lbl">' + (porEmp ? 'Por operario' : 'Por labor') + ' · % de ' + nomCol + '</h3><div class="estbars">' + barras + '</div></div>'
+      + '<div style="flex:2 1 520px;min-width:0" class="esttab"><div class="estcab"><h3 class="lbl">' + (porEmp ? 'Qué ha hecho quién' : 'Quién ha hecho qué') + '</h3>' + selVis + '</div>' + tabla + '</div></div>', 'card') : '';
 
     const l = G.labFiltradas(), sels = G.labSeleccionadas(), sel = sels[0], multi = sels.length > 1, enSel = new Set(sels.map(a => a.id));
     const todas = l.length > 1 && sels.length === l.length;

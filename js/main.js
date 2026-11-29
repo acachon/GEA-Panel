@@ -98,6 +98,23 @@
   function medirCab() { const c = $('.cab'); if (c) document.documentElement.style.setProperty('--hcab', c.offsetHeight + 'px'); }
   window.addEventListener('resize', medirCab);
 
+  // Estadísticas de Labores: cada barra de la izquierda a la misma altura que su fila de la tabla de la derecha
+  // (solo cuando están lado a lado; en pantallas estrechas la tabla va debajo y no hace falta)
+  const elegirTodosLab = filtro => { S.labSels = filtro ? G.labFiltradas().map(a => a.id) : []; S.labAncla = null; };
+
+  function alinearEst() {
+    const bars = $('.estbars'), tab = $('.esttab table'); if (!bars || !tab || !tab.tBodies[0]) return;
+    const bl = [...bars.children], filas = [...tab.tBodies[0].rows];
+    bars.classList.remove('alin'); bars.style.marginTop = ''; bl.forEach(b => { b.style.height = ''; }); filas.forEach(f => { f.style.height = ''; });
+    if (bars.offsetParent === null || filas.length !== bl.length) return;
+    if (Math.abs(bars.closest('.estbar').getBoundingClientRect().top - tab.closest('.esttab').getBoundingClientRect().top) > 4) return;
+    const H = Math.ceil(Math.max(...bl.map(b => b.getBoundingClientRect().height), ...filas.map(f => f.getBoundingClientRect().height)));
+    bars.classList.add('alin');
+    filas.forEach(f => { f.style.height = H + 'px'; }); bl.forEach(b => { b.style.height = H + 'px'; });
+    bars.style.marginTop = Math.max(0, tab.tHead.getBoundingClientRect().bottom - bars.getBoundingClientRect().top) + 'px';
+  }
+  window.addEventListener('resize', () => alinearEst());
+
   // Globo al pasar el ratón por un elemento con data-tip (p. ej. los tramos de las barras apiladas de Estadísticas)
   const tip = document.createElement('div'); tip.id = 'tip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true; document.body.appendChild(tip);
   const ponerTip = e => { const x = e.target.closest && e.target.closest('[data-tip]'); if (!x) { tip.hidden = true; return; }
@@ -127,6 +144,7 @@
     if (hayMapa && document.getElementById('mapa') && window.L) v.post();
     ['#chkTodas', '#chkTodasL'].forEach(x => { const ct = $(x); if (ct) ct.indeterminate = ct.dataset.ind === '1'; });
     G.carrusel();
+    alinearEst();
   }
 
   G.render = render;
@@ -204,11 +222,12 @@
     else if (t.id === 'bCsv') G.exportarInc();
     else if (t.dataset.lab) G.elegirLab(t.dataset.lab, e.target.classList.contains('selc') || e.ctrlKey || e.metaKey, e.shiftKey);
     // Resumen de horas de Labores: la barra filtra esa labor y la celda, ese operario en esa labor (otra pulsación quita el filtro)
-    else if (t.dataset.flab) { S.lab = S.lab === t.dataset.flab ? '' : t.dataset.flab; render(); }
+    // Barra de Estadísticas: filtra esa labor (u operario) y deja seleccionados todos sus registros; al quitar el filtro, la selección vuelve a la de siempre
+    else if (t.dataset.flab) { S.lab = S.lab === t.dataset.flab ? '' : t.dataset.flab; elegirTodosLab(S.lab); render(); }
     else if (t.dataset.svis) { S.svis = t.dataset.svis; render(); }
     // Ordenar la tabla de Estadísticas por una columna: la primera vez, de mayor a menor; otra vez, al revés
     else if (t.dataset.sord) { const k = t.dataset.sord, o = S.sord || { k: 'min', dir: -1 }; S.sord = { k, dir: o.k === k ? -o.dir : -1 }; render(); }
-    else if (t.dataset.femp) { S.emp = S.emp === t.dataset.femp ? '' : t.dataset.femp; render(); }
+    else if (t.dataset.femp) { S.emp = S.emp === t.dataset.femp ? '' : t.dataset.femp; elegirTodosLab(S.emp); render(); }
     else if (t.dataset.fcel) { const [emp, lab] = t.dataset.fcel.split('|'), igual = S.emp === emp && S.lab === lab; S.emp = igual ? '' : emp; S.lab = igual ? '' : lab; render(); }
     else if (t.id === 'bCsvL') G.exportarLab();
     else if (t.dataset.ir) { S.emp = t.dataset.emp || ''; }
@@ -223,6 +242,7 @@
     const k = d.dataset.pleg, plegada = !d.open; if (!!S.plegadas[k] === plegada) return;
     S.plegadas[k] = plegada;
     if ((k === 'mapa' || k === 'lmapa') && !plegada) render();
+    if (k === 'lres' && !plegada) alinearEst();
   }, true);
   // Mayús+clic en el listado elige un tramo: que no seleccione además el texto de las filas
   document.addEventListener('mousedown', e => { if (e.shiftKey && e.target.closest('.it[data-inc],.it[data-lab]')) e.preventDefault(); });
