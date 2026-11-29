@@ -422,3 +422,16 @@ details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height
   .tdbar .barlab .bn b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .tdbar .barlab .num{white-space:nowrap}
 }
+/* Estadísticas en el móvil: la ficha ocupa unas tres cuartas partes de la pantalla y es la tabla la que se desplaza (en vertical y en
+   horizontal), así sus dos barras de desplazamiento se ven siempre; la cabecera de la tabla y la primera columna quedan fijas */
+@media (max-width:900px){
+  details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height:none;overflow:visible}
+  .estscroll{max-height:calc(70vh - 150px);max-height:calc(70dvh - 150px);min-height:160px;overflow:auto;overscroll-behavior:contain}
+  .estscroll .t thead th{position:sticky;top:0;z-index:2;background:#fff}
+  .estscroll .t thead th.tdbar{left:0;z-index:3}
+  .estscroll::-webkit-scrollbar{width:8px;height:8px;-webkit-appearance:none}
+  .estscroll::-webkit-scrollbar-track{background:#eceee3;border-radius:4px}
+  .estscroll::-webkit-scrollbar-thumb{background:#9fb39a;border-radius:4px}
+  .estscroll::-webkit-scrollbar-corner{background:#fff}
+}
+@supports not selector(::-webkit-scrollbar){@media (max-width:900px){.estscroll{scrollbar-color:#9fb39a #eceee3}}}
