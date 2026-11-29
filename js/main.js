@@ -268,6 +268,16 @@
     else if (t.id === 'chkTodas') { S.incSels = t.checked ? G.incFiltradas().map(i => i.id) : []; S.incAncla = null; S.incMsg = null; render(); }
     else if (t.dataset && t.dataset.capa) { G.capas[t.dataset.capa] = t.checked; G.repintarMapa(); }
   });
+  // Filtrar: el botón abre o cierra la lista de criterios; se cierra al pulsar fuera o con Escape. «Quitar filtros» deja todos en «Todos»
+  const abrirFiltro = v => { G.filtroAbierto = v; const p = $('.filtrp'), b = $('#bFiltrar'); if (p) p.hidden = !v; if (b) b.setAttribute('aria-expanded', v); };
+  const CAMPO_FILTRO = { fEmp: 'emp', fLab: 'lab', fTipo: 'tipo', fEst: 'est' };
+  document.addEventListener('click', e => {
+    if (e.target.closest('#bFiltrar')) return abrirFiltro(!G.filtroAbierto);
+    if (e.target.closest('[data-filtrq]')) { document.querySelectorAll('.filtrp select').forEach(s => { S[CAMPO_FILTRO[s.id]] = ''; }); S.incMsg = null; return render(); }
+    if (G.filtroAbierto && !e.target.closest('.filtrw')) abrirFiltro(false);
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && G.filtroAbierto) { abrirFiltro(false); const b = $('#bFiltrar'); if (b) b.focus(); } });
+  window.addEventListener('hashchange', () => { G.filtroAbierto = false; });
   // Lupa de Buscar: al pulsarla se abre la caja y se puede escribir; al salir de ella vacía, vuelve a ser solo la lupa
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-lupa]'); if (!b) return;

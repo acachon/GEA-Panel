@@ -384,3 +384,27 @@ details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height
 .lupab{flex:none;width:42px;height:42px;display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--olivo);cursor:pointer;border-radius:10px}
 .lupa:not(.abierto) .lupab:hover{background:#f0f5e4}
 .lupa.abierto .lupab{cursor:default}
+/* Filtrar (Incidencias y Labores): un botón con los criterios en un desplegable (cada criterio con su valor debajo) */
+.filtrw{position:relative}
+.filtrb{cursor:pointer;color:var(--tinta);font:inherit;font-size:14px;font-weight:700}
+.filtrb svg{color:var(--olivo);flex:none}
+.filtrb .flecha{font-style:normal;color:var(--suave);font-size:12px}
+.filtrb.activo{border-color:var(--olivo);background:#f0f5e4}
+.filtrb .nfil{min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:var(--olivo);color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+.filtrp{position:absolute;top:calc(100% + 6px);left:0;z-index:1500;width:260px;max-width:calc(100vw - 32px);box-sizing:border-box;background:#fff;border:1px solid var(--borde);border-radius:12px;box-shadow:0 8px 24px rgba(16,38,26,.18);padding:12px;display:flex;flex-direction:column;gap:12px}
+.filtrp[hidden]{display:none}
+.filtrc{display:flex;flex-direction:column;gap:5px}
+.filtrc span{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--suave)}
+.filtrc select{min-height:40px;padding:0 8px;border:1px solid var(--borde);border-radius:8px;background:#fff;font:inherit;font-size:14px;font-weight:600;color:var(--tinta)}
+.filtrc.on select{border-color:var(--olivo);background:#f0f5e4}
+.filtrq{align-self:flex-start;border:0;background:none;padding:2px 0;font:inherit;font-size:13px;font-weight:700;color:var(--olivo);text-decoration:underline;cursor:pointer}
+/* Móvil: Ordenar, Filtrar y la lupa en una misma fila (Ordenar se estrecha si hace falta); al abrir Buscar, la caja pasa a la línea siguiente */
+@media (max-width:600px){
+  .barra.fija{flex-wrap:nowrap;gap:6px}
+  .barra.fija > label.campo{flex:1 1 auto;min-width:0;padding:0 8px;gap:6px}
+  .barra.fija > label.campo select{min-width:0;width:100%}
+  .filtrb{padding:0 8px;gap:6px}
+  .barra.fija:has(.lupa.abierto){flex-wrap:wrap}
+  .barra.fija .campo.buscar.lupa.abierto{flex:1 1 100%;max-width:none}
+}
+@media (max-width:600px){.barra.fija{position:relative}.filtrw{position:static}.filtrp{left:0;right:0;width:auto;max-width:none}}

@@ -10,6 +10,18 @@
   const buscador = (id, valor, ph) => '<div class="campo buscar lupa' + (valor || G.lupaAbierta[id] ? ' abierto' : '') + '">'
     + '<button type="button" class="lupab" data-lupa="' + id + '" title="Buscar" aria-label="Buscar">' + ICO_LUPA + '</button>'
     + '<input type="search" id="' + id + '" aria-label="Buscar" placeholder="' + ph + '" value="' + esc(valor) + '"></div>';
+  /* ---------- Filtrar (Incidencias y Labores): un solo botón que despliega los criterios, cada uno con su valor debajo ---------- */
+  // campos: [título, id del desplegable, opciones (HTML), valor elegido]. El botón cuenta los filtros puestos; G.filtroAbierto lo mantiene abierto al repintar
+  G.filtroAbierto = false;
+  const ICO_FILTRO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>';
+  const filtrar = campos => {
+    const n = campos.filter(c => c[3]).length;
+    return '<div class="filtrw"><button type="button" class="campo filtrb' + (n ? ' activo' : '') + '" id="bFiltrar" aria-haspopup="true" aria-expanded="' + G.filtroAbierto + '">'
+      + ICO_FILTRO + '<span>Filtrar</span>' + (n ? '<b class="nfil" aria-label="' + n + ' filtros puestos">' + n + '</b>' : '') + '<i class="flecha" aria-hidden="true">▾</i></button>'
+      + '<div class="filtrp" role="group" aria-label="Filtros"' + (G.filtroAbierto ? '' : ' hidden') + '>'
+      + campos.map(([t, id, ops, v]) => '<label class="filtrc' + (v ? ' on' : '') + '"><span>' + t + '</span><select id="' + id + '">' + ops + '</select></label>').join('')
+      + (n ? '<button type="button" class="filtrq" data-filtrq>Quitar filtros</button>' : '') + '</div></div>';
+  };
 
   /* ---------- Mapa (Leaflet) ---------- */
   let mapaActual = null;
@@ -413,10 +425,10 @@
     const op = (v, t, a) => '<option value="' + esc(v) + '"' + (v === a ? ' selected' : '') + '>' + esc(t) + '</option>';
     const msg = s.incMsg ? '<div class="aviso ' + (s.incMsg.ok ? 'ok' : 'err') + '" role="status">' + esc(s.incMsg.t) + '</div>' : '';
     const barra = '<div class="barra fija">'
-      + '<label class="campo"><span>Ordenar por</span><select id="fOrden">' + Object.keys(ORDENES).map(k => op(k, ORDENES[k], s.orden)).join('') + '</select></label>'
-      + '<label class="campo"><span>Estado</span><select id="fEst">' + op('', 'Todas', s.est) + op('Pendiente', 'Pendientes', s.est) + op('Resuelta', 'Resueltas', s.est) + '</select></label>'
-      + '<label class="campo"><span>Tipo</span><select id="fTipo">' + op('', 'Todos', s.tipo) + tipos.map(t => op(t, t, s.tipo)).join('') + '</select></label>'
-      + '<label class="campo"><span>Operario</span><select id="fEmp">' + op('', 'Todos', s.emp) + D.empleados.map(e => op(e, e, s.emp)).join('') + '</select></label>'
+      + '<label class="campo"><span>Ordenar</span><select id="fOrden">' + Object.keys(ORDENES).map(k => op(k, ORDENES[k], s.orden)).join('') + '</select></label>'
+      + filtrar([['Estado', 'fEst', op('', 'Todas', s.est) + op('Pendiente', 'Pendientes', s.est) + op('Resuelta', 'Resueltas', s.est), s.est],
+        ['Tipo de incidencia', 'fTipo', op('', 'Todos', s.tipo) + tipos.map(t => op(t, t, s.tipo)).join(''), s.tipo],
+        ['Operario', 'fEmp', op('', 'Todos', s.emp) + D.empleados.map(e => op(e, e, s.emp)).join(''), s.emp]])
       + buscador('fBuscar', s.q, 'Comentario, operario, nota…') + '</div>';
     // Ficha del listado: título, contador y, a la derecha, el icono para exportar a Excel
     // Casilla «todas»: marcada si están todas elegidas, a medias (indeterminada) si hay varias pero no todas
@@ -610,9 +622,9 @@
     const op = (v, t, a) => '<option value="' + esc(v) + '"' + (v === a ? ' selected' : '') + '>' + esc(t) + '</option>';
     const opsLab = G.LABORES.filter(x => !x.pausa);
     const barra = '<div class="barra fija">'
-      + '<label class="campo"><span>Ordenar por</span><select id="fLOrden">' + Object.keys(ORDENES_LAB).map(k => op(k, ORDENES_LAB[k], s.lorden)).join('') + '</select></label>'
-      + '<label class="campo"><span>Operario</span><select id="fEmp">' + op('', 'Todos', s.emp) + D.empleados.map(e => op(e, e, s.emp)).join('') + '</select></label>'
-      + '<label class="campo"><span>Labor</span><select id="fLab">' + op('', 'Todas', s.lab) + opsLab.map(x => op(x.k, x.n, s.lab)).join('') + '</select></label>'
+      + '<label class="campo"><span>Ordenar</span><select id="fLOrden">' + Object.keys(ORDENES_LAB).map(k => op(k, ORDENES_LAB[k], s.lorden)).join('') + '</select></label>'
+      + filtrar([['Labor', 'fLab', op('', 'Todas', s.lab) + opsLab.map(x => op(x.k, x.n, s.lab)).join(''), s.lab],
+        ['Operario', 'fEmp', op('', 'Todos', s.emp) + D.empleados.map(e => op(e, e, s.emp)).join(''), s.emp]])
       + buscador('fBuscarL', s.lq, 'Operario, labor…') + '</div>';
 
     // Estadísticas (plegable, justo debajo de los filtros, encima del listado). El selector Labores/Operarios cambia las dos partes:
