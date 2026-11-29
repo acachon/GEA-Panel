@@ -34,6 +34,53 @@
     'Mapa': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' })
   });
   // Botón de pantalla completa (arriba a la derecha): ⤢ la abre, ✕ (o Escape) la cierra. En pantalla completa, la rueda del ratón hace zoom.
+  // ¿Está el punto [lat, lon] dentro del polígono (lista de [lat, lon])? Regla del rayo
+  const dentro = (p, poli) => { let d = false; for (let i = 0, j = poli.length - 1; i < poli.length; j = i++) { const a = poli[i], b = poli[j];
+    if ((a[0] > p[0]) !== (b[0] > p[0]) && p[1] < (b[1] - a[1]) * (p[0] - a[0]) / (b[0] - a[0]) + a[1]) d = !d; } return d; };
+  const ICO_LAZO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l7-4 9 5-2 9-9 4-5-6z" stroke-dasharray="3 2.2"/><circle cx="4" cy="7" r="1.6" fill="currentColor"/><circle cx="11" cy="3" r="1.6" fill="currentColor"/><circle cx="20" cy="8" r="1.6" fill="currentColor"/><circle cx="18" cy="17" r="1.6" fill="currentColor"/></svg>';
+  // Botón para seleccionar con un polígono (debajo del de pantalla completa): cada clic añade un vértice; se cierra con doble clic
+  // o pulsando el primer vértice; Escape (o el botón otra vez) lo cancela. Al cerrarlo, alElegir(polígono) hace la selección.
+  function lazo(m, el, alElegir) {
+    let activo = false, pts = [], capa = null, guia = null, aviso = null, btn = null;
+    const limpiar = () => { if (capa) m.removeLayer(capa); if (guia) m.removeLayer(guia); capa = guia = null; pts = []; };
+    const parar = () => { activo = false; limpiar(); el.classList.remove('lazo-on'); m.doubleClickZoom.enable(); if (btn) { btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false'); } if (aviso) aviso.hidden = true; };
+    const dibujar = fin => {
+      if (capa) m.removeLayer(capa);
+      capa = L.layerGroup([L.polygon(pts.length > 2 ? pts : [], { color: '#a6cd3a', weight: 2, fillColor: '#a6cd3a', fillOpacity: .15, interactive: false }),
+        L.polyline(pts, { color: '#a6cd3a', weight: 3, interactive: false })].concat(pts.map((p, i) => L.circleMarker(p, { radius: i ? 4 : 6, color: '#0f4d2a', weight: 2, fillColor: i ? '#fff' : '#a6cd3a', fillOpacity: 1, interactive: false })))).addTo(m);
+      if (fin) return;
+    };
+    const TXT = 'Pulsa en el mapa para marcar los vértices. Doble clic (o el primer vértice) para cerrar · Esc para cancelar';
+    // Si dentro no hay nada, se avisa y la selección no cambia
+    const cerrar = () => { const poli = pts.slice(); parar(); if (poli.length < 3 || alElegir(poli)) return;
+      aviso.textContent = 'No hay nada dentro del polígono'; aviso.hidden = false; setTimeout(() => { if (!activo) aviso.hidden = true; aviso.textContent = TXT; }, 2500); };
+    m.on('click', e => {
+      if (!activo) return;
+      const p = [e.latlng.lat, e.latlng.lng];
+      // Pulsar cerca del primer vértice cierra el polígono
+      if (pts.length >= 3 && m.latLngToContainerPoint(pts[0]).distanceTo(e.containerPoint) < 12) return cerrar();
+      pts.push(p); dibujar();
+    });
+    m.on('dblclick', e => { if (!activo) return; L.DomEvent.stop(e); if (pts.length >= 3) cerrar(); });
+    m.on('mousemove', e => { if (!activo || !pts.length) return; if (guia) m.removeLayer(guia);
+      guia = L.polyline([pts[pts.length - 1], e.latlng, pts[0]], { color: '#a6cd3a', weight: 2, dashArray: '5 6', interactive: false }).addTo(m); });
+    const tecla = e => { if (activo && e.key === 'Escape') { e.stopImmediatePropagation(); parar(); } };
+    document.addEventListener('keydown', tecla, true);
+    m.on('unload', () => document.removeEventListener('keydown', tecla, true));
+    const C = L.Control.extend({ options: { position: 'topright' }, onAdd() {
+      const c = L.DomUtil.create('div', 'leaflet-bar completo lazo');
+      btn = L.DomUtil.create('a', '', c); btn.href = '#'; btn.setAttribute('role', 'button'); btn.innerHTML = ICO_LAZO;
+      btn.title = 'Seleccionar con un polígono: pulsa en el mapa para marcar los vértices; doble clic o el primer vértice para cerrarlo'; btn.setAttribute('aria-label', 'Seleccionar con un polígono'); btn.setAttribute('aria-pressed', 'false');
+      L.DomEvent.on(btn, 'click', e => { L.DomEvent.preventDefault(e); if (activo) return parar();
+        activo = true; pts = []; el.classList.add('lazo-on'); m.doubleClickZoom.disable(); btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true'); aviso.hidden = false; });
+      L.DomEvent.disableClickPropagation(c); return c; } });
+    new C().addTo(m);
+    const A = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
+      aviso = L.DomUtil.create('div', 'lazoaviso'); aviso.hidden = true;
+      aviso.textContent = TXT;
+      L.DomEvent.disableClickPropagation(aviso); return aviso; } });
+    new A().addTo(m);
+  }
   function pantallaCompleta(m, el) {
     const C = L.Control.extend({ options: { position: 'topright' }, onAdd() {
       const c = L.DomUtil.create('div', 'leaflet-bar completo'), a = L.DomUtil.create('a', '', c); a.href = '#'; a.setAttribute('role', 'button');
@@ -426,6 +473,8 @@
     let fondo = 'Aérea'; try { fondo = localStorage.getItem('gea.panel.fondo') || fondo; } catch (e) { /* sin almacenamiento */ }
     (fondos[fondo] || fondos['Aérea']).addTo(m);
     L.control.layers(fondos, null, { position: 'topright' }).addTo(m); pantallaCompleta(m, el);
+    // Polígono: elige las incidencias del listado cuya posición cae dentro
+    lazo(m, el, poli => { const ids = G.incFiltradas().filter(i => i.lat != null && dentro([i.lat, i.lon], poli)).map(i => i.id); if (ids.length) { S().incSels = ids; S().incAncla = null; G.render(); } return ids.length; });
     // Cada incidencia con su número del listado (mismo orden y filtros)
     // Las elegidas, grandes y con borde lima; las demás, pequeñas y atenuadas (clic: elegir solo esa; Ctrl/Mayús+clic: sumarla)
     l.forEach((i, k) => {
@@ -652,6 +701,8 @@
     let fondo = 'Aérea'; try { fondo = localStorage.getItem('gea.panel.fondo') || fondo; } catch (e) { /* sin almacenamiento */ }
     (fondos[fondo] || fondos['Aérea']).addTo(m);
     L.control.layers(fondos, null, { position: 'topright' }).addTo(m); pantallaCompleta(m, el);
+    // Polígono: elige las labores del listado con algún punto de su recorrido dentro (total o parcialmente)
+    lazo(m, el, poli => { const ids = G.labFiltradas().filter(a => (S().data.pts.get(a.id) || []).some(p => dentro([p.lat, p.lon], poli))).map(a => a.id); if (ids.length) { S().labSels = ids; S().labAncla = null; G.render(); } return ids.length; });
     const linea = a => (D.pts.get(a.id) || []).map(p => [p.lat, p.lon]);
     // Recorrido / Área (los mismos botones que en el mapa general): el recorrido son las líneas GPS con su inicio y fin;
     // el área, el polígono más pequeño que contiene los puntos de cada labor. Se puede ver uno, otro o ambos.

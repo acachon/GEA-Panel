@@ -337,3 +337,10 @@ details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height
 /* Barra fija con cuatro filtros: la caja de Buscar puede estrecharse para que todo quepa en una línea */
 .barra.fija .campo.buscar{flex:1 1 140px;min-width:0}
 .barra.fija .campo.buscar input{min-width:0;width:100%}
+/* Selección con polígono en los mapas: botón activo, aviso y, mientras se dibuja, los marcadores no reciben clics */
+.leaflet-container .lazo a{display:flex;align-items:center;justify-content:center;color:var(--olivo)}
+.leaflet-container .lazo a.on{background:var(--lima);color:#10261a}
+.lazo-on .leaflet-container,.mapa.lazo-on{cursor:crosshair}
+.lazo-on .leaflet-marker-icon,.lazo-on .leaflet-interactive{pointer-events:none!important}
+.lazoaviso{background:rgba(16,38,26,.88);color:#fff;font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:8px;max-width:300px;line-height:1.35}
+.lazoaviso[hidden]{display:none}
