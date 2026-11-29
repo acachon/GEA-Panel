@@ -532,11 +532,12 @@
       L.DomEvent.disableClickPropagation(c); return c; } });
     new VM().addTo(m);
     const area = (ll, c, elegida) => { const h = envolvente(ll); if (h.length >= 3) L.polygon(h, { color: c, weight: elegida ? 3 : 1.5, opacity: elegida ? 1 : .5, fillColor: c, fillOpacity: elegida ? .45 : .15, interactive: false }).addTo(pol); };
+    // Labores no seleccionadas: solo su punto de inicio, más pequeño y difuminado (como las incidencias no elegidas); un clic la selecciona
     l.forEach((a, k) => {
       if (enSel.has(a.id)) return; const ll = linea(a); if (!ll.length) return;
-      area(ll, a.L.c, false);
-      L.polyline(ll, { color: a.L.c, weight: 3, opacity: sels.length ? .35 : .8 }).bindTooltip((k + 1) + '. ' + esc(a.nombre) + ' · ' + esc(a.L.n) + ' · ' + horario(a))
-        .on('click', e => { const o = e.originalEvent || {}; G.elegirLab(a.id, o.ctrlKey || o.metaKey || o.shiftKey); }).addTo(lin);
+      L.marker(ll[0], { opacity: .6, icon: L.divIcon({ className: 'mk', html: '<i class="pin medio ini">' + (k + 1) + '</i>', iconSize: [24, 24], iconAnchor: [12, 12] }) })
+        .bindTooltip((k + 1) + '. ' + esc(a.nombre) + ' · ' + esc(a.L.n) + ' · ' + horario(a))
+        .on('click', e => { const o = e.originalEvent || {}; G.elegirLab(a.id, o.ctrlKey || o.metaKey || o.shiftKey); }).addTo(m);
     });
     const b = [];
     sels.forEach(a => {
