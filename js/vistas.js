@@ -823,4 +823,7 @@
   };
   G.repintarMapa = () => pintarMapa(document.getElementById('mapa'), S().data, { emp: S().emp, lab: S().lab, dia: refDia() }, capasPor);
   G.capas = capasPor;
+  // Selectores del mapa como al abrir el panel (Recorrido y Área; capas del Resumen y del Mapa)
+  const CAPAS0 = Object.assign({}, capasPor);
+  G.mapaPorDefecto = () => { Object.assign(verMapa, { recorrido: true, area: true }); Object.assign(capasPor, CAPAS0); };
 })(typeof window !== 'undefined' ? window : globalThis);

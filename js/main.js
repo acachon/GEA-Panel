@@ -6,7 +6,9 @@
   const leerCfg = () => { try { return Object.assign({}, porDefecto, JSON.parse(localStorage.getItem(CLAVE_LS) || '{}')); } catch (e) { return Object.assign({}, porDefecto); } };
   const guardarCfg = c => { try { localStorage.setItem(CLAVE_LS, JSON.stringify(c)); } catch (e) { /* sin almacenamiento: queda solo en memoria */ } };
 
-  const S = G.state = { vista: 'resumen', modo: 'hoy', dia: hoy(), emp: '', lab: '', tipo: '', est: '', q: '', orden: 'fecha', dias: [], cal: null, incSels: [], incAncla: null, labSels: [], labAncla: null, lorden: 'fecha', lq: '', svis: 'lab', sval: 'v', isvis: 'tipo', isval: 'v', isord: { k: 'n', dir: -1 }, sord: { k: 'min', dir: -1 }, plegadas: {}, incMsg: null, borrador: null, guardando: false, data: null, cargando: false, error: null, actualizado: null, cfg: leerCfg() };
+  // Filtros, búsquedas, ordenaciones y selectores con su valor por defecto (el botón Actualizar los devuelve a estos valores)
+  const porDefectoVista = () => ({ emp: '', lab: '', tipo: '', est: '', q: '', lq: '', orden: 'fecha', lorden: 'fecha', svis: 'lab', sval: 'v', isvis: 'tipo', isval: 'v', isord: { k: 'n', dir: -1 }, sord: { k: 'min', dir: -1 } });
+  const S = G.state = Object.assign({ vista: 'resumen', modo: 'hoy', dia: hoy(), dias: [], cal: null, incSels: [], incAncla: null, labSels: [], labAncla: null }, porDefectoVista(), { plegadas: {}, incMsg: null, borrador: null, guardando: false, data: null, cargando: false, error: null, actualizado: null, cfg: leerCfg() });
   const MAX_DIAS = 92; // días que se pueden elegir a la vez en el calendario
   const ultimos = n => { const h = hoy(); return Array.from({ length: n }, (_, i) => G.addDays(h, i - n + 1)); };
   G.periodo = () => {
@@ -276,7 +278,8 @@
     else if (t.id === 'bCsvL') G.exportarLab();
     else if (t.dataset.ir) { S.emp = t.dataset.emp || ''; }
     else if (t.dataset.demo) { S.cfg.demo = true; guardarCfg(S.cfg); cargar(true); }
-    else if (t.id === 'bAct') { cargar(true); }
+    // Actualizar: vuelve a leer los datos y deja filtros, búsquedas, ordenaciones y selectores (también los del mapa) como al abrir el panel
+    else if (t.id === 'bAct') { Object.assign(S, porDefectoVista()); S.incMsg = null; G.filtroAbierto = false; G.lupaAbierta = {}; G.mapaPorDefecto(); cargar(true); }
     else if (t.id === 'bProbar') probar();
   });
   // Secciones plegables de la ficha de incidencia: se recuerda cuáles están plegadas. Al desplegar el mapa se vuelve a pintar,
