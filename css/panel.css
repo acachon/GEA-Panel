@@ -373,6 +373,9 @@ details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height
 @media (max-width:600px){
   .cab > .barra:last-child{gap:6px}
   .cab > .barra:last-child > label.campo{order:1;flex:1 1 100%}
+  /* Personal: Empleado y KPI comparten fila */
+  .cab > .barra:last-child:has(#fKpi) > label.campo{flex:1 1 calc(50% - 3px);min-width:0;gap:6px;padding:0 8px}
+  .cab > .barra:last-child:has(#fKpi) > label.campo select{flex:1;min-width:0;width:100%}
   .cab .seg button{padding:6px 8px;white-space:nowrap}
   .ico.calico,.ico.act{width:36px;height:36px;flex:none}
 }
@@ -453,3 +456,5 @@ details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height
 }
 /* Móvil: el título de la pestaña en su fila y, debajo, Hoy · Ayer · 7 días · 30 días con el calendario (igual en todas las pestañas) */
 @media (max-width:600px){.cab > .barra{flex:1 1 100%}}
+/* Matriz de Personal: cada valor en una sola línea (la tabla se desplaza en horizontal) */
+.t.nw td,.t.nw th{white-space:nowrap}
