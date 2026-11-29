@@ -116,7 +116,20 @@
     filas.forEach(f => { f.style.height = H + 'px'; }); bl.forEach(b => { b.style.height = H + 'px'; });
     bars.style.marginTop = Math.max(0, tab.tHead.getBoundingClientRect().bottom - bars.getBoundingClientRect().top) + 'px';
   }
-  window.addEventListener('resize', () => alinearEst());
+  window.addEventListener('resize', () => {
+    // al cambiar de tamaño (p. ej. de escritorio a móvil) la fila de títulos vuelve a su sitio; si sigue haciendo falta, se recoloca al bajar
+    document.querySelectorAll('.esttab thead[data-baja]').forEach(t => { t.style.transform = ''; delete t.dataset.baja; });
+    alinearEst();
+  });
+  // Estadísticas en escritorio: la ficha se desplaza por dentro y la tabla tiene su propio scroll horizontal, así que CSS no puede dejar
+  // fija su fila de títulos; se baja a mano para que quede justo debajo de la cabecera de la ficha (en el móvil ya la fija CSS)
+  document.addEventListener('scroll', e => {
+    const pc = e.target; if (!pc.matches || !pc.matches('details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc')) return;
+    const th = pc.querySelector('.fila .esttab thead'), cab = pc.querySelector('.estcab'); if (!th || !cab || matchMedia('(max-width:900px)').matches) return;
+    const ahora = parseFloat(th.dataset.baja || 0), arriba = th.getBoundingClientRect().top - ahora;
+    const baja = Math.max(0, pc.getBoundingClientRect().top + cab.offsetHeight - arriba);
+    th.dataset.baja = baja; th.style.transform = baja ? 'translateY(' + baja + 'px)' : '';
+  }, true);
 
   // Globo al pasar el ratón por un elemento con data-tip (p. ej. los tramos de las barras apiladas de Estadísticas)
   const tip = document.createElement('div'); tip.id = 'tip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true; document.body.appendChild(tip);

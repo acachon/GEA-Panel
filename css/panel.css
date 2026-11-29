@@ -435,3 +435,6 @@ details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height
   .estscroll::-webkit-scrollbar-corner{background:#fff}
 }
 @supports not selector(::-webkit-scrollbar){@media (max-width:900px){.estscroll{scrollbar-color:#9fb39a #eceee3}}}
+/* Fila de títulos de la tabla de Estadísticas: por encima de las filas cuando se queda fija al bajar */
+.estscroll .t thead{position:relative;z-index:2}
+.estscroll .t thead th{background:#fff}
