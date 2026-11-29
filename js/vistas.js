@@ -116,7 +116,7 @@
   // arriba al bajar por dentro, y debajo las barras (una cuarta parte) alineadas con las filas de la tabla (el resto)
   const cuerpoEst = (titBarras, barras, titTabla, selectores, tabla) =>
     '<div class="estcab"><h3 class="lbl estbar">' + titBarras + '</h3><div class="esttab"><h3 class="lbl">' + titTabla + '</h3><span class="estsel">' + selectores + '</span></div></div>'
-    + '<div class="fila" style="margin:0"><div class="estbar"><div class="estbars">' + barras + '</div></div><div class="esttab">' + tabla + '</div></div>';
+    + '<div class="fila" style="margin:0"><div class="estbar"><div class="estbars">' + barras.join('') + '</div></div><div class="esttab">' + tabla + '</div></div>';
   // Encuadra el mapa para que se vean todos los puntos ([lat, lon]); uno solo, de cerca. Devuelve false si no hay ninguno
   function encuadrar(m, b) {
     if (!b.length) return false;
@@ -395,7 +395,7 @@
       return '<button type="button" class="barlab' + (on ? ' on' : '') + '" ' + (porEmp ? 'data-femp' : 'data-ftipo') + '="' + esc(r.id) + '" aria-label="' + (on ? 'Quitar el filtro de ' : 'Ver solo ') + esc(r.nombre) + '">'
         + (porEmp ? '<span class="avop" aria-hidden="true">' + esc(r.nombre.charAt(0).toUpperCase()) + '</span>' : '<img alt="" src="' + G.iconoTipo(r.id) + '">')
         + '<span class="bl"><span class="bn"><b>' + esc(porEmp ? r.nombre : G.tipoCorto(r.nombre)) + '</b><span class="num">' + pct(v) + ' · ' + fmtVal(mk, v) + '</span></span>'
-        + '<span class="bar apil"><i style="width:' + (v ? Math.max(1.5, v / total * 100) : 0) + '%">' + tramos + '</i></span></span></button>'; }).join('');
+        + '<span class="bar apil"><i style="width:' + (v ? Math.max(1.5, v / total * 100) : 0) + '%">' + tramos + '</i></span></span></button>'; }); // una por fila: a la izquierda de la tabla y, en el móvil, en su primera columna
     const maxCel = Math.max(1, ...filas.flatMap(r => cols.map(c => valCol(r, c.k))));
     const calor = (m, max) => m ? 'background:rgba(31,93,28,' + (0.08 + 0.55 * m / max).toFixed(2) + ');' + (m / max > .6 ? 'color:#fff;' : '') : '';
     const celda = (e, t, totFila) => { const m = cruce(e, t).n, on = s.emp === e && s.tipo === t, p = totFila ? m / totFila * 100 : 0;
@@ -403,10 +403,10 @@
         + (m ? (enPct ? (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %' : m) : '—') + '</td>'; };
     const th = (k, contenido, tit) => { const on = ord.k === k; return '<th class="r ord' + (on ? ' on' : '') + '" data-isord="' + esc(k) + '" title="Ordenar por ' + esc(tit) + '" aria-sort="' + (on ? (ord.dir < 0 ? 'descending' : 'ascending') : 'none') + '">' + contenido + '<i class="fl">' + (on ? (ord.dir < 0 ? '▼' : '▲') : '') + '</i></th>'; };
     const tdTipo = t => '<span class="tdlab"><img alt="" src="' + G.iconoTipo(t) + '"><b>' + esc(t) + '</b></span>';
-    const tabla = '<div class="estscroll"><table class="t calor"><thead><tr><th>' + (porEmp ? 'Operario' : 'Tipo') + '</th>'
+    const tabla = '<div class="estscroll"><table class="t calor"><thead><tr><th class="tdbar">' + (porEmp ? 'Operario' : 'Tipo') + ' · % de ' + nomCol + '</th><th class="tdnom">' + (porEmp ? 'Operario' : 'Tipo') + '</th>'
       + Object.keys(METR).map(k => th(k, METR[k], METR[k].toLowerCase())).join('')
       + cols.map(c => porEmp ? th(c.k, '<span class="tdlab"><img alt="" src="' + G.iconoTipo(c.t) + '">' + esc(G.tipoCorto(c.t)) + '</span>', c.t) : th(c.k, esc(c.e), c.e)).join('') + '</tr></thead><tbody>'
-      + filas.map(r => '<tr><td>' + (porEmp ? '<b>' + esc(r.nombre) + '</b>' : tdTipo(r.id)) + '</td>'
+      + filas.map((r, i) => '<tr><td class="tdbar">' + barras[i] + '</td><td class="tdnom">' + (porEmp ? '<b>' + esc(r.nombre) + '</b>' : tdTipo(r.id)) + '</td>'
         + '<td class="r"><b>' + r.n + '</b></td><td class="r">' + r.pend + '</td><td class="r">' + r.res + '</td><td class="r">' + r.adj + '</td><td class="r">' + r.seg + '</td>'
         + cols.map(c => porEmp ? celda(r.id, c.t, r.n) : celda(c.e, r.id, r.n)).join('') + '</tr>').join('')
       + '</tbody></table></div>';
@@ -673,7 +673,7 @@
       return '<button type="button" class="barlab' + (on ? ' on' : '') + '" ' + (porEmp ? 'data-femp' : 'data-flab') + '="' + esc(r.id) + '" aria-label="' + (on ? 'Quitar el filtro de ' : 'Ver solo ') + esc(r.nombre) + '">'
         + (porEmp ? '<span class="avop" aria-hidden="true">' + esc(r.nombre.charAt(0).toUpperCase()) + '</span>' : '<img alt="" src="' + G.iconoLabor(r.L) + '">')
         + '<span class="bl"><span class="bn"><b>' + esc(r.nombre) + '</b><span class="num">' + pct(v) + ' · ' + fmtVal(mk, v) + '</span></span>'
-        + '<span class="bar apil"><i style="width:' + (v ? Math.max(1.5, v / total * 100) : 0) + '%">' + tramos + '</i></span></span></button>'; }).join('');
+        + '<span class="bar apil"><i style="width:' + (v ? Math.max(1.5, v / total * 100) : 0) + '%">' + tramos + '</i></span></span></button>'; }); // una por fila: a la izquierda de la tabla y, en el móvil, en su primera columna
     // Celdas de tiempo: en horas («Valor») o en % del total de su fila («%»); el color de fondo sigue la misma medida
     const enPct = s.sval === 'p';
     const calor = (m, max) => m ? 'background:rgba(31,93,28,' + (0.08 + 0.55 * m / max).toFixed(2) + ');' + (m / max > .6 ? 'color:#fff;' : '') : '';
@@ -682,10 +682,10 @@
         + (m ? (enPct ? (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %' : hrs(m)) : '—') + '</td>'; };
     // Cabecera que ordena: la flecha indica la columna elegida y el sentido (▼ de mayor a menor, ▲ al revés)
     const th = (k, contenido, tit) => { const on = ord.k === k; return '<th class="r ord' + (on ? ' on' : '') + '" data-sord="' + esc(k) + '" title="Ordenar por ' + esc(tit) + '" aria-sort="' + (on ? (ord.dir < 0 ? 'descending' : 'ascending') : 'none') + '">' + contenido + '<i class="fl">' + (on ? (ord.dir < 0 ? '▼' : '▲') : '') + '</i></th>'; };
-    const tabla = '<div class="estscroll"><table class="t calor"><thead><tr><th>' + (porEmp ? 'Operario' : 'Labor') + '</th>'
+    const tabla = '<div class="estscroll"><table class="t calor"><thead><tr><th class="tdbar">' + (porEmp ? 'Operario' : 'Labor') + ' · % de ' + nomCol + '</th><th class="tdnom">' + (porEmp ? 'Operario' : 'Labor') + '</th>'
       + Object.keys(METR).map(k => th(k, METR[k], METR[k].toLowerCase())).join('')
       + cols.map(c => porEmp ? th(c.k, '<span class="tdlab"><img alt="" src="' + G.iconoLabor(c.L) + '">' + esc(G.laborCorta(c.L)) + '</span>', c.L.n) : th(c.k, esc(c.e), c.e)).join('') + '</tr></thead><tbody>'
-      + filas.map(r => '<tr><td>' + (porEmp ? '<b>' + esc(r.nombre) + '</b>' : '<span class="tdlab"><img alt="" src="' + G.iconoLabor(r.L) + '"><b>' + esc(r.nombre) + '</b></span>') + '</td>'
+      + filas.map((r, i) => '<tr><td class="tdbar">' + barras[i] + '</td><td class="tdnom">' + (porEmp ? '<b>' + esc(r.nombre) + '</b>' : '<span class="tdlab"><img alt="" src="' + G.iconoLabor(r.L) + '"><b>' + esc(r.nombre) + '</b></span>') + '</td>'
         + '<td class="r"><b>' + hrs(r.min) + '</b></td><td class="r">' + G.fmtNum(r.km, 1) + ' km</td><td class="r">' + G.fmtNum(r.ha, 1) + ' ha</td><td class="r">' + r.n + '</td>'
         + cols.map(c => porEmp ? celda(r.id, c.L, r.min) : celda(c.e, r.L, r.min)).join('') + '</tr>').join('')
       + '</tbody></table></div>';

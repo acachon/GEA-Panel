@@ -408,3 +408,17 @@ details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height
   .barra.fija .campo.buscar.lupa.abierto{flex:1 1 100%;max-width:none}
 }
 @media (max-width:600px){.barra.fija{position:relative}.filtrw{position:static}.filtrp{left:0;right:0;width:auto;max-width:none}}
+/* Estadísticas en el móvil (y pantallas estrechas): barras y tabla en una sola tabla; la primera columna (nombre y barra) queda fija
+   y no pasa de la mitad de la pantalla; el resto de columnas se desplaza en horizontal */
+.estscroll .t .tdbar{display:none}
+.estscroll .t .tdbar,.estscroll .t .tdnom{position:sticky;left:0;z-index:1;background:#fff;box-shadow:inset -1px 0 0 #eceee3}
+@media (max-width:900px){
+  .fila > .estbar,.estcab > h3.estbar{display:none}
+  .estscroll .t .tdnom{display:none}
+  .estscroll .t .tdbar{display:table-cell;width:50vw;max-width:50vw;min-width:42vw;box-sizing:border-box;white-space:normal;padding:4px 6px 4px 0}
+  .tdbar .barlab{padding:2px 4px;gap:8px}
+  .tdbar .barlab img,.tdbar .barlab .avop{width:28px;height:28px}
+  .tdbar .barlab .bn{flex-wrap:wrap;gap:0 6px;font-size:12px}
+  .tdbar .barlab .bn b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tdbar .barlab .num{white-space:nowrap}
+}
