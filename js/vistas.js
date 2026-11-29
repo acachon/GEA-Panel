@@ -232,6 +232,7 @@
   // Número de apuntes de seguimiento de una incidencia (una línea de la nota por apunte)
   G.apuntes = i => String(i.nota || '').split('\n').filter(x => x.trim()).length;
   const ICO_SEG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>';
+  const ICO_CLIP = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>';
   const ORDENES = { fecha: 'Fecha', operario: 'Operario', tipo: 'Tipo de incidencia', estado: 'Estado', seguimiento: 'Seguimiento', adjuntos: 'Adjuntos' };
   G.incFiltradas = () => {
     const s = S(), q = normal(s.q).trim(), es = (a, b) => String(a || '').localeCompare(String(b || ''), 'es');
@@ -274,10 +275,12 @@
     // Tipo: el icono de la app de registro con su nombre corto debajo, siempre del mismo ancho (nombre completo al pasar el ratón)
     // El número (con el color del tipo) es el mismo que lleva su triángulo en el mapa
     // Casilla de cada fila: suma o quita esa incidencia de la selección (también Ctrl+clic; Mayús+clic elige un tramo)
-    const item = (i, k) => '<div class="it clic' + (enSel.has(i.id) ? ' sel' : '') + (i.estado === 'Resuelta' ? ' res' : '') + '" data-inc="' + esc(i.id) + '"><input type="checkbox" class="selc" aria-label="Seleccionar la incidencia ' + (k + 1) + '"' + (enSel.has(i.id) ? ' checked' : '') + '><span class="nro num" style="background:' + G.colorTipo(i.tipo) + '" aria-label="Número ' + (k + 1) + ' en el mapa">' + (k + 1) + '</span><span class="tipoico" title="' + esc(i.tipo) + '"><img alt="" src="' + G.iconoTipo(i.tipo) + '"><b>' + esc(G.tipoCorto(i.tipo)) + '</b></span><div class="itx" style="flex:1;min-width:0"><div style="font-weight:700">' + esc(i.comentario || 'Sin comentario') + '</div><div class="sub">' + esc(i.nombre) + ' · ' + G.diaCorto(i.dia) + ' ' + G.hhmm(i.t) + '</div></div>'
-      + ((i.adjuntos || []).length ? '<span class="chip c-gr" title="Adjuntos">' + i.adjuntos.length + ' adj.</span>' : '')
-      // Icono de seguimiento (entre los adjuntos y el estado) si la incidencia tiene algún apunte
-      + (G.apuntes(i) ? '<span class="segico num" title="' + G.apuntes(i) + (G.apuntes(i) > 1 ? ' apuntes' : ' apunte') + ' de seguimiento" aria-label="' + G.apuntes(i) + ' apuntes de seguimiento">' + ICO_SEG + G.apuntes(i) + '</span>' : '') + chipEst(i.estado) + '</div>';
+    const item = (i, k) => '<div class="it clic' + (enSel.has(i.id) ? ' sel' : '') + (i.estado === 'Resuelta' ? ' res' : '') + '" data-inc="' + esc(i.id) + '"><input type="checkbox" class="selc" aria-label="Seleccionar la incidencia ' + (k + 1) + '"' + (enSel.has(i.id) ? ' checked' : '') + '><span class="nro num" style="background:' + G.colorTipo(i.tipo) + '" aria-label="Número ' + (k + 1) + ' en el mapa">' + (k + 1) + '</span><span class="tipoico" title="' + esc(i.tipo) + '"><img alt="" src="' + G.iconoTipo(i.tipo) + '"><b>' + esc(G.tipoCorto(i.tipo)) + '</b></span><div class="itx" style="flex:1;min-width:0"><div style="font-weight:700">' + esc(i.comentario || 'Sin comentario') + '</div><div class="sub">' + esc(i.nombre) + ' · ' + G.hhmm(i.t) + '</div></div>'
+      // Iconos sencillos (sin número; el número, al pasar el ratón): adjuntos y seguimiento. Cada uno ocupa siempre su hueco para que las filas cuadren.
+      + '<span class="mini">' + ((i.adjuntos || []).length ? '<i title="' + i.adjuntos.length + (i.adjuntos.length > 1 ? ' adjuntos' : ' adjunto') + '" aria-label="Con adjuntos">' + ICO_CLIP + '</i>' : '') + '</span>'
+      + '<span class="mini">' + (G.apuntes(i) ? '<i title="' + G.apuntes(i) + (G.apuntes(i) > 1 ? ' apuntes' : ' apunte') + ' de seguimiento" aria-label="Con seguimiento">' + ICO_SEG + '</i>' : '') + '</span>'
+      // Fecha de la incidencia en una caja del color de su estado (ámbar pendiente, verde resuelta)
+      + '<span class="chip num ' + (i.estado === 'Resuelta' ? 'c-ok' : 'c-av') + '" title="' + esc(i.estado || 'Pendiente') + '">' + G.diaCorto(i.dia) + '</span></div>';
     // Adjuntos de la selección (de todas si hay varias): miniatura de las fotos (si Drive la da) e icono para vídeos y audios;
     // con varias, delante del icono va el número de su incidencia en el listado. Al pulsar se abren en el visor.
     const va = G.adjsSeleccion(), todosAdj = sels.flatMap(i => (i.adjuntos || []).map(a => ({ a, i, n: l.indexOf(i) + 1 })));

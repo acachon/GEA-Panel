@@ -232,7 +232,7 @@ button.campo svg{color:var(--olivo)}
 @media (max-width:600px){
   .lista .it{flex-wrap:wrap;gap:6px}
   .lista .it .tipoico{margin-right:auto}
-  .lista .it > .chip,.lista .it > .segico{flex-shrink:0}
+  .lista .it > .chip,.lista .it > .segico,.lista .it > .mini{flex-shrink:0}
   .lista .it .itx{order:10;flex:1 1 100% !important;padding-left:26px}
 }
 /* Secciones plegables de la ficha de incidencia (Adjuntos, Mapa, Seguimiento) */
@@ -287,3 +287,6 @@ h3.lbl{margin:0;font-size:11px}
 .lfh{display:flex;flex-direction:column;align-items:flex-end;font-size:12.5px;line-height:1.35;white-space:nowrap;color:var(--suave)}
 .lfh b{color:var(--tinta)}
 @media (max-width:600px){.datos{justify-content:flex-start;gap:8px 16px}}
+/* Listado de incidencias: iconos sencillos de adjuntos y seguimiento (hueco fijo) y fecha en caja del color del estado */
+.lista .it .mini{flex:none;width:18px;display:inline-flex;justify-content:center;color:var(--olivo)}
+.lista .it .mini i{display:inline-flex}
