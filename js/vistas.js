@@ -509,8 +509,12 @@
         + (porEmp ? '<span class="avop" aria-hidden="true">' + esc(r.nombre.charAt(0).toUpperCase()) + '</span>' : '<img alt="" src="' + G.iconoLabor(r.L) + '">')
         + '<span class="bl"><span class="bn"><b>' + esc(r.nombre) + '</b><span class="num">' + pct(v) + ' · ' + fmtVal(mk, v) + '</span></span>'
         + '<span class="bar apil"><i style="width:' + (v ? Math.max(1.5, v / total * 100) : 0) + '%">' + tramos + '</i></span></span></button>'; }).join('');
-    const calor = m => m ? 'background:rgba(31,93,28,' + (0.08 + 0.55 * m / maxCel).toFixed(2) + ');' + (m / maxCel > .6 ? 'color:#fff;' : '') : '';
-    const celda = (e, L) => { const m = cel(e, L.k), on = s.emp === e && s.lab === L.k; return '<td class="r' + (m ? ' clic' : '') + (on ? ' on' : '') + '" style="' + calor(m) + '"' + (m ? ' data-fcel="' + esc(e) + '|' + L.k + '" title="' + (on ? 'Quitar el filtro' : 'Ver solo ' + esc(e) + ' · ' + esc(L.n)) + '"' : '') + '>' + (m ? hrs(m) : '—') + '</td>'; };
+    // Celdas de tiempo: en horas («Valor») o en % del total de su fila («%»); el color de fondo sigue la misma medida
+    const enPct = s.sval === 'p';
+    const calor = (m, max) => m ? 'background:rgba(31,93,28,' + (0.08 + 0.55 * m / max).toFixed(2) + ');' + (m / max > .6 ? 'color:#fff;' : '') : '';
+    const celda = (e, L, totFila) => { const m = cel(e, L.k), on = s.emp === e && s.lab === L.k, p = totFila ? m / totFila * 100 : 0;
+      return '<td class="r' + (m ? ' clic' : '') + (on ? ' on' : '') + '" style="' + (enPct ? calor(p, 100) : calor(m, maxCel)) + '"' + (m ? ' data-fcel="' + esc(e) + '|' + L.k + '" title="' + (on ? 'Quitar el filtro' : 'Ver solo ' + esc(e) + ' · ' + esc(L.n)) + ' · ' + hrs(m) + ' (' + G.fmtNum(p, 0) + ' % de la fila)"' : '') + '>'
+        + (m ? (enPct ? (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %' : hrs(m)) : '—') + '</td>'; };
     // Cabecera que ordena: la flecha indica la columna elegida y el sentido (▼ de mayor a menor, ▲ al revés)
     const th = (k, contenido, tit) => { const on = ord.k === k; return '<th class="r ord' + (on ? ' on' : '') + '" data-sord="' + esc(k) + '" title="Ordenar por ' + esc(tit) + '" aria-sort="' + (on ? (ord.dir < 0 ? 'descending' : 'ascending') : 'none') + '">' + contenido + '<i class="fl">' + (on ? (ord.dir < 0 ? '▼' : '▲') : '') + '</i></th>'; };
     const tabla = '<div style="overflow-x:auto"><table class="t calor"><thead><tr><th>' + (porEmp ? 'Operario' : 'Labor') + '</th>'
@@ -518,11 +522,12 @@
       + cols.map(c => porEmp ? th(c.k, '<span class="tdlab"><img alt="" src="' + G.iconoLabor(c.L) + '">' + esc(G.laborCorta(c.L)) + '</span>', c.L.n) : th(c.k, esc(c.e), c.e)).join('') + '</tr></thead><tbody>'
       + filas.map(r => '<tr><td>' + (porEmp ? '<b>' + esc(r.nombre) + '</b>' : '<span class="tdlab"><img alt="" src="' + G.iconoLabor(r.L) + '"><b>' + esc(r.nombre) + '</b></span>') + '</td>'
         + '<td class="r"><b>' + hrs(r.min) + '</b></td><td class="r">' + G.fmtNum(r.km, 1) + ' km</td><td class="r">' + G.fmtNum(r.ha, 1) + ' ha</td><td class="r">' + r.n + '</td>'
-        + cols.map(c => porEmp ? celda(r.id, c.L) : celda(c.e, r.L)).join('') + '</tr>').join('')
+        + cols.map(c => porEmp ? celda(r.id, c.L, r.min) : celda(c.e, r.L, r.min)).join('') + '</tr>').join('')
       + '</tbody></table></div>';
     const selVis = '<div class="seg svis" role="group" aria-label="Ver por">' + [['lab', 'Labores'], ['emp', 'Operarios']].map(([k, t]) => '<button type="button" data-svis="' + k + '" class="' + ((porEmp ? 'emp' : 'lab') === k ? 'on' : '') + '" aria-pressed="' + ((porEmp ? 'emp' : 'lab') === k) + '">' + t + '</button>').join('') + '</div>';
+    const selVal = '<div class="seg svis" role="group" aria-label="Mostrar el tiempo en">' + [['v', 'Valor'], ['p', '%']].map(([k, t]) => '<button type="button" data-sval="' + k + '" class="' + ((enPct ? 'p' : 'v') === k ? 'on' : '') + '" aria-pressed="' + ((enPct ? 'p' : 'v') === k) + '"' + (k === 'p' ? ' title="Tiempo en % del total de cada fila"' : ' title="Tiempo en horas"') + '>' + t + '</button>').join('') + '</div>';
     const resumenH = labs.length ? plegable('lres', 'Estadísticas', '<div class="fila" style="margin:0"><div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:8px" class="estbar"><h3 class="lbl">' + (porEmp ? 'Por operario' : 'Por labor') + ' · % de ' + nomCol + '</h3><div class="estbars">' + barras + '</div></div>'
-      + '<div style="flex:2 1 520px;min-width:0" class="esttab"><div class="estcab"><h3 class="lbl">' + (porEmp ? 'Qué ha hecho quién' : 'Quién ha hecho qué') + '</h3>' + selVis + '</div>' + tabla + '</div></div>', 'card') : '';
+      + '<div style="flex:2 1 520px;min-width:0" class="esttab"><div class="estcab"><h3 class="lbl">Distribución del tiempo por ' + (porEmp ? 'labor' : 'jornalero') + '</h3><span class="estsel">' + selVal + selVis + '</span></div>' + tabla + '</div></div>', 'card') : '';
 
     const l = G.labFiltradas(), sels = G.labSeleccionadas(), sel = sels[0], multi = sels.length > 1, enSel = new Set(sels.map(a => a.id));
     const todas = l.length > 1 && sels.length === l.length;
