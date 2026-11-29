@@ -487,13 +487,14 @@
     if (!l.length) return barra + '<div class="fila">' + ficha(vacio('Ningún registro cumple los filtros.')) + '</div>' + resumenH;
 
     // Fila: casilla, número (con el color de la labor, el mismo que su recorrido en el mapa), icono de la labor, operario y horario,
-    // duración, distancia y superficie
-    const item = (a, k) => '<div class="it clic' + (enSel.has(a.id) ? ' sel' : '') + '" data-lab="' + esc(a.id) + '"><input type="checkbox" class="selc" aria-label="Seleccionar el registro ' + (k + 1) + '"' + (enSel.has(a.id) ? ' checked' : '') + '>'
+    // fecha, horario inicio–fin y duración; bajo el operario, distancia · superficie · velocidad
+    const item = (a, k) => { const vel = a.trab && a.km ? a.km / (a.trab / 60) : 0;
+      return '<div class="it clic' + (enSel.has(a.id) ? ' sel' : '') + '" data-lab="' + esc(a.id) + '"><input type="checkbox" class="selc" aria-label="Seleccionar el registro ' + (k + 1) + '"' + (enSel.has(a.id) ? ' checked' : '') + '>'
       + '<span class="nro num" style="background:' + a.L.c + '">' + (k + 1) + '</span>' + icoLab(a.L)
-      + '<div class="itx" style="flex:1;min-width:0"><div style="font-weight:700">' + esc(a.nombre) + '</div><div class="sub">' + G.diaCorto(a.dia) + ' · <span class="nw">' + horario(a) + '</span></div></div>'
-      + '<span class="chip c-gr num" title="Duración">' + G.fmtMin(a.trab) + '</span>'
-      + '<span class="chip c-gr num km" title="Distancia">' + (a.km ? G.fmtNum(a.km, 2) + ' km' : '—') + '</span>'
-      + '<span class="chip c-gr num ha" title="Superficie">' + (a.ha ? G.fmtNum(a.ha, 2) + ' ha' : '—') + '</span></div>';
+      + '<div class="itx" style="flex:1;min-width:0"><div style="font-weight:700">' + esc(a.nombre) + '</div><div class="sub num">'
+      + [a.km ? G.fmtNum(a.km, 2) + ' km' : '— km', a.ha ? G.fmtNum(a.ha, 2) + ' ha' : '— ha', vel ? G.fmtNum(vel, 1) + ' km/h' : '— km/h'].map(t => '<span class="nw">' + t + '</span>').join(' · ') + '</div></div>'
+      + '<span class="lfh num" title="Fecha y horario inicio–fin"><b>' + G.diaCorto(a.dia) + '</b><span>' + horario(a) + '</span></span>'
+      + '<span class="chip c-gr num" title="Duración">' + G.fmtMin(a.trab) + '</span></div>'; };
 
     // Ficha de detalle: con varios registros, los datos comunes o «Varios/Varias» y las sumas
     const uno = fn => { const v = new Set(sels.map(fn)); return v.size === 1 ? fn(sel) : null; };
