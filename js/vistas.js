@@ -564,8 +564,8 @@
     const linea = a => (D.pts.get(a.id) || []).map(p => [p.lat, p.lon]);
     // Recorrido / Área (los mismos botones que en el mapa general): el recorrido son las líneas GPS con su inicio y fin;
     // el área, el polígono más pequeño que contiene los puntos de cada labor. Se puede ver uno, otro o ambos.
-    const lin = L.layerGroup(), pol = L.layerGroup();
-    const aplicarVista = () => { [[pol, verMapa.area], [lin, verMapa.recorrido]].forEach(([g, v]) => { if (v) g.addTo(m); else m.removeLayer(g); }); };
+    const lin = L.layerGroup(), pol = L.layerGroup(), ini = L.layerGroup(); // ini: inicio de las elegidas (se oculta con solo «Área»)
+    const aplicarVista = () => { [[pol, verMapa.area], [lin, verMapa.recorrido], [ini, verMapa.recorrido || !verMapa.area]].forEach(([g, v]) => { if (v) g.addTo(m); else m.removeLayer(g); }); };
     const VM = L.Control.extend({ options: { position: 'bottomleft' }, onAdd() {
       const c = L.DomUtil.create('div', 'vistamapa');
       [['recorrido', 'Recorrido'], ['area', 'Área']].forEach(([k, t]) => {
@@ -593,7 +593,7 @@
       area(ll, a.L.c, tipArea(a, k));
       L.polyline(ll, { color: '#fff', weight: 9, opacity: .85, interactive: false }).addTo(lin);
       L.polyline(ll, { color: a.L.c, weight: 5, opacity: 1 }).bindTooltip(k + '. ' + esc(a.nombre) + ' · ' + esc(a.L.n) + ' · ' + horario(a), { sticky: true }).addTo(lin);
-      const pin = (p, cls, t) => L.marker(p, { zIndexOffset: 900, icon: L.divIcon({ className: 'mk', html: '<i class="pin grande ' + cls + '">' + k + '</i>', iconSize: [32, 32], iconAnchor: [16, 16] }) }).bindTooltip(t).addTo(m); // inicio y fin se ven siempre, también con solo «Área»
+      const pin = (p, cls, t) => L.marker(p, { zIndexOffset: 900, icon: L.divIcon({ className: 'mk', html: '<i class="pin grande ' + cls + '">' + k + '</i>', iconSize: [32, 32], iconAnchor: [16, 16] }) }).bindTooltip(t).addTo(cls === 'ini' ? ini : m); // el fin se ve siempre; el inicio, salvo con solo «Área» (para simplificar el mapa)
       pin(ll[0], 'ini', tipIni(a, k)); if (ll.length > 1) pin(ll[ll.length - 1], 'fin', tipFin(a, k));
     });
     aplicarVista();
