@@ -5,11 +5,12 @@
 
   /* ---------- Mapa (Leaflet) ---------- */
   let mapaActual = null;
+  let completaEn = null; // pestaña (#hash) cuyo mapa está a pantalla completa: se mantiene al repintar (p. ej. al elegir otra fila)
   G.destruirMapa = () => { if (mapaActual) { mapaActual.remove(); mapaActual = null; } document.body.style.overflow = ''; };
   // Escape cierra la pantalla completa del mapa
   document.addEventListener('keydown', e => {
     const x = e.key === 'Escape' && document.querySelector('.mapa.completa');
-    if (x) { x.classList.remove('completa'); document.body.style.overflow = ''; if (mapaActual) { const mm = mapaActual; setTimeout(() => { if (mapaActual === mm) mm.invalidateSize(); }, 50); } }
+    if (x) { completaEn = null; x.classList.remove('completa'); document.body.style.overflow = ''; if (mapaActual) { const mm = mapaActual; setTimeout(() => { if (mapaActual === mm) mm.invalidateSize(); }, 50); } }
   });
   // Recorrido / Área visibles en el mapa (se conserva al repintar)
   const verMapa = { recorrido: true, area: true };
@@ -32,6 +33,19 @@
     'Satélite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18, attribution: 'Imágenes © Esri, Maxar, Earthstar Geographics' }),
     'Mapa': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' })
   });
+  // Botón de pantalla completa (arriba a la derecha): ⤢ la abre, ✕ (o Escape) la cierra. En pantalla completa, la rueda del ratón hace zoom.
+  function pantallaCompleta(m, el) {
+    const C = L.Control.extend({ options: { position: 'topright' }, onAdd() {
+      const c = L.DomUtil.create('div', 'leaflet-bar completo'), a = L.DomUtil.create('a', '', c); a.href = '#'; a.setAttribute('role', 'button');
+      const rueda = m.options.scrollWheelZoom;
+      if (completaEn === location.hash) { el.classList.add('completa'); document.body.style.overflow = 'hidden'; m.invalidateSize(); }
+      const etiqueta = () => { const v = el.classList.contains('completa'); a.textContent = v ? '✕' : '⤢'; a.title = v ? 'Salir de pantalla completa' : 'Mapa a pantalla completa'; a.setAttribute('aria-label', a.title);
+        if (!rueda) { if (v) m.scrollWheelZoom.enable(); else m.scrollWheelZoom.disable(); } };
+      L.DomEvent.on(a, 'click', e => { L.DomEvent.preventDefault(e); const v = !el.classList.contains('completa'); completaEn = v ? location.hash : null; el.classList.toggle('completa', v); document.body.style.overflow = v ? 'hidden' : ''; etiqueta(); setTimeout(() => { if (mapaActual === m) m.invalidateSize(); }, 50); });
+      m.on('resize', etiqueta); etiqueta();
+      L.DomEvent.disableClickPropagation(c); return c; } });
+    new C().addTo(m);
+  }
   function pintarMapa(el, D, f, capas) {
     G.destruirMapa();
     const m = L.map(el); mapaActual = m;
@@ -40,13 +54,7 @@
       const C = L.Control.extend({ options: { position: pos }, onAdd() { const c = L.DomUtil.create('div', clase); crear(c); L.DomEvent.disableClickPropagation(c); return c; } });
       new C().addTo(m);
     };
-    // Pantalla completa: ⤢ la abre, ✕ (o Escape) la cierra
-    control('topright', 'leaflet-bar completo', c => {
-      const a = L.DomUtil.create('a', '', c); a.href = '#'; a.setAttribute('role', 'button');
-      const etiqueta = () => { const v = el.classList.contains('completa'); a.textContent = v ? '✕' : '⤢'; a.title = v ? 'Salir de pantalla completa' : 'Mapa a pantalla completa'; a.setAttribute('aria-label', a.title); };
-      L.DomEvent.on(a, 'click', e => { L.DomEvent.preventDefault(e); const v = !el.classList.contains('completa'); el.classList.toggle('completa', v); document.body.style.overflow = v ? 'hidden' : ''; etiqueta(); setTimeout(() => { if (mapaActual === m) m.invalidateSize(); }, 50); });
-      m.on('resize', etiqueta); etiqueta();
-    });
+    pantallaCompleta(m, el);
     document.body.style.overflow = el.classList.contains('completa') ? 'hidden' : '';
     // Fondo elegido: se recuerda en este navegador (por defecto, Aérea)
     const fondos = { 'Aérea': aerea, 'Satélite': sat, 'Mapa': osm };
@@ -344,7 +352,7 @@
     const fondos = crearFondos();
     let fondo = 'Aérea'; try { fondo = localStorage.getItem('gea.panel.fondo') || fondo; } catch (e) { /* sin almacenamiento */ }
     (fondos[fondo] || fondos['Aérea']).addTo(m);
-    L.control.layers(fondos, null, { position: 'topright' }).addTo(m);
+    L.control.layers(fondos, null, { position: 'topright' }).addTo(m); pantallaCompleta(m, el);
     // Cada incidencia con su número del listado (mismo orden y filtros)
     // Las elegidas, grandes y con borde lima; las demás, pequeñas y atenuadas (clic: elegir solo esa; Ctrl/Mayús+clic: sumarla)
     l.forEach((i, k) => {
@@ -491,7 +499,7 @@
     const uno = fn => { const v = new Set(sels.map(fn)); return v.size === 1 ? fn(sel) : null; };
     const labC = uno(a => a.L.k) ? sel.L : null, nomC = uno(a => a.nombre), diaC = uno(a => a.dia), estC = uno(a => chipLab(a));
     const suma = fn => sels.reduce((t, a) => t + (fn(a) || 0), 0);
-    const trab = suma(a => a.trab), pausa = suma(a => a.pausa), km = suma(a => a.km), ha = suma(a => a.ha), vel = trab ? km / (trab / 60) : 0;
+    const trab = suma(a => a.trab), km = suma(a => a.km), ha = suma(a => a.ha), vel = trab ? km / (trab / 60) : 0;
     const dato = (t, v) => '<div><span class="sub">' + t + '</span><br><b class="num">' + v + '</b></div>';
     const conGps = sels.filter(a => (D.pts.get(a.id) || []).length);
     const leyenda = Array.from(new Map(l.map(a => [a.L.k, a.L])).values()).map(L => '<span><i class="lin" style="background:' + L.c + '"></i>' + esc(L.n) + '</span>').join('')
@@ -500,11 +508,10 @@
       + '<div>' + (labC || estC ? '<div class="barra" style="gap:8px">' + (labC ? '<span class="lbl">' + esc(labC.n) + '</span>' : '') + (estC || '') + '</div>' : '')
       + '<div style="display:flex;align-items:center;gap:12px;margin-top:6px">' + (labC ? '<img class="icodet" alt="" src="' + G.iconoLabor(labC) + '">' : '')
       + '<h2 style="font-size:20px;flex:1;min-width:0">' + (multi ? sels.length + ' registros seleccionados' : esc(sel.nombre) + ' · ' + esc(sel.L.n)) + '</h2></div></div>'
-      // Datos bajo el título, como en Incidencias: operario, fecha, horario, duración, distancia y superficie; debajo, pausas y velocidad
+      // Datos bajo el título, como en Incidencias: operario, fecha, horario, duración, distancia, superficie y velocidad
       + '<div class="datos">' + dato('Operario', esc(nomC || 'Varios')) + dato('Fecha', diaC ? G.diaCorto(diaC) : 'Varias')
         + dato('Horario', multi ? 'Varios' : horario(sel)) + dato(multi ? 'Duración (suma)' : 'Duración', G.fmtMin(trab))
-        + dato('Distancia', G.fmtNum(km, 2) + ' km') + dato('Superficie', G.fmtNum(ha, 2) + ' ha') + '</div>'
-      + '<div class="datos">' + dato('Pausas', pausa ? G.fmtMin(pausa) : '—') + dato('Velocidad media', vel ? G.fmtNum(vel, 1) + ' km/h' : '—') + '</div>'
+        + dato('Distancia', G.fmtNum(km, 2) + ' km') + dato('Superficie', G.fmtNum(ha, 2) + ' ha') + dato('Velocidad', vel ? G.fmtNum(vel, 1) + ' km/h' : '—') + '</div>'
       + plegable('lmapa', 'Mapa', conGps.length ? '<div id="mapa" class="mapa mini" aria-label="Recorrido de ' + (multi ? 'los registros seleccionados' : 'la labor') + '"></div><div class="leyenda">' + leyenda + '</div>' : '<span class="sub">Sin puntos GPS.</span>')
       + '</div>';
     return barra + '<div class="fila">' + ficha('<div class="lista larga">' + l.map(item).join('') + '</div>') + detalle + '</div>' + resumenH;
@@ -521,7 +528,7 @@
     const fondos = crearFondos();
     let fondo = 'Aérea'; try { fondo = localStorage.getItem('gea.panel.fondo') || fondo; } catch (e) { /* sin almacenamiento */ }
     (fondos[fondo] || fondos['Aérea']).addTo(m);
-    L.control.layers(fondos, null, { position: 'topright' }).addTo(m);
+    L.control.layers(fondos, null, { position: 'topright' }).addTo(m); pantallaCompleta(m, el);
     const linea = a => (D.pts.get(a.id) || []).map(p => [p.lat, p.lon]);
     // Recorrido / Área (los mismos botones que en el mapa general): el recorrido son las líneas GPS con su inicio y fin;
     // el área, el polígono más pequeño que contiene los puntos de cada labor. Se puede ver uno, otro o ambos.

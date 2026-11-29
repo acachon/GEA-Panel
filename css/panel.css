@@ -281,5 +281,6 @@ h3.lbl{margin:0;font-size:11px}
 .pin.grande.fin{width:27px;height:27px;border-radius:5px}
 .pin.medio{width:22px;height:22px;border-width:2px;font-size:10.5px;vertical-align:0}
 .nw{white-space:nowrap}
-.datos{gap:8px 14px}
+.datos{gap:8px 4px;font-size:13px;justify-content:space-between}
 @media (max-width:600px){.lista .it[data-lab]{column-gap:5px}.lista .it[data-lab] .chip{padding:2px 6px;font-size:11px}}
+.mapa.mini.completa{height:auto;aspect-ratio:auto;min-height:0;max-height:none}
