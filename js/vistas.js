@@ -33,12 +33,12 @@
     'Satélite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18, attribution: 'Imágenes © Esri, Maxar, Earthstar Geographics' }),
     'Mapa': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' })
   });
-  // Botón de pantalla completa (arriba a la derecha): ⤢ la abre, ✕ (o Escape) la cierra. En pantalla completa, la rueda del ratón hace zoom.
+  // Botón de pantalla completa (a la izquierda, bajo el +/-): ⤢ la abre, ✕ (o Escape) la cierra. En pantalla completa, la rueda del ratón hace zoom.
   // ¿Está el punto [lat, lon] dentro del polígono (lista de [lat, lon])? Regla del rayo
   const dentro = (p, poli) => { let d = false; for (let i = 0, j = poli.length - 1; i < poli.length; j = i++) { const a = poli[i], b = poli[j];
     if ((a[0] > p[0]) !== (b[0] > p[0]) && p[1] < (b[1] - a[1]) * (p[0] - a[0]) / (b[0] - a[0]) + a[1]) d = !d; } return d; };
   const ICO_LAZO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l7-4 9 5-2 9-9 4-5-6z" stroke-dasharray="3 2.2"/><circle cx="4" cy="7" r="1.6" fill="currentColor"/><circle cx="11" cy="3" r="1.6" fill="currentColor"/><circle cx="20" cy="8" r="1.6" fill="currentColor"/><circle cx="18" cy="17" r="1.6" fill="currentColor"/></svg>';
-  // Botón para seleccionar con un polígono (debajo del de pantalla completa): cada clic añade un vértice; se cierra con doble clic
+  // Botón para seleccionar con un polígono (arriba a la derecha, bajo el selector de capas): cada clic añade un vértice; se cierra con doble clic
   // o pulsando el primer vértice; Escape (o el botón otra vez) lo cancela. Al cerrarlo, alElegir(polígono) hace la selección.
   function lazo(m, el, alElegir) {
     let activo = false, pts = [], capa = null, guia = null, aviso = null, btn = null;
@@ -50,10 +50,9 @@
         L.polyline(pts, { color: '#a6cd3a', weight: 3, interactive: false })].concat(pts.map((p, i) => L.circleMarker(p, { radius: i ? 4 : 6, color: '#0f4d2a', weight: 2, fillColor: i ? '#fff' : '#a6cd3a', fillOpacity: 1, interactive: false })))).addTo(m);
       if (fin) return;
     };
-    const TXT = 'Pulsa en el mapa para marcar los vértices. Doble clic (o el primer vértice) para cerrar · Esc para cancelar';
-    // Si dentro no hay nada, se avisa y la selección no cambia
+    // Sin leyenda al activarlo (las instrucciones están en el título del botón). Si dentro no hay nada, se avisa un momento y la selección no cambia
     const cerrar = () => { const poli = pts.slice(); parar(); if (poli.length < 3 || alElegir(poli)) return;
-      aviso.textContent = 'No hay nada dentro del polígono'; aviso.hidden = false; setTimeout(() => { if (!activo) aviso.hidden = true; aviso.textContent = TXT; }, 2500); };
+      aviso.textContent = 'No hay nada dentro del polígono'; aviso.hidden = false; setTimeout(() => { aviso.hidden = true; }, 2500); };
     m.on('click', e => {
       if (!activo) return;
       const p = [e.latlng.lat, e.latlng.lng];
@@ -72,17 +71,17 @@
       btn = L.DomUtil.create('a', '', c); btn.href = '#'; btn.setAttribute('role', 'button'); btn.innerHTML = ICO_LAZO;
       btn.title = 'Seleccionar con un polígono: pulsa en el mapa para marcar los vértices; doble clic o el primer vértice para cerrarlo'; btn.setAttribute('aria-label', 'Seleccionar con un polígono'); btn.setAttribute('aria-pressed', 'false');
       L.DomEvent.on(btn, 'click', e => { L.DomEvent.preventDefault(e); if (activo) return parar();
-        activo = true; pts = []; el.classList.add('lazo-on'); m.doubleClickZoom.disable(); btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true'); aviso.hidden = false; });
+        activo = true; pts = []; el.classList.add('lazo-on'); m.doubleClickZoom.disable(); btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true'); aviso.hidden = true; });
       L.DomEvent.disableClickPropagation(c); return c; } });
     new C().addTo(m);
     const A = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
       aviso = L.DomUtil.create('div', 'lazoaviso'); aviso.hidden = true;
-      aviso.textContent = TXT;
       L.DomEvent.disableClickPropagation(aviso); return aviso; } });
     new A().addTo(m);
   }
+  // Pantalla completa: a la izquierda, debajo del +/- y del mismo tamaño
   function pantallaCompleta(m, el) {
-    const C = L.Control.extend({ options: { position: 'topright' }, onAdd() {
+    const C = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
       const c = L.DomUtil.create('div', 'leaflet-bar completo'), a = L.DomUtil.create('a', '', c); a.href = '#'; a.setAttribute('role', 'button');
       const rueda = m.options.scrollWheelZoom;
       if (completaEn === location.hash) { el.classList.add('completa'); document.body.style.overflow = 'hidden'; m.invalidateSize(); }

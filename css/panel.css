@@ -349,5 +349,8 @@ details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height
   #app{flex-wrap:nowrap;align-items:flex-start}
   #nav{position:sticky;top:0;height:100vh;height:100dvh;box-sizing:border-box;overflow-y:auto;z-index:1150;scrollbar-width:thin}
   #nav .sp{border-bottom:1px solid rgba(255,255,255,.14);margin:0 4px 6px}
-  #nav .pie{padding:4px 10px 0}
 }
+/* Botón de selección poligonal: del tamaño del selector de capas */
+.leaflet-container .lazo a{width:36px;height:36px}
+.leaflet-touch .leaflet-container .lazo a,.leaflet-touch.leaflet-container .lazo a{width:44px;height:44px}
+.leaflet-container .lazo a svg{width:24px;height:24px}
