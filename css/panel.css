@@ -458,3 +458,6 @@ details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height
 @media (max-width:600px){.cab > .barra{flex:1 1 100%}}
 /* Matriz de Personal: cada valor en una sola línea (la tabla se desplaza en horizontal) */
 .t.nw td,.t.nw th{white-space:nowrap}
+/* Matriz de Personal: la columna Empleado queda fija al desplazar la tabla en horizontal */
+.t.nw th:first-child,.t.nw td:first-child{position:sticky;left:0;z-index:1;background:#fff;box-shadow:inset -1px 0 0 #eceee3}
+.nwscroll{overflow-x:auto;margin-top:8px}
