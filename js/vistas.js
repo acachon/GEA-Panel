@@ -462,23 +462,39 @@
       + '<label class="campo"><span>Labor</span><select id="fLab">' + op('', 'Todas', s.lab) + opsLab.map(x => op(x.k, x.n, s.lab)).join('') + '</select></label>'
       + '<label class="campo buscar"><span>Buscar</span><input type="search" id="fBuscarL" placeholder="Operario, labor…" value="' + esc(s.lq) + '"></label></div>';
 
-    // Estadísticas (plegable, justo debajo de los filtros, encima del listado): barras por labor con su icono (al pulsar, filtra esa labor) y
-    // «Quién ha hecho qué» como mapa de calor (al pulsar una celda, ese operario en esa labor). Respeta Operario y Labor.
-    const f = { emp: s.emp, lab: s.lab }, labs = horasPorLabor(D, f);
+    // Estadísticas (plegable, justo debajo de los filtros, encima del listado). El selector Labores/Operarios cambia las dos partes:
+    // a la izquierda, el % de la duración total por labor (o por operario), y al pulsar una barra se filtra esa labor (u operario);
+    // a la derecha, «Quién ha hecho qué» (filas labores, columnas operarios) o «Qué ha hecho quién» (al revés), con los mismos totales.
+    // Al pulsar una celda, ese operario en esa labor. Respeta los filtros de Operario y Labor.
+    const f = { emp: s.emp, lab: s.lab }, labs = horasPorLabor(D, f), porEmp = s.svis === 'emp';
     const emps = Array.from(new Set(D.acts.filter(a => !a.L.jornada && !a.L.pausa && (!f.emp || a.nombre === f.emp)).map(a => a.nombre))).sort((a, b) => a.localeCompare(b, 'es'));
     const cel = (e, k) => D.acts.filter(a => a.nombre === e && a.L.k === k && !a.L.pausa).reduce((t, a) => t + a.trab, 0);
     const maxCel = Math.max(1, ...labs.flatMap(x => emps.map(e => cel(e, x.L.k))));
-    const barrasLab = labs.map(x => '<button type="button" class="barlab' + (s.lab === x.L.k ? ' on' : '') + '" data-flab="' + x.L.k + '" title="' + (s.lab === x.L.k ? 'Quitar el filtro de ' : 'Ver solo ') + esc(x.L.n) + '">'
-      + '<img alt="" src="' + G.iconoLabor(x.L) + '"><span class="bl"><span class="bn"><b>' + esc(x.L.n) + '</b><span class="num">' + G.fmtMin(x.min) + '</span></span>'
-      + '<span class="bar"><i style="width:' + Math.max(1.5, x.min / (labs[0].min || 1) * 100) + '%;background:' + x.L.c + '"></i></span></span></button>').join('');
+    // Totales por operario (con los mismos filtros que los de por labor), de más a menos tiempo
+    const ops = emps.map(e => D.acts.filter(a => a.nombre === e && !a.L.jornada && !a.L.pausa && (!f.lab || a.L.k === f.lab))
+      .reduce((x, a) => { x.min += a.trab; x.km += a.km || 0; x.ha += a.ha || 0; x.n++; return x; }, { e, min: 0, km: 0, ha: 0, n: 0 })).filter(x => x.n).sort((a, b) => b.min - a.min);
+    const total = labs.reduce((t, x) => t + x.min, 0) || 1;
+    const pct = m => { const p = m / total * 100; return (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %'; };
+    const barra1 = (attr, on, tit, ico, nombre, m, color) => '<button type="button" class="barlab' + (on ? ' on' : '') + '" ' + attr + ' title="' + (on ? 'Quitar el filtro de ' : 'Ver solo ') + esc(tit) + ' · ' + G.fmtMin(m) + '">'
+      + ico + '<span class="bl"><span class="bn"><b>' + esc(nombre) + '</b><span class="num">' + pct(m) + '</span></span>'
+      + '<span class="bar"><i style="width:' + Math.max(1.5, m / total * 100) + '%;background:' + color + '"></i></span></span></button>';
+    const barras = porEmp
+      ? ops.map(x => barra1('data-femp="' + esc(x.e) + '"', s.emp === x.e, x.e, '<span class="avop" aria-hidden="true">' + esc(x.e.charAt(0).toUpperCase()) + '</span>', x.e, x.min, 'var(--olivo)')).join('')
+      : labs.map(x => barra1('data-flab="' + x.L.k + '"', s.lab === x.L.k, x.L.n, '<img alt="" src="' + G.iconoLabor(x.L) + '">', x.L.n, x.min, x.L.c)).join('');
     const calor = m => m ? 'background:rgba(31,93,28,' + (0.08 + 0.55 * m / maxCel).toFixed(2) + ');' + (m / maxCel > .6 ? 'color:#fff;' : '') : '';
-    const tabla = '<div style="overflow-x:auto"><table class="t calor"><thead><tr><th>Labor</th>' + emps.map(e => '<th class="r">' + esc(e) + '</th>').join('') + '<th class="r">Total</th><th class="r">Registros</th><th class="r">Distancia</th><th class="r">Superficie</th></tr></thead><tbody>'
-      + labs.map(x => '<tr><td><span class="tdlab"><img alt="" src="' + G.iconoLabor(x.L) + '"><b>' + esc(x.L.n) + '</b></span></td>'
-        + emps.map(e => { const m = cel(e, x.L.k), on = s.emp === e && s.lab === x.L.k; return '<td class="r' + (m ? ' clic' : '') + (on ? ' on' : '') + '" style="' + calor(m) + '"' + (m ? ' data-fcel="' + esc(e) + '|' + x.L.k + '" title="' + (on ? 'Quitar el filtro' : 'Ver solo ' + esc(e) + ' · ' + esc(x.L.n)) + '"' : '') + '>' + (m ? G.fmtMin(m) : '—') + '</td>'; }).join('')
-        + '<td class="r"><b>' + G.fmtMin(x.min) + '</b></td><td class="r">' + x.n + '</td><td class="r">' + G.fmtNum(x.km, 2) + ' km</td><td class="r">' + G.fmtNum(x.ha, 2) + ' ha</td></tr>').join('')
+    const celda = (e, L) => { const m = cel(e, L.k), on = s.emp === e && s.lab === L.k; return '<td class="r' + (m ? ' clic' : '') + (on ? ' on' : '') + '" style="' + calor(m) + '"' + (m ? ' data-fcel="' + esc(e) + '|' + L.k + '" title="' + (on ? 'Quitar el filtro' : 'Ver solo ' + esc(e) + ' · ' + esc(L.n)) + '"' : '') + '>' + (m ? G.fmtMin(m) : '—') + '</td>'; };
+    const totales = x => '<td class="r"><b>' + G.fmtMin(x.min) + '</b></td><td class="r">' + x.n + '</td><td class="r">' + G.fmtNum(x.km, 2) + ' km</td><td class="r">' + G.fmtNum(x.ha, 2) + ' ha</td>';
+    const colsTot = '<th class="r">Total</th><th class="r">Registros</th><th class="r">Distancia</th><th class="r">Superficie</th>';
+    const tdLab = L => '<span class="tdlab"><img alt="" src="' + G.iconoLabor(L) + '"><b>' + esc(L.n) + '</b></span>';
+    const tabla = '<div style="overflow-x:auto"><table class="t calor">' + (porEmp
+      ? '<thead><tr><th>Operario</th>' + labs.map(x => '<th class="r"><span class="tdlab" title="' + esc(x.L.n) + '"><img alt="" src="' + G.iconoLabor(x.L) + '">' + esc(G.laborCorta(x.L)) + '</span></th>').join('') + colsTot + '</tr></thead><tbody>'
+        + ops.map(x => '<tr><td><b>' + esc(x.e) + '</b></td>' + labs.map(y => celda(x.e, y.L)).join('') + totales(x) + '</tr>').join('')
+      : '<thead><tr><th>Labor</th>' + emps.map(e => '<th class="r">' + esc(e) + '</th>').join('') + colsTot + '</tr></thead><tbody>'
+        + labs.map(x => '<tr><td>' + tdLab(x.L) + '</td>' + emps.map(e => celda(e, x.L)).join('') + totales(x) + '</tr>').join(''))
       + '</tbody></table></div>';
-    const resumenH = labs.length ? plegable('lres', 'Estadísticas', '<div class="fila" style="margin:0"><div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:8px"><h3 class="lbl">Horas por labor</h3>' + barrasLab + '</div>'
-      + '<div style="flex:2 1 520px;min-width:0"><h3 class="lbl" style="margin-bottom:6px">Quién ha hecho qué</h3>' + tabla + '</div></div>', 'card') : '';
+    const selVis = '<div class="seg svis" role="group" aria-label="Ver por">' + [['lab', 'Labores'], ['emp', 'Operarios']].map(([k, t]) => '<button type="button" data-svis="' + k + '" class="' + ((porEmp ? 'emp' : 'lab') === k ? 'on' : '') + '" aria-pressed="' + ((porEmp ? 'emp' : 'lab') === k) + '">' + t + '</button>').join('') + '</div>';
+    const resumenH = labs.length ? plegable('lres', 'Estadísticas', '<div class="fila" style="margin:0"><div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:8px"><h3 class="lbl">Tiempo por ' + (porEmp ? 'operario' : 'labor') + ' (% del total)</h3>' + barras + '</div>'
+      + '<div style="flex:2 1 520px;min-width:0"><div class="estcab"><h3 class="lbl">' + (porEmp ? 'Qué ha hecho quién' : 'Quién ha hecho qué') + '</h3>' + selVis + '</div>' + tabla + '</div></div>', 'card') : '';
 
     const l = G.labFiltradas(), sels = G.labSeleccionadas(), sel = sels[0], multi = sels.length > 1, enSel = new Set(sels.map(a => a.id));
     const todas = l.length > 1 && sels.length === l.length;

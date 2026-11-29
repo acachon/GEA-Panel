@@ -6,7 +6,7 @@
   const leerCfg = () => { try { return Object.assign({}, porDefecto, JSON.parse(localStorage.getItem(CLAVE_LS) || '{}')); } catch (e) { return Object.assign({}, porDefecto); } };
   const guardarCfg = c => { try { localStorage.setItem(CLAVE_LS, JSON.stringify(c)); } catch (e) { /* sin almacenamiento: queda solo en memoria */ } };
 
-  const S = G.state = { vista: 'resumen', modo: 'hoy', dia: hoy(), emp: '', lab: '', tipo: '', est: '', q: '', orden: 'fecha', dias: [], cal: null, incSels: [], incAncla: null, labSels: [], labAncla: null, lorden: 'fecha', lq: '', plegadas: {}, incMsg: null, borrador: null, guardando: false, data: null, cargando: false, error: null, actualizado: null, cfg: leerCfg() };
+  const S = G.state = { vista: 'resumen', modo: 'hoy', dia: hoy(), emp: '', lab: '', tipo: '', est: '', q: '', orden: 'fecha', dias: [], cal: null, incSels: [], incAncla: null, labSels: [], labAncla: null, lorden: 'fecha', lq: '', svis: 'lab', plegadas: {}, incMsg: null, borrador: null, guardando: false, data: null, cargando: false, error: null, actualizado: null, cfg: leerCfg() };
   const MAX_DIAS = 92; // días que se pueden elegir a la vez en el calendario
   const ultimos = n => { const h = hoy(); return Array.from({ length: n }, (_, i) => G.addDays(h, i - n + 1)); };
   G.periodo = () => {
@@ -181,7 +181,7 @@
     const tc = e.target.closest('#bCal,[data-cald],[data-calm],[data-calx]');
     if (tc) { clicCal(tc, e); return; }
     if (S.cal && !e.target.closest('.cal')) { S.cal = null; pintarCal(); }
-    const t = e.target.closest('[data-modo],[data-inc],[data-ir],[data-demo],[data-adj],[data-carr],[data-est],[data-lab],[data-flab],[data-fcel],#bSeg,#bAct,#bProbar,#bCsv,#bCsvL'); if (!t) return;
+    const t = e.target.closest('[data-modo],[data-inc],[data-ir],[data-demo],[data-adj],[data-carr],[data-est],[data-lab],[data-flab],[data-fcel],[data-svis],[data-femp],#bSeg,#bAct,#bProbar,#bCsv,#bCsvL'); if (!t) return;
     if (t.dataset.modo) { S.modo = t.dataset.modo; cargar(false); }
     else if (t.dataset.est) {
       // Botones de estado del seguimiento: el pulsado pasa a ser el elegido; si ya lo era, se cambia al otro (toggle)
@@ -197,6 +197,8 @@
     else if (t.dataset.lab) G.elegirLab(t.dataset.lab, e.target.classList.contains('selc') || e.ctrlKey || e.metaKey, e.shiftKey);
     // Resumen de horas de Labores: la barra filtra esa labor y la celda, ese operario en esa labor (otra pulsación quita el filtro)
     else if (t.dataset.flab) { S.lab = S.lab === t.dataset.flab ? '' : t.dataset.flab; render(); }
+    else if (t.dataset.svis) { S.svis = t.dataset.svis; render(); }
+    else if (t.dataset.femp) { S.emp = S.emp === t.dataset.femp ? '' : t.dataset.femp; render(); }
     else if (t.dataset.fcel) { const [emp, lab] = t.dataset.fcel.split('|'), igual = S.emp === emp && S.lab === lab; S.emp = igual ? '' : emp; S.lab = igual ? '' : lab; render(); }
     else if (t.id === 'bCsvL') G.exportarLab();
     else if (t.dataset.ir) { S.emp = t.dataset.emp || ''; }

@@ -306,3 +306,7 @@ details.pleg.lis{padding-top:16px}
 details.pleg.lis > summary.lcab h2{font-size:16px}
 details.pleg.lis:not([open]) > summary.lcab{border-bottom:0;padding-bottom:0;margin-bottom:0}
 details.pleg.lis > .plegc{margin-top:0}
+/* Estadísticas de Labores: selector Labores/Operarios arriba a la derecha de la tabla; inicial del operario en las barras */
+.estcab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.seg.svis button{min-height:30px;padding:4px 12px}
+.avop{flex:none;width:34px;height:34px;border-radius:50%;background:#e1f0d4;color:var(--olivo);font-weight:800;font-size:15px;display:inline-flex;align-items:center;justify-content:center}
