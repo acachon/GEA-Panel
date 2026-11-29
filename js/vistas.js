@@ -494,7 +494,7 @@
     const item = (a, k) => { const vel = a.trab && a.km ? a.km / (a.trab / 60) : 0;
       return '<div class="it clic' + (enSel.has(a.id) ? ' sel' : '') + '" data-lab="' + esc(a.id) + '"><input type="checkbox" class="selc" aria-label="Seleccionar el registro ' + (k + 1) + '"' + (enSel.has(a.id) ? ' checked' : '') + '>'
       + '<span class="nro num" style="background:' + a.L.c + '">' + (k + 1) + '</span>' + icoLab(a.L)
-      + '<div class="itx" style="flex:1;min-width:0"><div style="font-weight:700">' + esc(a.nombre) + '</div><div class="sub num">'
+      + '<div class="itx" style="flex:1;min-width:0"><div style="font-weight:700">' + esc(a.nombre) + ' · ' + esc(a.L.n) + '</div><div class="sub num">'
       + [a.km ? G.fmtNum(a.km, 2) + ' km' : '— km', a.ha ? G.fmtNum(a.ha, 2) + ' ha' : '— ha', vel ? G.fmtNum(vel, 1) + ' km/h' : '— km/h'].map(t => '<span class="nw">' + t + '</span>').join(' · ') + '</div></div>'
       + '<span class="lfh num" title="Fecha y horario inicio–fin"><b>' + G.diaCorto(a.dia) + '</b><span>' + horario(a) + '</span></span>'
       + '<span class="chip c-gr num" title="Duración">' + G.fmtMin(a.trab) + '</span></div>'; };

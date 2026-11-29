@@ -284,9 +284,14 @@ h3.lbl{margin:0;font-size:11px}
 .datos{gap:8px 4px;font-size:13px;justify-content:space-between}
 @media (max-width:600px){.lista .it[data-lab]{column-gap:5px}.lista .it[data-lab] .chip{padding:2px 6px;font-size:11px}}
 .mapa.mini.completa{height:auto;aspect-ratio:auto;min-height:0;max-height:none}
-.lfh{display:flex;flex-direction:column;align-items:flex-end;font-size:12.5px;line-height:1.35;white-space:nowrap;color:var(--suave)}
+.lfh{display:flex;flex-direction:row;align-items:baseline;gap:8px;font-size:12.5px;line-height:1.35;flex:none;white-space:nowrap;color:var(--suave)}
 .lfh b{color:var(--tinta)}
 @media (max-width:600px){.datos{justify-content:flex-start;gap:8px 16px}}
 /* Listado de incidencias: iconos sencillos de adjuntos y seguimiento (hueco fijo) y fecha en caja del color del estado */
 .lista .it .mini{flex:none;width:18px;display:inline-flex;justify-content:center;color:var(--olivo)}
 .lista .it .mini i{display:inline-flex}
+/* Listado de Labores: fila compacta para que quepan título, datos, fecha, horario y duración */
+.lista .it[data-lab]{column-gap:8px}
+.lista .it[data-lab] .lfh{gap:6px;font-size:12px}
+.lista .it[data-lab] > .chip{padding:3px 8px}
+.lista .it[data-lab] .itx .sub{font-size:12px}
