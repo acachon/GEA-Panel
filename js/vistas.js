@@ -233,10 +233,10 @@
   G.apuntes = i => String(i.nota || '').split('\n').filter(x => x.trim()).length;
   const ICO_SEG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>';
   const ICO_CLIP = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>';
-  const ORDENES = { fecha: 'Fecha', operario: 'Operario', tipo: 'Tipo de incidencia', estado: 'Estado', seguimiento: 'Seguimiento', adjuntos: 'Adjuntos' };
+  const ORDENES = { fecha: 'Fecha', operario: 'Operario', tipo: 'Tipo', estado: 'Estado', seguimiento: 'Seguimiento', adjuntos: 'Adjuntos' };
   G.incFiltradas = () => {
     const s = S(), q = normal(s.q).trim(), es = (a, b) => String(a || '').localeCompare(String(b || ''), 'es');
-    const l = s.data.inc.filter(i => (!s.tipo || i.tipo === s.tipo) && (!s.est || i.estado === s.est)
+    const l = s.data.inc.filter(i => (!s.tipo || i.tipo === s.tipo) && (!s.est || i.estado === s.est) && (!s.emp || i.nombre === s.emp)
       && (!q || normal([i.comentario, i.tipo, i.nombre, i.nota].join(' ')).includes(q)));
     // Dentro de cada grupo, la más reciente primero (los datos ya vienen así). Por seguimiento: primero las que tienen apuntes, la de cambio más reciente antes
     const cambio = i => (i.fechaEstado && new Date(i.fechaEstado).getTime()) || 0;
@@ -252,25 +252,95 @@
   G.adjsSeleccion = () => G.incSeleccionadas().flatMap(adjVisibles);
   const ICO_EXP = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15l3 3 3-3"/></svg>';
 
+  // Color aclarado (t de 0 a 1 hacia el blanco) para los tramos de las barras apiladas
+  const aclarar = (hex, t) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return hex; const n = parseInt(m[1], 16);
+    return 'rgb(' + [n >> 16, (n >> 8) & 255, n & 255].map(c => Math.round(c + (255 - c) * t)).join(',') + ')'; };
+
+  // Estadísticas de Incidencias: la misma estructura que en Labores. Selector Tipos/Operarios (filas por tipo y columnas por operario,
+  // o al revés) y Número/% (las celdas en número de incidencias o en % del total de su fila). Primero las columnas Incidencias,
+  // Pendientes, Resueltas, Adjuntos y Seguimiento; al pulsar el nombre de una columna se ordena por ella (mayor a menor; otra vez, al revés).
+  // A la izquierda, barras apiladas alineadas con las filas: un tramo por operario (en tonos del color del tipo) o por tipo, con el % y
+  // el total de la columna elegida. Al pulsar una barra se filtra ese tipo (u operario) y se seleccionan todas sus incidencias;
+  // al pulsar una celda, ese operario con ese tipo. Respeta los filtros de Estado, Tipo y Operario.
+  function estadisticasInc(s, D) {
+    const pl = s.plegadas || {}, porEmp = s.isvis === 'emp', enPct = s.isval === 'p';
+    const base = D.inc.filter(i => (!s.tipo || i.tipo === s.tipo) && (!s.est || i.estado === s.est) && (!s.emp || i.nombre === s.emp));
+    if (!base.length) return '';
+    const es = (a, b) => a.localeCompare(b, 'es');
+    const tipos = Array.from(new Set(base.map(i => i.tipo))).sort(es), emps = Array.from(new Set(base.map(i => i.nombre))).sort(es);
+    const suma = l => l.reduce((x, i) => { x.n++; if (i.estado === 'Resuelta') x.res++; else x.pend++; x.adj += (i.adjuntos || []).length; x.seg += G.apuntes(i); return x; }, { n: 0, pend: 0, res: 0, adj: 0, seg: 0 });
+    const cache = {};
+    const cruce = (e, t) => cache[e + '|' + t] || (cache[e + '|' + t] = suma(base.filter(i => i.nombre === e && i.tipo === t)));
+    const filas = (porEmp ? emps.map(e => Object.assign({ id: e, nombre: e }, suma(base.filter(i => i.nombre === e))))
+      : tipos.map(t => Object.assign({ id: t, nombre: t }, suma(base.filter(i => i.tipo === t)))));
+    const cols = porEmp ? tipos.map(t => ({ k: 'c:' + t, t })) : emps.map(e => ({ k: 'c:' + e, e }));
+    const valCol = (r, k) => (porEmp ? cruce(r.id, k.slice(2)) : cruce(k.slice(2), r.id)).n;
+    const METR = { n: 'Incidencias', pend: 'Pendientes', res: 'Resueltas', adj: 'Adjuntos', seg: 'Seguimiento' };
+    let ord = s.isord || { k: 'n', dir: -1 }; if (!METR[ord.k] && !cols.some(c => c.k === ord.k)) ord = { k: 'n', dir: -1 };
+    const val = r => METR[ord.k] ? r[ord.k] : valCol(r, ord.k);
+    filas.sort((a, b) => (val(a) - val(b)) * ord.dir || b.n - a.n || es(a.nombre, b.nombre));
+    const mk = METR[ord.k] ? ord.k : 'n', soloCol = METR[ord.k] ? null : ord.k.slice(2);
+    const uds = { n: ['incidencia', 'incidencias'], pend: ['pendiente', 'pendientes'], res: ['resuelta', 'resueltas'], adj: ['adjunto', 'adjuntos'], seg: ['apunte', 'apuntes'] };
+    const fmtVal = (k, v) => v + ' ' + uds[k][v === 1 ? 0 : 1];
+    const total = filas.reduce((t, r) => t + val(r), 0) || 1;
+    const pct = v => { const p = v / total * 100; return (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %'; };
+    const nomCol = METR[ord.k] ? METR[ord.k].toLowerCase() : (porEmp ? 'incidencias de tipo ' + esc(ord.k.slice(2)) : 'incidencias de ' + esc(ord.k.slice(2)));
+    const globo = (e, t, x) => esc(e) + ' · ' + esc(t) + '\n' + fmtVal('n', x.n) + ' (' + x.pend + ' pend., ' + x.res + (x.res === 1 ? ' resuelta)' : ' resueltas)') + (x.adj ? '\n' + fmtVal('adj', x.adj) : '') + (x.seg ? '\n' + fmtVal('seg', x.seg) + ' de seguimiento' : '');
+    const barras = filas.map(r => {
+      const on = porEmp ? s.emp === r.id : s.tipo === r.id, v = val(r);
+      let partes = porEmp ? tipos.filter(t => !soloCol || t === soloCol).map(t => ({ x: cruce(r.id, t), e: r.id, t }))
+        : emps.filter(e => !soloCol || e === soloCol).map(e => ({ x: cruce(e, r.id), e, t: r.id }));
+      partes = partes.filter(p => p.x[mk] > 0).sort((a, b) => b.x[mk] - a.x[mk]);
+      const tramos = partes.map((p, i) => '<span class="sg" data-tip="' + globo(p.e, p.t, p.x) + '" style="flex:' + p.x[mk] + ' 1 0;background:'
+        + (porEmp ? G.colorTipo(p.t) : aclarar(G.colorTipo(r.id), partes.length > 1 ? i / (partes.length - 1) * .6 : 0)) + '"></span>').join('');
+      return '<button type="button" class="barlab' + (on ? ' on' : '') + '" ' + (porEmp ? 'data-femp' : 'data-ftipo') + '="' + esc(r.id) + '" aria-label="' + (on ? 'Quitar el filtro de ' : 'Ver solo ') + esc(r.nombre) + '">'
+        + (porEmp ? '<span class="avop" aria-hidden="true">' + esc(r.nombre.charAt(0).toUpperCase()) + '</span>' : '<img alt="" src="' + G.iconoTipo(r.id) + '">')
+        + '<span class="bl"><span class="bn"><b>' + esc(porEmp ? r.nombre : G.tipoCorto(r.nombre)) + '</b><span class="num">' + pct(v) + ' · ' + fmtVal(mk, v) + '</span></span>'
+        + '<span class="bar apil"><i style="width:' + (v ? Math.max(1.5, v / total * 100) : 0) + '%">' + tramos + '</i></span></span></button>'; }).join('');
+    const maxCel = Math.max(1, ...filas.flatMap(r => cols.map(c => valCol(r, c.k))));
+    const calor = (m, max) => m ? 'background:rgba(31,93,28,' + (0.08 + 0.55 * m / max).toFixed(2) + ');' + (m / max > .6 ? 'color:#fff;' : '') : '';
+    const celda = (e, t, totFila) => { const m = cruce(e, t).n, on = s.emp === e && s.tipo === t, p = totFila ? m / totFila * 100 : 0;
+      return '<td class="r' + (m ? ' clic' : '') + (on ? ' on' : '') + '" style="' + (enPct ? calor(p, 100) : calor(m, maxCel)) + '"' + (m ? ' data-fcei="' + esc(e) + '|' + esc(t) + '" title="' + (on ? 'Quitar el filtro' : 'Ver solo ' + esc(e) + ' · ' + esc(t)) + ' · ' + fmtVal('n', m) + ' (' + G.fmtNum(p, 0) + ' % de la fila)"' : '') + '>'
+        + (m ? (enPct ? (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %' : m) : '—') + '</td>'; };
+    const th = (k, contenido, tit) => { const on = ord.k === k; return '<th class="r ord' + (on ? ' on' : '') + '" data-isord="' + esc(k) + '" title="Ordenar por ' + esc(tit) + '" aria-sort="' + (on ? (ord.dir < 0 ? 'descending' : 'ascending') : 'none') + '">' + contenido + '<i class="fl">' + (on ? (ord.dir < 0 ? '▼' : '▲') : '') + '</i></th>'; };
+    const tdTipo = t => '<span class="tdlab"><img alt="" src="' + G.iconoTipo(t) + '"><b>' + esc(t) + '</b></span>';
+    const tabla = '<div style="overflow-x:auto"><table class="t calor"><thead><tr><th>' + (porEmp ? 'Operario' : 'Tipo') + '</th>'
+      + Object.keys(METR).map(k => th(k, METR[k], METR[k].toLowerCase())).join('')
+      + cols.map(c => porEmp ? th(c.k, '<span class="tdlab"><img alt="" src="' + G.iconoTipo(c.t) + '">' + esc(G.tipoCorto(c.t)) + '</span>', c.t) : th(c.k, esc(c.e), c.e)).join('') + '</tr></thead><tbody>'
+      + filas.map(r => '<tr><td>' + (porEmp ? '<b>' + esc(r.nombre) + '</b>' : tdTipo(r.id)) + '</td>'
+        + '<td class="r"><b>' + r.n + '</b></td><td class="r">' + r.pend + '</td><td class="r">' + r.res + '</td><td class="r">' + r.adj + '</td><td class="r">' + r.seg + '</td>'
+        + cols.map(c => porEmp ? celda(r.id, c.t, r.n) : celda(c.e, r.id, r.n)).join('') + '</tr>').join('')
+      + '</tbody></table></div>';
+    const sel = (attr, ops, act, et) => '<div class="seg svis" role="group" aria-label="' + et + '">' + ops.map(([k, t, tit]) => '<button type="button" ' + attr + '="' + k + '" class="' + (act === k ? 'on' : '') + '" aria-pressed="' + (act === k) + '"' + (tit ? ' title="' + tit + '"' : '') + '>' + t + '</button>').join('') + '</div>';
+    const selVal = sel('data-isval', [['v', 'Número', 'Número de incidencias'], ['p', '%', 'En % del total de cada fila']], enPct ? 'p' : 'v', 'Mostrar las incidencias en');
+    const selVis = sel('data-isvis', [['tipo', 'Tipos'], ['emp', 'Operarios']], porEmp ? 'emp' : 'tipo', 'Ver por');
+    return '<details class="pleg card" data-pleg="ires"' + (pl.ires ? '' : ' open') + '><summary><h2>Estadísticas</h2></summary><div class="plegc">'
+      + '<div class="fila" style="margin:0"><div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:8px" class="estbar"><h3 class="lbl">' + (porEmp ? 'Por operario' : 'Por tipo') + ' · % de ' + nomCol + '</h3><div class="estbars">' + barras + '</div></div>'
+      + '<div style="flex:2 1 520px;min-width:0" class="esttab"><div class="estcab"><h3 class="lbl">Distribución de las incidencias por ' + (porEmp ? 'tipo' : 'operario') + '</h3><span class="estsel">' + selVal + selVis + '</span></div>' + tabla + '</div></div>'
+      + '</div></details>';
+  }
+
   function incidencias() {
     const s = S(), D = s.data;
     const tipos = Array.from(new Set(D.inc.map(i => i.tipo))).sort((a, b) => a.localeCompare(b, 'es'));
     const l = G.incFiltradas(), sels = G.incSeleccionadas(), sel = sels[0], multi = sels.length > 1, enSel = new Set(sels.map(i => i.id));
     const op = (v, t, a) => '<option value="' + esc(v) + '"' + (v === a ? ' selected' : '') + '>' + esc(t) + '</option>';
     const msg = s.incMsg ? '<div class="aviso ' + (s.incMsg.ok ? 'ok' : 'err') + '" role="status">' + esc(s.incMsg.t) + '</div>' : '';
-    const barra = '<div class="barra">'
+    const barra = '<div class="barra fija">'
       + '<label class="campo"><span>Ordenar por</span><select id="fOrden">' + Object.keys(ORDENES).map(k => op(k, ORDENES[k], s.orden)).join('') + '</select></label>'
       + '<label class="campo"><span>Estado</span><select id="fEst">' + op('', 'Todas', s.est) + op('Pendiente', 'Pendientes', s.est) + op('Resuelta', 'Resueltas', s.est) + '</select></label>'
       + '<label class="campo"><span>Tipo</span><select id="fTipo">' + op('', 'Todos', s.tipo) + tipos.map(t => op(t, t, s.tipo)).join('') + '</select></label>'
+      + '<label class="campo"><span>Operario</span><select id="fEmp">' + op('', 'Todos', s.emp) + D.empleados.map(e => op(e, e, s.emp)).join('') + '</select></label>'
       + '<label class="campo buscar"><span>Buscar</span><input type="search" id="fBuscar" placeholder="Comentario, operario, nota…" value="' + esc(s.q) + '"></label></div>';
     // Ficha del listado: título, contador y, a la derecha, el icono para exportar a Excel
     // Casilla «todas»: marcada si están todas elegidas, a medias (indeterminada) si hay varias pero no todas
     const todas = l.length > 1 && sels.length === l.length;
-    const ficha = cuerpo => '<div class="card" style="flex:1.2 1 440px;min-width:0"><div class="lcab">'
+    const estH = estadisticasInc(s, D);
+    const ficha = cuerpo => '<details class="pleg card lis" data-pleg="ilis" style="flex:1.2 1 440px;min-width:0"' + ((s.plegadas || {}).ilis ? '' : ' open') + '><summary class="lcab">'
       + (l.length > 1 ? '<input type="checkbox" class="selc" id="chkTodas" title="Seleccionar todas" aria-label="Seleccionar todas las incidencias"' + (todas ? ' checked' : '') + ' data-ind="' + (multi && !todas ? 1 : 0) + '">' : '')
       + '<h2>Listado Incidencias</h2><span class="chip c-gr num" aria-label="' + l.length + ' incidencias">' + l.length + '</span><span style="flex:1"></span>'
-      + '<button type="button" class="ico" id="bCsv"' + (l.length ? '' : ' disabled') + ' title="' + (sels.length > 1 ? 'Exportar a Excel las ' + sels.length + ' incidencias seleccionadas' : 'Exportar a Excel la incidencia seleccionada') + ', con su seguimiento" aria-label="Exportar a Excel las incidencias seleccionadas">' + ICO_EXP + '</button></div>' + cuerpo + '</div>';
-    if (!l.length) return barra + msg + '<div class="fila">' + ficha(vacio(D.inc.length ? 'Ninguna incidencia cumple los filtros.' : 'No hay incidencias en el periodo.')) + '</div>';
+      + '<button type="button" class="ico" id="bCsv"' + (l.length ? '' : ' disabled') + ' title="' + (sels.length > 1 ? 'Exportar a Excel las ' + sels.length + ' incidencias seleccionadas' : 'Exportar a Excel la incidencia seleccionada') + ', con su seguimiento" aria-label="Exportar a Excel las incidencias seleccionadas">' + ICO_EXP + '</button></summary><div class="plegc">' + cuerpo + '</div></details>';
+    if (!l.length) return barra + msg + estH + '<div class="fila">' + ficha(vacio(D.inc.length ? 'Ninguna incidencia cumple los filtros.' : 'No hay incidencias en el periodo.')) + '</div>';
 
     // Tipo: el icono de la app de registro con su nombre corto debajo, siempre del mismo ancho (nombre completo al pasar el ratón)
     // El número (con el color del tipo) es el mismo que lleva su triángulo en el mapa
@@ -332,7 +402,7 @@
         + '<div class="leyenda">' + Array.from(new Set(l.map(i => i.tipo))).sort((a, b) => a.localeCompare(b, 'es')).map(t => '<span>' + triSvg(G.colorTipo(t), '#fff', 14) + esc(t) + '</span>').join('')
         + '<span class="bordes">' + triSvg('#e4e7dd', '#fff', 14) + 'Pendiente ' + triSvg('#e4e7dd', '#111', 14) + 'Resuelta</span></div>' : '<span class="sub">Sin posición GPS.</span>')
       + seguimiento + '</div>';
-    return barra + msg + '<div class="fila">' + ficha('<div class="lista larga">' + l.map(item).join('') + '</div>') + detalle + '</div>';
+    return barra + msg + estH + '<div class="fila">' + ficha('<div class="lista larga">' + l.map(item).join('') + '</div>') + detalle + '</div>';
   }
 
   // Mapa pequeño del detalle: la incidencia elegida y, más pequeñas, las demás del listado (al pulsarlas se eligen)
@@ -525,7 +595,7 @@
         + cols.map(c => porEmp ? celda(r.id, c.L, r.min) : celda(c.e, r.L, r.min)).join('') + '</tr>').join('')
       + '</tbody></table></div>';
     const selVis = '<div class="seg svis" role="group" aria-label="Ver por">' + [['lab', 'Labores'], ['emp', 'Operarios']].map(([k, t]) => '<button type="button" data-svis="' + k + '" class="' + ((porEmp ? 'emp' : 'lab') === k ? 'on' : '') + '" aria-pressed="' + ((porEmp ? 'emp' : 'lab') === k) + '">' + t + '</button>').join('') + '</div>';
-    const selVal = '<div class="seg svis" role="group" aria-label="Mostrar el tiempo en">' + [['v', 'Valor'], ['p', '%']].map(([k, t]) => '<button type="button" data-sval="' + k + '" class="' + ((enPct ? 'p' : 'v') === k ? 'on' : '') + '" aria-pressed="' + ((enPct ? 'p' : 'v') === k) + '"' + (k === 'p' ? ' title="Tiempo en % del total de cada fila"' : ' title="Tiempo en horas"') + '>' + t + '</button>').join('') + '</div>';
+    const selVal = '<div class="seg svis" role="group" aria-label="Mostrar el tiempo en">' + [['v', 'Duración'], ['p', '%']].map(([k, t]) => '<button type="button" data-sval="' + k + '" class="' + ((enPct ? 'p' : 'v') === k ? 'on' : '') + '" aria-pressed="' + ((enPct ? 'p' : 'v') === k) + '"' + (k === 'p' ? ' title="Tiempo en % del total de cada fila"' : ' title="Tiempo en horas"') + '>' + t + '</button>').join('') + '</div>';
     const resumenH = labs.length ? plegable('lres', 'Estadísticas', '<div class="fila" style="margin:0"><div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:8px" class="estbar"><h3 class="lbl">' + (porEmp ? 'Por operario' : 'Por labor') + ' · % de ' + nomCol + '</h3><div class="estbars">' + barras + '</div></div>'
       + '<div style="flex:2 1 520px;min-width:0" class="esttab"><div class="estcab"><h3 class="lbl">Distribución del tiempo por ' + (porEmp ? 'labor' : 'jornalero') + '</h3><span class="estsel">' + selVal + selVis + '</span></div>' + tabla + '</div></div>', 'card') : '';
 

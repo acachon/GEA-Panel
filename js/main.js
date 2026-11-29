@@ -6,7 +6,7 @@
   const leerCfg = () => { try { return Object.assign({}, porDefecto, JSON.parse(localStorage.getItem(CLAVE_LS) || '{}')); } catch (e) { return Object.assign({}, porDefecto); } };
   const guardarCfg = c => { try { localStorage.setItem(CLAVE_LS, JSON.stringify(c)); } catch (e) { /* sin almacenamiento: queda solo en memoria */ } };
 
-  const S = G.state = { vista: 'resumen', modo: 'hoy', dia: hoy(), emp: '', lab: '', tipo: '', est: '', q: '', orden: 'fecha', dias: [], cal: null, incSels: [], incAncla: null, labSels: [], labAncla: null, lorden: 'fecha', lq: '', svis: 'lab', sval: 'v', sord: { k: 'min', dir: -1 }, plegadas: {}, incMsg: null, borrador: null, guardando: false, data: null, cargando: false, error: null, actualizado: null, cfg: leerCfg() };
+  const S = G.state = { vista: 'resumen', modo: 'hoy', dia: hoy(), emp: '', lab: '', tipo: '', est: '', q: '', orden: 'fecha', dias: [], cal: null, incSels: [], incAncla: null, labSels: [], labAncla: null, lorden: 'fecha', lq: '', svis: 'lab', sval: 'v', isvis: 'tipo', isval: 'v', isord: { k: 'n', dir: -1 }, sord: { k: 'min', dir: -1 }, plegadas: {}, incMsg: null, borrador: null, guardando: false, data: null, cargando: false, error: null, actualizado: null, cfg: leerCfg() };
   const MAX_DIAS = 92; // días que se pueden elegir a la vez en el calendario
   const ultimos = n => { const h = hoy(); return Array.from({ length: n }, (_, i) => G.addDays(h, i - n + 1)); };
   G.periodo = () => {
@@ -100,7 +100,9 @@
 
   // Estadísticas de Labores: cada barra de la izquierda a la misma altura que su fila de la tabla de la derecha
   // (solo cuando están lado a lado; en pantallas estrechas la tabla va debajo y no hace falta)
+  // Al filtrar desde una barra de Estadísticas se seleccionan todos los registros (o incidencias) que quedan; al quitar el filtro, la selección de siempre
   const elegirTodosLab = filtro => { S.labSels = filtro ? G.labFiltradas().map(a => a.id) : []; S.labAncla = null; };
+  const elegirTodasInc = filtro => { S.incSels = filtro ? G.incFiltradas().map(i => i.id) : []; S.incAncla = null; };
 
   function alinearEst() {
     const bars = $('.estbars'), tab = $('.esttab table'); if (!bars || !tab || !tab.tBodies[0]) return;
@@ -207,7 +209,7 @@
     const tc = e.target.closest('#bCal,[data-cald],[data-calm],[data-calx]');
     if (tc) { clicCal(tc, e); return; }
     if (S.cal && !e.target.closest('.cal')) { S.cal = null; pintarCal(); }
-    const t = e.target.closest('[data-modo],[data-inc],[data-ir],[data-demo],[data-adj],[data-carr],[data-est],[data-lab],[data-flab],[data-fcel],[data-svis],[data-sval],[data-femp],[data-sord],#bSeg,#bAct,#bProbar,#bCsv,#bCsvL'); if (!t) return;
+    const t = e.target.closest('[data-modo],[data-inc],[data-ir],[data-demo],[data-adj],[data-carr],[data-est],[data-lab],[data-flab],[data-fcel],[data-svis],[data-sval],[data-femp],[data-sord],[data-ftipo],[data-fcei],[data-isvis],[data-isval],[data-isord],#bSeg,#bAct,#bProbar,#bCsv,#bCsvL'); if (!t) return;
     if (t.dataset.modo) { S.modo = t.dataset.modo; cargar(false); }
     else if (t.dataset.est) {
       // Botones de estado del seguimiento: el pulsado pasa a ser el elegido; si ya lo era, se cambia al otro (toggle)
@@ -228,8 +230,14 @@
     else if (t.dataset.sval) { S.sval = t.dataset.sval; render(); }
     // Ordenar la tabla de Estadísticas por una columna: la primera vez, de mayor a menor; otra vez, al revés
     else if (t.dataset.sord) { const k = t.dataset.sord, o = S.sord || { k: 'min', dir: -1 }; S.sord = { k, dir: o.k === k ? -o.dir : -1 }; render(); }
-    else if (t.dataset.femp) { S.emp = S.emp === t.dataset.femp ? '' : t.dataset.femp; elegirTodosLab(S.emp); render(); }
+    else if (t.dataset.femp) { S.emp = S.emp === t.dataset.femp ? '' : t.dataset.femp; if (S.vista === 'incidencias') elegirTodasInc(S.emp); else elegirTodosLab(S.emp); render(); }
     else if (t.dataset.fcel) { const [emp, lab] = t.dataset.fcel.split('|'), igual = S.emp === emp && S.lab === lab; S.emp = igual ? '' : emp; S.lab = igual ? '' : lab; render(); }
+    // Estadísticas de Incidencias: barra de un tipo, celda operario|tipo, selectores Tipos/Operarios y Número/%, y orden por columna
+    else if (t.dataset.ftipo) { S.tipo = S.tipo === t.dataset.ftipo ? '' : t.dataset.ftipo; S.incMsg = null; elegirTodasInc(S.tipo); render(); }
+    else if (t.dataset.fcei) { const p = t.dataset.fcei.indexOf('|'), emp = t.dataset.fcei.slice(0, p), tipo = t.dataset.fcei.slice(p + 1), igual = S.emp === emp && S.tipo === tipo; S.emp = igual ? '' : emp; S.tipo = igual ? '' : tipo; render(); }
+    else if (t.dataset.isvis) { S.isvis = t.dataset.isvis; render(); }
+    else if (t.dataset.isval) { S.isval = t.dataset.isval; render(); }
+    else if (t.dataset.isord) { const k = t.dataset.isord, o = S.isord || { k: 'n', dir: -1 }; S.isord = { k, dir: o.k === k ? -o.dir : -1 }; render(); }
     else if (t.id === 'bCsvL') G.exportarLab();
     else if (t.dataset.ir) { S.emp = t.dataset.emp || ''; }
     else if (t.dataset.demo) { S.cfg.demo = true; guardarCfg(S.cfg); cargar(true); }
@@ -242,8 +250,8 @@
     const d = e.target; if (!d.dataset || !d.dataset.pleg) return;
     const k = d.dataset.pleg, plegada = !d.open; if (!!S.plegadas[k] === plegada) return;
     S.plegadas[k] = plegada;
-    if (((k === 'mapa' || k === 'lmapa') && !plegada) || k === 'llis') render(); // el mapa se vuelve a pintar con su nuevo tamaño (al plegar el listado ocupa todo el ancho)
-    if (k === 'lres' && !plegada) alinearEst();
+    if (((k === 'mapa' || k === 'lmapa') && !plegada) || k === 'llis' || k === 'ilis') render(); // el mapa se vuelve a pintar con su nuevo tamaño (al plegar el listado ocupa todo el ancho)
+    if ((k === 'lres' || k === 'ires') && !plegada) alinearEst();
   }, true);
   // Mayús+clic en el listado elige un tramo: que no seleccione además el texto de las filas
   document.addEventListener('mousedown', e => { if (e.shiftKey && e.target.closest('.it[data-inc],.it[data-lab]')) e.preventDefault(); });

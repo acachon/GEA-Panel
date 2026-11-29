@@ -331,6 +331,9 @@ details.pleg.lis > .plegc{margin-top:0}
 .estsel{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 /* Estadísticas de Labores: como mucho media pantalla; si hay más labores o jornaleros, se desplaza por dentro (barras y tabla a la vez,
    para que sigan alineadas) y en la otra mitad se ven el listado y el mapa */
-details[data-pleg="lres"] > .plegc{max-height:calc(50vh - 40px);overflow-y:auto;overscroll-behavior:contain}
+details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height:calc(50vh - 40px);overflow-y:auto;overscroll-behavior:contain}
 /* Listado de Labores plegado: su cabecera ocupa una línea y la ficha con el mapa, todo el ancho */
 .fila > details.pleg.lis:not([open]){flex:1 1 100% !important}
+/* Barra fija con cuatro filtros: la caja de Buscar puede estrecharse para que todo quepa en una línea */
+.barra.fija .campo.buscar{flex:1 1 140px;min-width:0}
+.barra.fija .campo.buscar input{min-width:0;width:100%}
