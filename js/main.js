@@ -94,6 +94,10 @@
     pintarCal();
   }
 
+  // Alto de la cabecera (título y calendario) para que los filtros fijos queden justo debajo al bajar
+  function medirCab() { const c = $('.cab'); if (c) document.documentElement.style.setProperty('--hcab', c.offsetHeight + 'px'); }
+  window.addEventListener('resize', medirCab);
+
   function render() {
     G.destruirMapa();
     const v = G.vistas[S.vista] || G.vistas.resumen;
@@ -110,6 +114,7 @@
     else if (!S.data.acts.length && !S.data.inc.length) h += '<div class="vacio">El Registro central no tiene datos en este periodo.' + (S.cfg.prueba ? '' : ' Prueba a incluir los «Datos de prueba» en Configuración.') + '</div>';
     else { h += v.f(); hayMapa = !!v.post; }
     $('#vista').innerHTML = h;
+    medirCab();
     $('#main').classList.toggle('cargando', S.cargando && !!S.data);
     if (hayMapa && document.getElementById('mapa') && window.L) v.post();
     ['#chkTodas', '#chkTodasL'].forEach(x => { const ct = $(x); if (ct) ct.indeterminate = ct.dataset.ind === '1'; });

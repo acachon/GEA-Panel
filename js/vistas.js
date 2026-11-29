@@ -456,13 +456,13 @@
     const plegable = (k, titulo, cuerpo, clase) => '<details class="pleg' + (clase ? ' ' + clase : '') + '" data-pleg="' + k + '"' + (pl[k] ? '' : ' open') + '><summary><h2>' + titulo + '</h2></summary><div class="plegc">' + cuerpo + '</div></details>';
     const op = (v, t, a) => '<option value="' + esc(v) + '"' + (v === a ? ' selected' : '') + '>' + esc(t) + '</option>';
     const opsLab = G.LABORES.filter(x => !x.pausa);
-    const barra = '<div class="barra">'
+    const barra = '<div class="barra fija">'
       + '<label class="campo"><span>Ordenar por</span><select id="fLOrden">' + Object.keys(ORDENES_LAB).map(k => op(k, ORDENES_LAB[k], s.lorden)).join('') + '</select></label>'
       + '<label class="campo"><span>Operario</span><select id="fEmp">' + op('', 'Todos', s.emp) + D.empleados.map(e => op(e, e, s.emp)).join('') + '</select></label>'
       + '<label class="campo"><span>Labor</span><select id="fLab">' + op('', 'Todas', s.lab) + opsLab.map(x => op(x.k, x.n, s.lab)).join('') + '</select></label>'
       + '<label class="campo buscar"><span>Buscar</span><input type="search" id="fBuscarL" placeholder="Operario, labor…" value="' + esc(s.lq) + '"></label></div>';
 
-    // Estadísticas (plegable, debajo del listado y la ficha): barras por labor con su icono (al pulsar, filtra esa labor) y
+    // Estadísticas (plegable, justo debajo de los filtros, encima del listado): barras por labor con su icono (al pulsar, filtra esa labor) y
     // «Quién ha hecho qué» como mapa de calor (al pulsar una celda, ese operario en esa labor). Respeta Operario y Labor.
     const f = { emp: s.emp, lab: s.lab }, labs = horasPorLabor(D, f);
     const emps = Array.from(new Set(D.acts.filter(a => !a.L.jornada && !a.L.pausa && (!f.emp || a.nombre === f.emp)).map(a => a.nombre))).sort((a, b) => a.localeCompare(b, 'es'));
@@ -482,12 +482,12 @@
 
     const l = G.labFiltradas(), sels = G.labSeleccionadas(), sel = sels[0], multi = sels.length > 1, enSel = new Set(sels.map(a => a.id));
     const todas = l.length > 1 && sels.length === l.length;
-    const ficha = cuerpo => '<div class="card" style="flex:1.2 1 440px;min-width:0"><div class="lcab">'
+    const ficha = cuerpo => '<details class="pleg card lis" data-pleg="llis" style="flex:1.2 1 440px;min-width:0"' + (pl.llis ? '' : ' open') + '><summary class="lcab">'
       + (l.length > 1 ? '<input type="checkbox" class="selc" id="chkTodasL" title="Seleccionar todos" aria-label="Seleccionar todos los registros"' + (todas ? ' checked' : '') + ' data-ind="' + (multi && !todas ? 1 : 0) + '">' : '')
       + '<h2>Listado Labores</h2><span class="chip c-gr num" aria-label="' + l.length + ' registros">' + l.length + '</span><span style="flex:1"></span>'
-      + '<button type="button" class="ico" id="bCsvL"' + (l.length ? '' : ' disabled') + ' title="' + (multi ? 'Exportar a Excel los ' + sels.length + ' registros seleccionados' : 'Exportar a Excel el registro seleccionado') + '" aria-label="Exportar a Excel los registros seleccionados">' + ICO_EXP + '</button></div>' + cuerpo + '</div>';
+      + '<button type="button" class="ico" id="bCsvL"' + (l.length ? '' : ' disabled') + ' title="' + (multi ? 'Exportar a Excel los ' + sels.length + ' registros seleccionados' : 'Exportar a Excel el registro seleccionado') + '" aria-label="Exportar a Excel los registros seleccionados">' + ICO_EXP + '</button></summary><div class="plegc">' + cuerpo + '</div></details>';
     if (!D.acts.some(a => !a.L.jornada && !a.L.pausa)) return vacio('No hay labores registradas en el periodo.');
-    if (!l.length) return barra + '<div class="fila">' + ficha(vacio('Ningún registro cumple los filtros.')) + '</div>' + resumenH;
+    if (!l.length) return barra + resumenH + '<div class="fila">' + ficha(vacio('Ningún registro cumple los filtros.')) + '</div>';
 
     // Fila: casilla, número (con el color de la labor, el mismo que su recorrido en el mapa), icono de la labor, operario y horario,
     // fecha, horario inicio–fin y duración; bajo el operario, distancia · superficie · velocidad
@@ -518,7 +518,7 @@
         + dato('Distancia', G.fmtNum(km, 2) + ' km') + dato('Superficie', G.fmtNum(ha, 2) + ' ha') + dato('Velocidad', vel ? G.fmtNum(vel, 1) + ' km/h' : '—') + '</div>'
       + plegable('lmapa', 'Mapa', conGps.length ? '<div id="mapa" class="mapa mini" aria-label="Recorrido de ' + (multi ? 'los registros seleccionados' : 'la labor') + '"></div><div class="leyenda">' + leyenda + '</div>' : '<span class="sub">Sin puntos GPS.</span>')
       + '</div>';
-    return barra + '<div class="fila">' + ficha('<div class="lista larga">' + l.map(item).join('') + '</div>') + detalle + '</div>' + resumenH;
+    return barra + resumenH + '<div class="fila">' + ficha('<div class="lista larga">' + l.map(item).join('') + '</div>') + detalle + '</div>';
   }
 
   // Mapa del detalle de Labores: los recorridos elegidos, gruesos y con su inicio y fin; los demás del listado, finos y atenuados

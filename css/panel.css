@@ -295,3 +295,14 @@ h3.lbl{margin:0;font-size:11px}
 .lista .it[data-lab] .lfh{gap:6px;font-size:12px}
 .lista .it[data-lab] > .chip{padding:3px 8px}
 .lista .it[data-lab] .itx .sub{font-size:12px}
+/* Labores: cabecera (título y calendario) y filtros fijos arriba al bajar; --hcab es el alto de la cabecera (lo mide main.js) */
+@media (min-width:901px){
+  .cab:has(~ .barra.fija){position:sticky;top:0;z-index:1100;background:var(--fondo);margin-top:-12px;padding-top:12px}
+  .barra.fija{position:sticky;top:var(--hcab,66px);z-index:1100;background:var(--fondo);margin-top:-18px;padding:18px 0 12px;margin-bottom:-12px}
+}
+/* Listado de Labores plegable: la cabecera del listado es el título de la sección */
+details.pleg.card{margin-top:0}
+details.pleg.lis{padding-top:16px}
+details.pleg.lis > summary.lcab h2{font-size:16px}
+details.pleg.lis:not([open]) > summary.lcab{border-bottom:0;padding-bottom:0;margin-bottom:0}
+details.pleg.lis > .plegc{margin-top:0}
