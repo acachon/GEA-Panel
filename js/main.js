@@ -119,8 +119,28 @@
   window.addEventListener('resize', () => {
     // al cambiar de tamaño (p. ej. de escritorio a móvil) la fila de títulos vuelve a su sitio; si sigue haciendo falta, se recoloca al bajar
     document.querySelectorAll('.esttab thead[data-baja]').forEach(t => { t.style.transform = ''; delete t.dataset.baja; });
-    alinearEst();
+    alinearEst(); igualarListado();
   });
+  // Labores e Incidencias en escritorio: el listado de la izquierda mide lo mismo que la ficha de la derecha (con Adjuntos, Mapa y
+  // Seguimiento desplegados o plegados); si tiene más filas, se desplaza por dentro. Con listado y ficha uno debajo del otro, alto normal
+  function igualarListado() {
+    const lis = $('.fila > details.pleg.lis'), der = lis && lis.nextElementSibling, lista = lis && lis.querySelector('.lista.larga');
+    if (!lista) return;
+    lista.style.height = lista.style.maxHeight = lista.style.minHeight = '';
+    if (!lis.open || !der || Math.abs(lis.getBoundingClientRect().top - der.getBoundingClientRect().top) > 4) return;
+    const resto = lis.getBoundingClientRect().height - lista.getBoundingClientRect().height;
+    const alto = Math.max(0, der.getBoundingClientRect().height - resto) + 'px';
+    lista.style.height = lista.style.maxHeight = alto; lista.style.minHeight = '0';
+  }
+  // Cada vez que cambia el alto de la ficha (al plegar o desplegar sus secciones, o al elegir otra fila) se vuelve a igualar
+  const obsFicha = window.ResizeObserver ? new ResizeObserver(() => igualarListado()) : null;
+  function vigilarFicha() {
+    if (obsFicha) obsFicha.disconnect();
+    const lis = $('.fila > details.pleg.lis'), der = lis && lis.nextElementSibling;
+    if (der && obsFicha) obsFicha.observe(der);
+    igualarListado();
+  }
+  document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('details.pleg.lis')) setTimeout(igualarListado, 0); }, true);
   // Estadísticas en escritorio: la ficha se desplaza por dentro y la tabla tiene su propio scroll horizontal, así que CSS no puede dejar
   // fija su fila de títulos; se baja a mano para que quede justo debajo de la cabecera de la ficha (en el móvil ya la fija CSS)
   document.addEventListener('scroll', e => {
@@ -161,6 +181,7 @@
     ['#chkTodas', '#chkTodasL'].forEach(x => { const ct = $(x); if (ct) ct.indeterminate = ct.dataset.ind === '1'; });
     G.carrusel();
     alinearEst();
+    vigilarFicha();
   }
 
   G.render = render;
