@@ -315,3 +315,11 @@ details.pleg.lis > .plegc{margin-top:0}
 .t th.ord:hover{color:var(--olivo)}
 .t th.ord.on{color:var(--olivo)}
 .t th.ord .fl{display:inline-block;width:10px;margin-left:3px;font-style:normal;font-size:9px}
+/* Estadísticas: barras apiladas (un tramo por operario o por labor) y globo con sus datos */
+.bar.apil{height:14px;border-radius:7px}
+.bar.apil i{display:flex;overflow:hidden;border-radius:7px}
+.bar.apil .sg{min-width:2px;height:100%}
+.bar.apil .sg + .sg{box-shadow:inset 1.5px 0 0 #fff}
+.bar.apil .sg:hover{filter:brightness(.85)}
+#tip{position:fixed;z-index:3000;pointer-events:none;max-width:260px;padding:6px 10px;border-radius:8px;background:#10261a;color:#fff;font-size:12.5px;font-weight:600;line-height:1.4;white-space:pre-line;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#tip[hidden]{display:none}

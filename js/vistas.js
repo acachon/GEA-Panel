@@ -487,12 +487,28 @@
     const total = filas.reduce((t, r) => t + val(r), 0) || 1;
     const pct = v => { const p = v / total * 100; return (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %'; };
     const nomCol = METR[ord.k] ? METR[ord.k].toLowerCase() : (porEmp ? 'duración en ' + esc(cols.find(c => c.k === ord.k).L.n) : 'duración de ' + esc(ord.k.slice(2)));
+    // Barras apiladas: cada barra (labor u operario) se reparte en tramos según la columna elegida. Por labor, un tramo por operario
+    // en tonos del color de la labor; por operario, un tramo por labor con su color. Al pasar el ratón por un tramo, un globo con
+    // el operario, la labor y lo dedicado. Al final de la barra, el % frente a las demás y el total de esa columna.
+    const mk = METR[ord.k] ? ord.k : 'min', soloCol = METR[ord.k] ? null : ord.k.slice(2);
+    const cacheSeg = {};
+    const seg = (e, k) => cacheSeg[e + '|' + k] || (cacheSeg[e + '|' + k] = D.acts.filter(a => a.nombre === e && a.L.k === k && !a.L.jornada && !a.L.pausa)
+      .reduce((x, a) => { x.min += a.trab; x.km += a.km || 0; x.ha += a.ha || 0; x.n++; return x; }, { min: 0, km: 0, ha: 0, n: 0 }));
+    const tono = (hex, t) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return hex; const n = parseInt(m[1], 16);
+      return 'rgb(' + [n >> 16, (n >> 8) & 255, n & 255].map(c => Math.round(c + (255 - c) * t)).join(',') + ')'; };
+    const globo = (e, Ln, x) => esc(e) + ' · ' + esc(Ln) + '\nDuración: ' + hrs(x.min) + (mk !== 'min' ? '\n' + METR[mk] + ': ' + fmtVal(mk, x[mk]) : '');
     const barras = filas.map(r => {
       const on = porEmp ? s.emp === r.id : s.lab === r.id, v = val(r);
-      return '<button type="button" class="barlab' + (on ? ' on' : '') + '" ' + (porEmp ? 'data-femp' : 'data-flab') + '="' + esc(r.id) + '" title="' + (on ? 'Quitar el filtro de ' : 'Ver solo ') + esc(r.nombre) + ' · ' + fmtVal(METR[ord.k] ? ord.k : 'min', v) + '">'
+      let partes = porEmp
+        ? labs.filter(y => !soloCol || y.L.k === soloCol).map(y => ({ x: seg(r.id, y.L.k), e: r.id, L: y.L }))
+        : emps.filter(e => !soloCol || e === soloCol).map(e => ({ x: seg(e, r.id), e, L: r.L }));
+      partes = partes.filter(p => p.x[mk] > 0).sort((a, b) => b.x[mk] - a.x[mk]);
+      const tramos = partes.map((p, i) => '<span class="sg" data-tip="' + globo(p.e, p.L.n, p.x) + '" style="flex:' + p.x[mk] + ' 1 0;background:'
+        + (porEmp ? p.L.c : tono(r.L.c, partes.length > 1 ? i / (partes.length - 1) * .6 : 0)) + '"></span>').join('');
+      return '<button type="button" class="barlab' + (on ? ' on' : '') + '" ' + (porEmp ? 'data-femp' : 'data-flab') + '="' + esc(r.id) + '" aria-label="' + (on ? 'Quitar el filtro de ' : 'Ver solo ') + esc(r.nombre) + '">'
         + (porEmp ? '<span class="avop" aria-hidden="true">' + esc(r.nombre.charAt(0).toUpperCase()) + '</span>' : '<img alt="" src="' + G.iconoLabor(r.L) + '">')
-        + '<span class="bl"><span class="bn"><b>' + esc(r.nombre) + '</b><span class="num">' + pct(v) + '</span></span>'
-        + '<span class="bar"><i style="width:' + (v ? Math.max(1.5, v / total * 100) : 0) + '%;background:' + (porEmp ? 'var(--olivo)' : r.L.c) + '"></i></span></span></button>'; }).join('');
+        + '<span class="bl"><span class="bn"><b>' + esc(r.nombre) + '</b><span class="num">' + pct(v) + ' · ' + fmtVal(mk, v) + '</span></span>'
+        + '<span class="bar apil"><i style="width:' + (v ? Math.max(1.5, v / total * 100) : 0) + '%">' + tramos + '</i></span></span></button>'; }).join('');
     const calor = m => m ? 'background:rgba(31,93,28,' + (0.08 + 0.55 * m / maxCel).toFixed(2) + ');' + (m / maxCel > .6 ? 'color:#fff;' : '') : '';
     const celda = (e, L) => { const m = cel(e, L.k), on = s.emp === e && s.lab === L.k; return '<td class="r' + (m ? ' clic' : '') + (on ? ' on' : '') + '" style="' + calor(m) + '"' + (m ? ' data-fcel="' + esc(e) + '|' + L.k + '" title="' + (on ? 'Quitar el filtro' : 'Ver solo ' + esc(e) + ' · ' + esc(L.n)) + '"' : '') + '>' + (m ? hrs(m) : '—') + '</td>'; };
     // Cabecera que ordena: la flecha indica la columna elegida y el sentido (▼ de mayor a menor, ▲ al revés)

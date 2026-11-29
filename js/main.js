@@ -98,6 +98,14 @@
   function medirCab() { const c = $('.cab'); if (c) document.documentElement.style.setProperty('--hcab', c.offsetHeight + 'px'); }
   window.addEventListener('resize', medirCab);
 
+  // Globo al pasar el ratón por un elemento con data-tip (p. ej. los tramos de las barras apiladas de Estadísticas)
+  const tip = document.createElement('div'); tip.id = 'tip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true; document.body.appendChild(tip);
+  const ponerTip = e => { const x = e.target.closest && e.target.closest('[data-tip]'); if (!x) { tip.hidden = true; return; }
+    tip.textContent = x.dataset.tip; tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.max(6, Math.min(innerWidth - w - 6, e.clientX - w / 2)) + 'px'; tip.style.top = Math.max(6, e.clientY - h - 14) + 'px'; };
+  document.addEventListener('mousemove', ponerTip);
+  document.addEventListener('scroll', () => { tip.hidden = true; }, true);
+
   function render() {
     G.destruirMapa();
     const v = G.vistas[S.vista] || G.vistas.resumen;
