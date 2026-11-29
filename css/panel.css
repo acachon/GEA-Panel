@@ -354,3 +354,10 @@ details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height
 .leaflet-container .lazo a{width:36px;height:36px}
 .leaflet-touch .leaflet-container .lazo a,.leaflet-touch.leaflet-container .lazo a{width:44px;height:44px}
 .leaflet-container .lazo a svg{width:24px;height:24px}
+/* Estadísticas (Labores e Incidencias): barras en una cuarta parte del ancho y la tabla en el resto; en la tabla, la primera columna
+   (labor, tipo u operario) queda fija al desplazarse en horizontal */
+.estbar{flex:1 1 0;min-width:190px;display:flex;flex-direction:column;gap:8px}
+.esttab{flex:3 1 0;min-width:0}
+@media (max-width:900px){.estbar,.esttab{flex:1 1 100%}}
+.estscroll{overflow-x:auto}
+.estscroll .t th:first-child,.estscroll .t td:first-child{position:sticky;left:0;z-index:1;background:#fff;box-shadow:inset -1px 0 0 #eceee3}

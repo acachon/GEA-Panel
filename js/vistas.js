@@ -378,7 +378,7 @@
         + (m ? (enPct ? (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %' : m) : '—') + '</td>'; };
     const th = (k, contenido, tit) => { const on = ord.k === k; return '<th class="r ord' + (on ? ' on' : '') + '" data-isord="' + esc(k) + '" title="Ordenar por ' + esc(tit) + '" aria-sort="' + (on ? (ord.dir < 0 ? 'descending' : 'ascending') : 'none') + '">' + contenido + '<i class="fl">' + (on ? (ord.dir < 0 ? '▼' : '▲') : '') + '</i></th>'; };
     const tdTipo = t => '<span class="tdlab"><img alt="" src="' + G.iconoTipo(t) + '"><b>' + esc(t) + '</b></span>';
-    const tabla = '<div style="overflow-x:auto"><table class="t calor"><thead><tr><th>' + (porEmp ? 'Operario' : 'Tipo') + '</th>'
+    const tabla = '<div class="estscroll"><table class="t calor"><thead><tr><th>' + (porEmp ? 'Operario' : 'Tipo') + '</th>'
       + Object.keys(METR).map(k => th(k, METR[k], METR[k].toLowerCase())).join('')
       + cols.map(c => porEmp ? th(c.k, '<span class="tdlab"><img alt="" src="' + G.iconoTipo(c.t) + '">' + esc(G.tipoCorto(c.t)) + '</span>', c.t) : th(c.k, esc(c.e), c.e)).join('') + '</tr></thead><tbody>'
       + filas.map(r => '<tr><td>' + (porEmp ? '<b>' + esc(r.nombre) + '</b>' : tdTipo(r.id)) + '</td>'
@@ -389,8 +389,8 @@
     const selVal = sel('data-isval', [['v', 'Número', 'Número de incidencias'], ['p', '%', 'En % del total de cada fila']], enPct ? 'p' : 'v', 'Mostrar las incidencias en');
     const selVis = sel('data-isvis', [['tipo', 'Tipos'], ['emp', 'Operarios']], porEmp ? 'emp' : 'tipo', 'Ver por');
     return '<details class="pleg card" data-pleg="ires"' + (pl.ires ? '' : ' open') + '><summary><h2>Estadísticas</h2></summary><div class="plegc">'
-      + '<div class="fila" style="margin:0"><div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:8px" class="estbar"><h3 class="lbl">' + (porEmp ? 'Por operario' : 'Por tipo') + ' · % de ' + nomCol + '</h3><div class="estbars">' + barras + '</div></div>'
-      + '<div style="flex:2 1 520px;min-width:0" class="esttab"><div class="estcab"><h3 class="lbl">Distribución de las incidencias por ' + (porEmp ? 'tipo' : 'operario') + '</h3><span class="estsel">' + selVal + selVis + '</span></div>' + tabla + '</div></div>'
+      + '<div class="fila" style="margin:0"><div class="estbar"><h3 class="lbl">' + (porEmp ? 'Por operario' : 'Por tipo') + ' · % de ' + nomCol + '</h3><div class="estbars">' + barras + '</div></div>'
+      + '<div class="esttab"><div class="estcab"><h3 class="lbl">Distribución de las incidencias por ' + (porEmp ? 'tipo' : 'operario') + '</h3><span class="estsel">' + selVal + selVis + '</span></div>' + tabla + '</div></div>'
       + '</div></details>';
   }
 
@@ -658,7 +658,7 @@
         + (m ? (enPct ? (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %' : hrs(m)) : '—') + '</td>'; };
     // Cabecera que ordena: la flecha indica la columna elegida y el sentido (▼ de mayor a menor, ▲ al revés)
     const th = (k, contenido, tit) => { const on = ord.k === k; return '<th class="r ord' + (on ? ' on' : '') + '" data-sord="' + esc(k) + '" title="Ordenar por ' + esc(tit) + '" aria-sort="' + (on ? (ord.dir < 0 ? 'descending' : 'ascending') : 'none') + '">' + contenido + '<i class="fl">' + (on ? (ord.dir < 0 ? '▼' : '▲') : '') + '</i></th>'; };
-    const tabla = '<div style="overflow-x:auto"><table class="t calor"><thead><tr><th>' + (porEmp ? 'Operario' : 'Labor') + '</th>'
+    const tabla = '<div class="estscroll"><table class="t calor"><thead><tr><th>' + (porEmp ? 'Operario' : 'Labor') + '</th>'
       + Object.keys(METR).map(k => th(k, METR[k], METR[k].toLowerCase())).join('')
       + cols.map(c => porEmp ? th(c.k, '<span class="tdlab"><img alt="" src="' + G.iconoLabor(c.L) + '">' + esc(G.laborCorta(c.L)) + '</span>', c.L.n) : th(c.k, esc(c.e), c.e)).join('') + '</tr></thead><tbody>'
       + filas.map(r => '<tr><td>' + (porEmp ? '<b>' + esc(r.nombre) + '</b>' : '<span class="tdlab"><img alt="" src="' + G.iconoLabor(r.L) + '"><b>' + esc(r.nombre) + '</b></span>') + '</td>'
@@ -667,8 +667,8 @@
       + '</tbody></table></div>';
     const selVis = '<div class="seg svis" role="group" aria-label="Ver por">' + [['lab', 'Labores'], ['emp', 'Operarios']].map(([k, t]) => '<button type="button" data-svis="' + k + '" class="' + ((porEmp ? 'emp' : 'lab') === k ? 'on' : '') + '" aria-pressed="' + ((porEmp ? 'emp' : 'lab') === k) + '">' + t + '</button>').join('') + '</div>';
     const selVal = '<div class="seg svis" role="group" aria-label="Mostrar el tiempo en">' + [['v', 'Duración'], ['p', '%']].map(([k, t]) => '<button type="button" data-sval="' + k + '" class="' + ((enPct ? 'p' : 'v') === k ? 'on' : '') + '" aria-pressed="' + ((enPct ? 'p' : 'v') === k) + '"' + (k === 'p' ? ' title="Tiempo en % del total de cada fila"' : ' title="Tiempo en horas"') + '>' + t + '</button>').join('') + '</div>';
-    const resumenH = labs.length ? plegable('lres', 'Estadísticas', '<div class="fila" style="margin:0"><div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:8px" class="estbar"><h3 class="lbl">' + (porEmp ? 'Por operario' : 'Por labor') + ' · % de ' + nomCol + '</h3><div class="estbars">' + barras + '</div></div>'
-      + '<div style="flex:2 1 520px;min-width:0" class="esttab"><div class="estcab"><h3 class="lbl">Distribución del tiempo por ' + (porEmp ? 'labor' : 'jornalero') + '</h3><span class="estsel">' + selVal + selVis + '</span></div>' + tabla + '</div></div>', 'card') : '';
+    const resumenH = labs.length ? plegable('lres', 'Estadísticas', '<div class="fila" style="margin:0"><div class="estbar"><h3 class="lbl">' + (porEmp ? 'Por operario' : 'Por labor') + ' · % de ' + nomCol + '</h3><div class="estbars">' + barras + '</div></div>'
+      + '<div class="esttab"><div class="estcab"><h3 class="lbl">Distribución del tiempo por ' + (porEmp ? 'labor' : 'jornalero') + '</h3><span class="estsel">' + selVal + selVis + '</span></div>' + tabla + '</div></div>', 'card') : '';
 
     const l = G.labFiltradas(), sels = G.labSeleccionadas(), sel = sels[0], multi = sels.length > 1, enSel = new Set(sels.map(a => a.id));
     const todas = l.length > 1 && sels.length === l.length;
