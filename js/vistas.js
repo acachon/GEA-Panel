@@ -450,7 +450,7 @@
       + '<label class="campo"><span>Labor</span><select id="fLab">' + op('', 'Todas', s.lab) + opsLab.map(x => op(x.k, x.n, s.lab)).join('') + '</select></label>'
       + '<label class="campo buscar"><span>Buscar</span><input type="search" id="fBuscarL" placeholder="Operario, labor…" value="' + esc(s.lq) + '"></label></div>';
 
-    // Resumen de horas (plegable, encima del listado): barras por labor con su icono (al pulsar, filtra esa labor) y
+    // Estadísticas (plegable, debajo del listado y la ficha): barras por labor con su icono (al pulsar, filtra esa labor) y
     // «Quién ha hecho qué» como mapa de calor (al pulsar una celda, ese operario en esa labor). Respeta Operario y Labor.
     const f = { emp: s.emp, lab: s.lab }, labs = horasPorLabor(D, f);
     const emps = Array.from(new Set(D.acts.filter(a => !a.L.jornada && !a.L.pausa && (!f.emp || a.nombre === f.emp)).map(a => a.nombre))).sort((a, b) => a.localeCompare(b, 'es'));
@@ -465,7 +465,7 @@
         + emps.map(e => { const m = cel(e, x.L.k), on = s.emp === e && s.lab === x.L.k; return '<td class="r' + (m ? ' clic' : '') + (on ? ' on' : '') + '" style="' + calor(m) + '"' + (m ? ' data-fcel="' + esc(e) + '|' + x.L.k + '" title="' + (on ? 'Quitar el filtro' : 'Ver solo ' + esc(e) + ' · ' + esc(x.L.n)) + '"' : '') + '>' + (m ? G.fmtMin(m) : '—') + '</td>'; }).join('')
         + '<td class="r"><b>' + G.fmtMin(x.min) + '</b></td><td class="r">' + x.n + '</td><td class="r">' + G.fmtNum(x.km, 2) + ' km</td><td class="r">' + G.fmtNum(x.ha, 2) + ' ha</td></tr>').join('')
       + '</tbody></table></div>';
-    const resumenH = labs.length ? plegable('lres', 'Resumen de horas', '<div class="fila" style="margin:0"><div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:8px"><h3 class="lbl">Horas por labor</h3>' + barrasLab + '</div>'
+    const resumenH = labs.length ? plegable('lres', 'Estadísticas', '<div class="fila" style="margin:0"><div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:8px"><h3 class="lbl">Horas por labor</h3>' + barrasLab + '</div>'
       + '<div style="flex:2 1 520px;min-width:0"><h3 class="lbl" style="margin-bottom:6px">Quién ha hecho qué</h3>' + tabla + '</div></div>', 'card') : '';
 
     const l = G.labFiltradas(), sels = G.labSeleccionadas(), sel = sels[0], multi = sels.length > 1, enSel = new Set(sels.map(a => a.id));
@@ -475,7 +475,7 @@
       + '<h2>Listado Labores</h2><span class="chip c-gr num" aria-label="' + l.length + ' registros">' + l.length + '</span><span style="flex:1"></span>'
       + '<button type="button" class="ico" id="bCsvL"' + (l.length ? '' : ' disabled') + ' title="' + (multi ? 'Exportar a Excel los ' + sels.length + ' registros seleccionados' : 'Exportar a Excel el registro seleccionado') + '" aria-label="Exportar a Excel los registros seleccionados">' + ICO_EXP + '</button></div>' + cuerpo + '</div>';
     if (!D.acts.some(a => !a.L.jornada && !a.L.pausa)) return vacio('No hay labores registradas en el periodo.');
-    if (!l.length) return barra + resumenH + '<div class="fila">' + ficha(vacio('Ningún registro cumple los filtros.')) + '</div>';
+    if (!l.length) return barra + '<div class="fila">' + ficha(vacio('Ningún registro cumple los filtros.')) + '</div>' + resumenH;
 
     // Fila: casilla, número (con el color de la labor, el mismo que su recorrido en el mapa), icono de la labor, operario y horario,
     // duración, superficie y estado
@@ -503,7 +503,7 @@
         + dato('Puntos GPS', suma(a => (D.pts.get(a.id) || []).length)) + (multi || sel.exacta ? '' : '<div class="sub" style="flex-basis:100%">La duración se estima con el último punto GPS.</div>') + '</div>')
       + plegable('lmapa', 'Mapa', conGps.length ? '<div id="mapa" class="mapa mini" aria-label="Recorrido de ' + (multi ? 'los registros seleccionados' : 'la labor') + '"></div><div class="leyenda">' + leyenda + '</div>' : '<span class="sub">Sin puntos GPS.</span>')
       + '</div>';
-    return barra + resumenH + '<div class="fila">' + ficha('<div class="lista larga">' + l.map(item).join('') + '</div>') + detalle + '</div>';
+    return barra + '<div class="fila">' + ficha('<div class="lista larga">' + l.map(item).join('') + '</div>') + detalle + '</div>' + resumenH;
   }
 
   // Mapa del detalle de Labores: los recorridos elegidos, gruesos y con su inicio y fin; los demás del listado, finos y atenuados
@@ -544,7 +544,7 @@
       area(ll, a.L.c, true);
       L.polyline(ll, { color: '#fff', weight: 9, opacity: .85, interactive: false }).addTo(lin);
       L.polyline(ll, { color: a.L.c, weight: 5, opacity: 1 }).bindTooltip(k + '. ' + esc(a.nombre) + ' · ' + esc(a.L.n) + ' · ' + horario(a)).addTo(lin);
-      const pin = (p, cls, t) => L.marker(p, { zIndexOffset: 900, icon: L.divIcon({ className: 'mk', html: '<i class="pin ' + cls + '">' + (cls === 'ini' ? k : '') + '</i>', iconSize: [20, 20], iconAnchor: [10, 10] }) }).bindTooltip(t).addTo(lin);
+      const pin = (p, cls, t) => L.marker(p, { zIndexOffset: 900, icon: L.divIcon({ className: 'mk', html: '<i class="pin grande ' + cls + '">' + k + '</i>', iconSize: [32, 32], iconAnchor: [16, 16] }) }).bindTooltip(t).addTo(lin);
       pin(ll[0], 'ini', k + '. Inicio ' + G.hhmm(a.t)); if (ll.length > 1) pin(ll[ll.length - 1], 'fin', k + '. Fin ' + G.hhmm(a.fin));
     });
     aplicarVista();
