@@ -348,6 +348,13 @@
       izq += '<text x="40" y="' + (yT(h) + 4) + '" text-anchor="end">' + h + ':00</text>';
       zona += '<line x1="0" x2="100%" y1="' + yT(h) + '" y2="' + yT(h) + '" stroke="#eceee3"/>';
     }
+    // Horario teórico (Configuración): línea de puntos fina en la hora de inicio y en la de fin
+    const cfg = S().cfg, hora = x => { const [a, b] = String(x).split(':').map(Number); return a + (b || 0) / 60; };
+    let teo = '';
+    [['Inicio', cfg.iniHora || '08:00'], ['Fin', cfg.finHora || '17:00']].forEach(([t, x]) => {
+      const y = yT(hora(x));
+      teo += '<line x1="0" x2="100%" y1="' + y + '" y2="' + y + '" stroke="#8f1d16" stroke-width="1" stroke-dasharray="3 4"/><text x="4" y="' + (y - 5) + '" fill="#8f1d16" font-size="11" stroke="#fff" stroke-width="3" paint-order="stroke">' + t + ' teórico ' + esc(x) + '</text>';
+    });
     for (let v = 0; v <= maxD; v += paso) der += '<text x="6" y="' + (yD(v) + 4) + '" fill="' + LIN + '">' + v + ' h</text>';
     const pt = dias.map((d, i) => ({ d, i, j: m.find(x => x.dia === d) }));
     pt.forEach(p => {
@@ -357,13 +364,14 @@
       const j = p.j, y1 = yT(hDe(j.fin)), y0 = yT(hDe(j.ini));
       zona += '<rect x="' + ((p.i + .5) / n * 100 - bw / 2).toFixed(3) + '%" y="' + y1 + '" width="' + bw + '%" height="' + Math.max(2, y0 - y1) + '" rx="3" fill="' + (j.jornal ? VEL : INC) + '"><title>' + esc(G.diaCorto(p.d)) + ' · ' + G.hhmm(j.ini) + ' – ' + G.hhmm(j.fin) + ' · ' + G.fmtMin(j.trab) + (j.jornal ? '' : ' (no llega a jornal)') + '</title></rect>';
     });
+    zona += teo; // por encima de las velas, para ver quién empieza tarde o acaba antes
     // La línea se corta en los días sin jornada
     pt.forEach((p, k) => { const q = pt[k + 1]; if (p.j && q && q.j) zona += '<line x1="' + cx(p.i) + '" x2="' + cx(q.i) + '" y1="' + yD(p.j.trab / 60) + '" y2="' + yD(q.j.trab / 60) + '" stroke="' + LIN + '" stroke-width="2.5"/>'; });
     pt.forEach(p => { if (p.j) zona += '<circle cx="' + cx(p.i) + '" cy="' + yD(p.j.trab / 60) + '" r="4.5" fill="#fff" stroke="' + LIN + '" stroke-width="2.5"><title>' + esc(G.diaCorto(p.d)) + ' · duración ' + G.fmtMin(p.j.trab) + '</title></circle>'; });
     const svg = (w, c, st) => '<svg width="' + w + '" height="' + H + '" style="flex:' + (w === '100%' ? '1 1 0' : 'none') + ';min-width:0;overflow:visible' + (st || '') + '" font-size="12" fill="var(--suave)" aria-hidden="true">' + c + '</svg>';
     const ley = (c, t, linea) => '<span style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:' + (linea ? '18px;height:3px' : '10px;height:14px') + ';border-radius:2px;background:' + c + '"></i>' + t + '</span>';
     return '<div class="card" style="min-width:0"><h2 style="margin-bottom:6px">Horario y duración por día</h2>'
-      + '<div class="sub" style="display:flex;gap:16px;flex-wrap:wrap">' + ley(VEL, 'Inicio – fin de jornada') + ley(INC, 'No llega a jornal') + ley(LIN, 'Duración (eje derecho)', 1) + '</div>'
+      + '<div class="sub" style="display:flex;gap:16px;flex-wrap:wrap">' + ley(VEL, 'Inicio – fin de jornada') + ley(INC, 'No llega a jornal') + ley(LIN, 'Duración (eje derecho)', 1) + '<span style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:18px;border-top:1px dashed #8f1d16"></i>Horario teórico</span></div>'
       + '<div class="nwscroll"><div style="display:flex;min-width:' + (n * 30 + 92) + 'px" role="img" aria-label="Horario de inicio a fin y duración de cada jornada">' + svg(46, izq) + svg('100%', zona) + svg(46, der) + '</div></div></div>';
   }
   // KPI de la matriz de Personal: valor de cada celda (ver), total del periodo (tot; sin él, «—») y media por jornada (med)
@@ -882,7 +890,7 @@
       + '<label>Clave de lectura<input type="password" id="cClave" autocomplete="new-password" spellcheck="false" placeholder="La CLAVE_LECTURA del servicio" value="' + esc(c.clave) + '"></label>'
       + '<p class="sub" style="margin:0">La dirección y la clave se guardan solo en este navegador. No están en el código del panel.</p>'
       + '<label>Usuario <span class="sub" style="font-weight:600">(firma los comentarios de seguimiento de las incidencias)</span><input type="text" id="cUsuario" maxlength="40" autocomplete="name" placeholder="Admin" value="' + esc(G.usuario()) + '"></label>'
-      + '<h2 style="margin-top:6px">Reglas de jornada</h2><div class="barra"><label>Horas para contar jornal<input type="number" id="cJornal" min="1" max="12" step="0.5" value="' + esc(c.jornalH) + '"></label><label>Hora de fin (extra desde)<input type="time" id="cFin" value="' + esc(c.finHora) + '"></label></div>'
+      + '<h2 style="margin-top:6px">Reglas de jornada</h2><div class="barra"><label>Horas para contar jornal<input type="number" id="cJornal" min="1" max="12" step="0.5" value="' + esc(c.jornalH) + '"></label><label>Hora de inicio<input type="time" id="cIni" value="' + esc(c.iniHora || '08:00') + '"></label><label>Hora de fin (extra desde)<input type="time" id="cFin" value="' + esc(c.finHora) + '"></label></div>'
       + '<label class="chk"><input type="checkbox" id="cPrueba"' + (c.prueba ? ' checked' : '') + '> Incluir filas marcadas como «Datos de prueba»</label>'
       + '<label class="chk"><input type="checkbox" id="cDemo"' + (c.demo ? ' checked' : '') + '> Modo demostración (datos de ejemplo, sin conexión)</label>'
       + '<div class="barra"><button class="btn pri" type="submit">Guardar</button><button class="btn" type="button" id="bProbar">Probar conexión</button></div><div id="cEstado" class="sub" role="status"></div></form>';
