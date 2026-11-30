@@ -359,7 +359,7 @@
     let teo = '';
     [['Inicio', cfg.iniHora || '08:00'], ['Fin', cfg.finHora || '17:00']].forEach(([t, x]) => {
       const y = yT(hora(x));
-      teo += '<line x1="0" x2="100%" y1="' + y + '" y2="' + y + '" stroke="#8f1d16" stroke-width="1" stroke-dasharray="3 4"/><text x="4" y="' + (y - 5) + '" fill="#8f1d16" font-size="11" stroke="#fff" stroke-width="3" paint-order="stroke">' + t + ' teórico ' + esc(x) + '</text>';
+      teo += '<line x1="0" x2="100%" y1="' + y + '" y2="' + y + '" stroke="#8f1d16" stroke-width="1" stroke-dasharray="3 4"/>';
     });
     for (let v = 0; v <= maxD; v += paso) der += '<text x="6" y="' + (yD(v) + 4) + '" fill="' + LIN + '">' + v + ' h</text>';
     const pt = dias.map((d, i) => ({ d, i, j: m.find(x => x.dia === d) }));
@@ -373,11 +373,11 @@
     zona += teo; // por encima de las velas, para ver quién empieza tarde o acaba antes
     // La línea se corta en los días sin jornada
     pt.forEach((p, k) => { const q = pt[k + 1]; if (p.j && q && q.j) zona += '<line x1="' + cx(p.i) + '" x2="' + cx(q.i) + '" y1="' + yD(p.j.trab / 60) + '" y2="' + yD(q.j.trab / 60) + '" stroke="' + LIN + '" stroke-width="2.5"/>'; });
-    pt.forEach(p => { if (p.j) zona += '<circle cx="' + cx(p.i) + '" cy="' + yD(p.j.trab / 60) + '" r="4.5" fill="#fff" stroke="' + LIN + '" stroke-width="2.5"><title>' + esc(G.diaCorto(p.d)) + ' · duración ' + G.fmtMin(p.j.trab) + '</title></circle>'; });
+    pt.forEach(p => { if (p.j) { const bajo = p.j.trab < (cfg.jornalH || 5) * 60; zona += '<circle cx="' + cx(p.i) + '" cy="' + yD(p.j.trab / 60) + '" r="5" fill="' + (bajo ? '#c0261c' : '#10261a') + '" stroke="#fff" stroke-width="1.5"><title>' + esc(G.diaCorto(p.d)) + ' · duración ' + G.fmtMin(p.j.trab) + (bajo ? ' (por debajo de una jornada)' : '') + '</title></circle>'; } });
     const svg = (w, c, st) => '<svg width="' + w + '" height="' + H + '" style="flex:' + (w === '100%' ? '1 1 0' : 'none') + ';min-width:0;overflow:visible' + (st || '') + '" font-size="12" fill="var(--suave)" aria-hidden="true">' + c + '</svg>';
     const ley = (c, t, linea) => '<span style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:' + (linea ? '18px;height:3px' : '10px;height:14px') + ';border-radius:2px;background:' + c + '"></i>' + t + '</span>';
     return '<div class="card" style="min-width:0"><h2 style="margin-bottom:6px">' + (titulo || 'Horario y duración por día') + '</h2>'
-      + '<div class="sub" style="display:flex;gap:16px;flex-wrap:wrap">' + ley(VEL, 'Inicio – fin de jornada') + ley(INC, 'No llega a jornal') + ley(LIN, 'Duración (eje derecho)', 1) + '<span style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:18px;border-top:1px dashed #8f1d16"></i>Horario teórico</span></div>'
+      + '<div class="sub" style="display:flex;gap:16px;flex-wrap:wrap">' + ley(VEL, 'Inicio – fin de jornada') + ley(INC, 'No llega a jornal') + ley(LIN, 'Duración (eje derecho)', 1) + '<span style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#c0261c"></i>Menos de una jornada</span><span style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:18px;border-top:1px dashed #8f1d16"></i>Horario teórico</span></div>'
       + '<div class="nwscroll"><div style="display:flex;min-width:' + (n * 30 + 92) + 'px" role="img" aria-label="Horario de inicio a fin y duración de cada jornada">' + svg(46, izq) + svg('100%', zona) + svg(46, der) + '</div></div></div>';
   }
   // KPI de la matriz de Personal: valor de cada celda (ver), total del periodo (tot; sin él, «—») y media por jornada (med)
