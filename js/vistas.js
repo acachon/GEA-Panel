@@ -316,9 +316,9 @@
         const j = m.find(x => x.dia === d); if (!j) return '<td class="r">—</td>';
         return '<td class="r"' + (k.k === 'dur' && !j.jornal ? ' style="color:#7a4a00"' : '') + (k.titulo ? ' title="' + esc(k.titulo(j)) + '"' : '') + '>' + k.ver(j) + '</td>';
       }).join('') + '<td class="r"><b>' + (k.tot ? k.tot(m) : '—') + '</b></td><td class="r"><b>' + k.med(m) + '</b></td></tr>';
-      return '<div class="card" style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h2 style="margin-bottom:8px">' + esc(s.emp) + ' · KPI por día</h2>' + ir(s.emp) + '</div><span class="sub">' + m.length + (m.length === 1 ? ' jornada' : ' jornadas') + ' en el periodo</span><div class="nwscroll"><table class="t nw"><thead><tr><th>KPI</th>' + dias.map(d => '<th class="r">' + G.diaCorto(d) + '</th>').join('') + '<th class="r">Total</th><th class="r" title="Media por jornada trabajada">Media</th></tr></thead><tbody>'
+      return '<div style="display:flex;flex-direction:column;gap:16px;min-width:0"><div class="card" style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h2 style="margin-bottom:8px">' + esc(s.emp) + ' · KPI por día</h2>' + ir(s.emp) + '</div><span class="sub">' + m.length + (m.length === 1 ? ' jornada' : ' jornadas') + ' en el periodo</span><div class="nwscroll"><table class="t nw"><thead><tr><th>KPI</th>' + dias.map(d => '<th class="r">' + G.diaCorto(d) + '</th>').join('') + '<th class="r">Total</th><th class="r" title="Media por jornada trabajada">Media</th></tr></thead><tbody>'
         + G.KPIS_PERSONAL.map(fila).join('') + '</tbody></table></div>'
-        + '</div>';
+        + '</div>' + velas(m, dias) + '</div>';
     }
     const emps = Array.from(new Set(J.map(j => j.emp)));
     const filas = emps.map(e => ({ e, m: J.filter(j => j.emp === e) }));
@@ -332,6 +332,39 @@
       + filas.map(r => '<tr><td><b>' + esc(r.e) + '</b></td>' + dias.map(d => celda(r.m.find(x => x.dia === d))).join('') + '<td class="r"><b>' + tot(r.m) + '</b></td><td class="r"><b>' + K.med(r.m) + '</b></td><td>' + ir(r.e) + '</td></tr>').join('')
       + '</tbody><tfoot><tr><td>' + (K.tot ? 'Total' : 'Media') + '</td>' + dias.map(d => { const m = J.filter(j => j.dia === d); return '<td class="r">' + (m.length ? (K.tot ? K.tot(m) : K.med(m)) : '—') + '</td>'; }).join('') + '<td class="r">' + tot(J) + '</td><td class="r">' + K.med(J) + '</td><td></td></tr></tfoot></table></div>'
       + '</div>';
+  }
+  // Gráfica de un empleado: una vela por día de Inicio a Fin (eje izquierdo, 6:00 a 22:00) y una línea con la duración (eje derecho).
+  // Tres SVG en fila (eje izq. · zona de dibujo · eje dcho.): la zona de dibujo usa x en % para ocupar todo el ancho sin deformar el texto
+  function velas(m, dias) {
+    const H = 300, T = 14, PH = H - T - 44, H0 = 6, H1 = 22, n = dias.length;
+    const yT = h => T + (H1 - Math.min(H1, Math.max(H0, h))) / (H1 - H0) * PH;
+    const hDe = t => minDia(t) / 60;
+    const maxH = Math.max(0, ...m.map(j => j.trab / 60)), maxD = Math.max(10, Math.ceil(maxH / 2) * 2), paso = maxD > 12 ? 4 : 2;
+    const yD = v => T + (1 - v / maxD) * PH;
+    const cx = i => ((i + .5) / n * 100).toFixed(3) + '%', bw = Math.min(100 / n * .5, 6);
+    const LIN = '#1f5fb5', VEL = 'var(--olivo)', INC = '#b7791f';
+    let izq = '', der = '', zona = '';
+    for (let h = H0; h <= H1; h += 2) {
+      izq += '<text x="40" y="' + (yT(h) + 4) + '" text-anchor="end">' + h + ':00</text>';
+      zona += '<line x1="0" x2="100%" y1="' + yT(h) + '" y2="' + yT(h) + '" stroke="#eceee3"/>';
+    }
+    for (let v = 0; v <= maxD; v += paso) der += '<text x="6" y="' + (yD(v) + 4) + '" fill="' + LIN + '">' + v + ' h</text>';
+    const pt = dias.map((d, i) => ({ d, i, j: m.find(x => x.dia === d) }));
+    pt.forEach(p => {
+      const dt = new Date(p.d + 'T12:00:00');
+      zona += '<text x="' + cx(p.i) + '" y="' + (H - 26) + '" text-anchor="middle">' + dt.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '') + '</text><text x="' + cx(p.i) + '" y="' + (H - 10) + '" text-anchor="middle" font-weight="700">' + dt.getDate() + '</text>';
+      if (!p.j) return;
+      const j = p.j, y1 = yT(hDe(j.fin)), y0 = yT(hDe(j.ini));
+      zona += '<rect x="' + ((p.i + .5) / n * 100 - bw / 2).toFixed(3) + '%" y="' + y1 + '" width="' + bw + '%" height="' + Math.max(2, y0 - y1) + '" rx="3" fill="' + (j.jornal ? VEL : INC) + '"><title>' + esc(G.diaCorto(p.d)) + ' · ' + G.hhmm(j.ini) + ' – ' + G.hhmm(j.fin) + ' · ' + G.fmtMin(j.trab) + (j.jornal ? '' : ' (no llega a jornal)') + '</title></rect>';
+    });
+    // La línea se corta en los días sin jornada
+    pt.forEach((p, k) => { const q = pt[k + 1]; if (p.j && q && q.j) zona += '<line x1="' + cx(p.i) + '" x2="' + cx(q.i) + '" y1="' + yD(p.j.trab / 60) + '" y2="' + yD(q.j.trab / 60) + '" stroke="' + LIN + '" stroke-width="2.5"/>'; });
+    pt.forEach(p => { if (p.j) zona += '<circle cx="' + cx(p.i) + '" cy="' + yD(p.j.trab / 60) + '" r="4.5" fill="#fff" stroke="' + LIN + '" stroke-width="2.5"><title>' + esc(G.diaCorto(p.d)) + ' · duración ' + G.fmtMin(p.j.trab) + '</title></circle>'; });
+    const svg = (w, c, st) => '<svg width="' + w + '" height="' + H + '" style="flex:' + (w === '100%' ? '1 1 0' : 'none') + ';min-width:0;overflow:visible' + (st || '') + '" font-size="12" fill="var(--suave)" aria-hidden="true">' + c + '</svg>';
+    const ley = (c, t, linea) => '<span style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:' + (linea ? '18px;height:3px' : '10px;height:14px') + ';border-radius:2px;background:' + c + '"></i>' + t + '</span>';
+    return '<div class="card" style="min-width:0"><h2 style="margin-bottom:6px">Horario y duración por día</h2>'
+      + '<div class="sub" style="display:flex;gap:16px;flex-wrap:wrap">' + ley(VEL, 'Inicio – fin de jornada') + ley(INC, 'No llega a jornal') + ley(LIN, 'Duración (eje derecho)', 1) + '</div>'
+      + '<div class="nwscroll"><div style="display:flex;min-width:' + (n * 30 + 92) + 'px" role="img" aria-label="Horario de inicio a fin y duración de cada jornada">' + svg(46, izq) + svg('100%', zona) + svg(46, der) + '</div></div></div>';
   }
   // KPI de la matriz de Personal: valor de cada celda (ver), total del periodo (tot; sin él, «—») y media por jornada (med)
   const minDia = t => { const d = new Date(t); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
