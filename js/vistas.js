@@ -337,17 +337,26 @@
     return '<div style="display:flex;flex-direction:column;gap:16px;min-width:0"><div class="card" style="min-width:0"><h2 style="margin-bottom:8px">' + K.n + ' por empleado y día</h2><div class="nwscroll"><table class="t nw"><thead><tr><th>Empleado</th>' + dias.map(d => '<th class="r">' + G.diaCorto(d) + '</th>').join('') + '<th class="r">Total</th><th class="r" title="Media por jornada trabajada">Media</th><th></th></tr></thead><tbody>'
       + filas.map(r => '<tr><td><b>' + esc(r.e) + '</b></td>' + dias.map(d => celda(r.m.find(x => x.dia === d))).join('') + '<td class="r"><b>' + tot(r.m) + '</b></td><td class="r"><b>' + K.med(r.m) + '</b></td><td>' + ir(r.e) + '</td></tr>').join('')
       + '</tbody><tfoot><tr><td>' + (K.tot ? 'Total' : 'Media') + '</td>' + dias.map(d => { const m = J.filter(j => j.dia === d); return '<td class="r">' + (m.length ? (K.tot ? K.tot(m) : K.med(m)) : '—') + '</td>'; }).join('') + '<td class="r">' + tot(J) + '</td><td class="r">' + K.med(J) + '</td><td></td></tr></tfoot></table></div>'
-      + '</div>' + (['ini', 'fin', 'dur'].includes(K.k) ? velas(medDias, dias, 'Horario y duración por día · media de los empleados') : barrasKpi(K, J, dias)) + '</div>';
+      + '</div>' + velas(medDias, dias, 'Horario y ' + K.n.toLowerCase() + ' por día · media de los empleados', K, dias.map(d => { const l = J.filter(j => j.dia === d); return l.length ? media(l, K.num) : null; })) + '</div>';
   }
   // Gráfica de un empleado: una vela por día de Inicio a Fin (eje izquierdo, 6:00 a 22:00) y una línea con la duración (eje derecho).
   // Tres SVG en fila (eje izq. · zona de dibujo · eje dcho.): la zona de dibujo usa x en % para ocupar todo el ancho sin deformar el texto
-  function velas(m, dias, titulo) {
+  // m: jornadas (una por día) para las velas; K: KPI de la línea (por defecto Duración); serie: valor de la línea por día (null sin dato)
+  function velas(m, dias, titulo, K, serie) {
+    K = K || G.KPIS_PERSONAL.find(k => k.k === 'dur');
+    serie = serie || dias.map(d => { const j = m.find(x => x.dia === d); return j ? K.num(j) : null; });
     const H = 300, T = 14, PH = H - T - 44, H0 = 6, H1 = 22, n = dias.length;
     const yT = h => T + (H1 - Math.min(H1, Math.max(H0, h))) / (H1 - H0) * PH;
     const hDe = t => minDia(t) / 60;
-    const maxH = Math.max(0, ...m.map(j => j.trab / 60)), maxD = Math.max(10, Math.ceil(maxH / 2) * 2), paso = maxD > 12 ? 4 : 2;
-    const yD = v => T + (1 - v / maxD) * PH;
-    const cx = i => ((i + .5) / n * 100).toFixed(3) + '%', bw = Math.min(100 / n * .5, 6);
+    // Eje derecho de la línea: Inicio y Fin usan el eje de horas (izquierdo); Duración en horas; el resto, escala redonda con las unidades del KPI
+    const enHoras = K.k === 'ini' || K.k === 'fin', top = Math.max(0, ...serie.filter(v => v != null));
+    let maxD, paso;
+    if (K.k === 'dur') { maxD = Math.max(10, Math.ceil(top / 2) * 2); paso = maxD > 12 ? 4 : 2; }
+    else { const crudo = (top || 1) / 4, mag = Math.pow(10, Math.floor(Math.log10(crudo))); paso = [1, 2, 2.5, 5, 10].map(x => x * mag).find(x => x >= crudo); maxD = paso * 4; }
+    const yD = v => enHoras ? yT(v) : T + (1 - v / maxD) * PH;
+    const cx = i => ((i + .5) / n * 100).toFixed(3) + '%', bw = Math.min(100 / n * .55, 6);
+    // Con muchos días las columnas se estrechan; las etiquetas de fecha se espacian para que no se monten
+    const cadaE = n <= 10 ? 1 : n <= 20 ? 2 : 3, rM = n > 14 ? 3.5 : 5;
     const LIN = '#1f5fb5', VEL = 'var(--olivo)', INC = '#c0261c', RET = '#e07b00', NEG = '#a6cd3a';
     let izq = '', der = '', zona = '';
     for (let h = H0; h <= H1; h += 2) {
@@ -361,11 +370,11 @@
       const y = yT(hora(x));
       teo += '<line x1="0" x2="100%" y1="' + y + '" y2="' + y + '" stroke="#8f1d16" stroke-width="1" stroke-dasharray="3 4"/>';
     });
-    for (let v = 0; v <= maxD; v += paso) der += '<text x="6" y="' + (yD(v) + 4) + '" fill="' + LIN + '">' + v + ' h</text>';
+    if (!enHoras) for (let v = 0; v <= maxD + 1e-9; v += paso) der += '<text x="6" y="' + (yD(v) + 4) + '" fill="' + LIN + '">' + (K.k === 'dur' ? v + ' h' : K.fmtN(v)) + '</text>';
     const pt = dias.map((d, i) => ({ d, i, j: m.find(x => x.dia === d) }));
     pt.forEach(p => {
       const dt = new Date(p.d + 'T12:00:00');
-      zona += '<text x="' + cx(p.i) + '" y="' + (H - 26) + '" text-anchor="middle">' + dt.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '') + '</text><text x="' + cx(p.i) + '" y="' + (H - 10) + '" text-anchor="middle" font-weight="700">' + dt.getDate() + '</text>';
+      if (p.i % cadaE === 0) zona += (cadaE === 1 ? '<text x="' + cx(p.i) + '" y="' + (H - 26) + '" text-anchor="middle">' + dt.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '') + '</text>' : '') + '<text x="' + cx(p.i) + '" y="' + (H - 10) + '" text-anchor="middle" font-weight="700">' + dt.getDate() + '</text>';
       if (!p.j) return;
       const j = p.j, y1 = yT(hDe(j.fin)), y0 = yT(hDe(j.ini));
       // Tramos fuera del horario teórico (Configuración) en negro: desde el inicio real hasta la hora de inicio, y desde la hora de fin hasta el fin real
@@ -380,36 +389,18 @@
     });
     zona += teo; // por encima de las velas, para ver quién empieza tarde o acaba antes
     // La línea se corta en los días sin jornada
-    pt.forEach((p, k) => { const q = pt[k + 1]; if (p.j && q && q.j) zona += '<line x1="' + cx(p.i) + '" x2="' + cx(q.i) + '" y1="' + yD(p.j.trab / 60) + '" y2="' + yD(q.j.trab / 60) + '" stroke="' + LIN + '" stroke-width="2.5"/>'; });
-    pt.forEach(p => { if (p.j) { const bajo = p.j.trab < (cfg.jornalH || 5) * 60; zona += '<circle cx="' + cx(p.i) + '" cy="' + yD(p.j.trab / 60) + '" r="5" fill="' + (bajo ? '#c0261c' : '#10261a') + '" stroke="#fff" stroke-width="1.5"><title>' + esc(G.diaCorto(p.d)) + ' · duración ' + G.fmtMin(p.j.trab) + (bajo ? ' (por debajo de una jornada)' : '') + '</title></circle>'; } });
+    pt.forEach((p, k) => { const q = pt[k + 1], v = serie[k], w = q ? serie[k + 1] : null; if (v != null && w != null) zona += '<line x1="' + cx(p.i) + '" x2="' + cx(q.i) + '" y1="' + yD(v) + '" y2="' + yD(w) + '" stroke="' + LIN + '" stroke-width="2.5"/>'; });
+    pt.forEach((p, k) => {
+      const v = serie[k]; if (v == null) return;
+      // Duración: punto rojo si no llega a una jornada, negro si llega; resto de KPI, punto azul
+      const bajo = K.k === 'dur' && v < (cfg.jornalH || 5), col = K.k === 'dur' ? (bajo ? '#c0261c' : '#10261a') : LIN;
+      zona += '<circle cx="' + cx(p.i) + '" cy="' + yD(v) + '" r="' + rM + '" fill="' + col + '" stroke="#fff" stroke-width="1.5"><title>' + esc(G.diaCorto(p.d)) + ' · ' + K.n.toLowerCase() + ' ' + K.fmtN(v) + (bajo ? ' (por debajo de una jornada)' : '') + '</title></circle>';
+    });
     const svg = (w, c, st) => '<svg width="' + w + '" height="' + H + '" style="flex:' + (w === '100%' ? '1 1 0' : 'none') + ';min-width:0;overflow:visible' + (st || '') + '" font-size="12" fill="var(--suave)" aria-hidden="true">' + c + '</svg>';
     const ley = (c, t, linea) => '<span style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:' + (linea ? '18px;height:3px' : '10px;height:14px') + ';border-radius:2px;background:' + c + '"></i>' + t + '</span>';
     return '<div class="card" style="min-width:0"><h2 style="margin-bottom:6px">' + (titulo || 'Horario y duración por día') + '</h2>'
-      + '<div class="sub" style="display:flex;gap:16px;flex-wrap:wrap">' + ley(VEL, 'Jornada') + ley(RET, 'Retraso') + ley(INC, 'Incompleta') + ley(NEG, 'Fuera de horario') + ley(LIN, 'Duración', 1) + '<span style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#c0261c"></i>Duración corta</span><span style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:18px;border-top:1px dashed #8f1d16"></i>Horario</span></div>'
-      + '<div class="nwscroll"><div style="display:flex;min-width:' + (n * 30 + 92) + 'px" role="img" aria-label="Horario de inicio a fin y duración de cada jornada">' + svg(46, izq) + svg('100%', zona) + svg(46, der) + '</div></div></div>';
-  }
-  // Gráfica del KPI elegido (Distancia, Superficie, Labores, Incidencias, Jornales, Extra): una barra por día con la media de los empleados
-  function barrasKpi(K, J, dias) {
-    const H = 300, T = 14, PH = H - T - 44, n = dias.length;
-    const val = dias.map(d => { const l = J.filter(j => j.dia === d); return l.length ? media(l, K.num) : null; });
-    const top = Math.max(0, ...val.filter(v => v != null));
-    const crudo = (top || 1) / 4, mag = Math.pow(10, Math.floor(Math.log10(crudo))), paso = [1, 2, 2.5, 5, 10].map(x => x * mag).find(x => x >= crudo), max = paso * 4;
-    const y = v => T + (1 - v / max) * PH, cx = i => ((i + .5) / n * 100).toFixed(3) + '%', bw = Math.min(100 / n * .5, 6);
-    let izq = '', zona = '';
-    for (let v = 0; v <= max + 1e-9; v += paso) {
-      izq += '<text x="52" y="' + (y(v) + 4) + '" text-anchor="end">' + K.fmtN(v) + '</text>';
-      zona += '<line x1="0" x2="100%" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#eceee3"/>';
-    }
-    dias.forEach((d, i) => {
-      const dt = new Date(d + 'T12:00:00');
-      zona += '<text x="' + cx(i) + '" y="' + (H - 26) + '" text-anchor="middle">' + dt.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '') + '</text><text x="' + cx(i) + '" y="' + (H - 10) + '" text-anchor="middle" font-weight="700">' + dt.getDate() + '</text>';
-      const v = val[i]; if (v == null) return;
-      zona += '<rect x="' + ((i + .5) / n * 100 - bw / 2).toFixed(3) + '%" y="' + y(v) + '" width="' + bw + '%" height="' + Math.max(1, y(0) - y(v)) + '" rx="3" fill="var(--olivo)"><title>' + esc(G.diaCorto(d)) + ' · ' + K.fmtN(v) + '</title></rect>'
-        + '<text x="' + cx(i) + '" y="' + (y(v) - 6) + '" text-anchor="middle" font-weight="700" fill="var(--tinta, #10261a)">' + K.fmtN(v) + '</text>';
-    });
-    const svg = (w, c) => '<svg width="' + w + '" height="' + H + '" style="flex:' + (w === '100%' ? '1 1 0' : 'none') + ';min-width:0;overflow:visible" font-size="12" fill="var(--suave)" aria-hidden="true">' + c + '</svg>';
-    return '<div class="card" style="min-width:0"><h2 style="margin-bottom:6px">' + K.n + ' por día · media de los empleados</h2>'
-      + '<div class="nwscroll"><div style="display:flex;min-width:' + (n * 30 + 70) + 'px" role="img" aria-label="' + esc(K.n) + ' medio por día">' + svg(58, izq) + svg('100%', zona) + svg(12, '') + '</div></div></div>';
+      + '<div class="sub" style="display:flex;gap:16px;flex-wrap:wrap">' + ley(VEL, 'Jornada') + ley(RET, 'Retraso') + ley(INC, 'Incompleta') + ley(NEG, 'Fuera de horario') + ley(LIN, K.n, 1) + (K.k === 'dur' ? '<span style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#c0261c"></i>Duración corta</span>' : '') + '<span style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:18px;border-top:1px dashed #8f1d16"></i>Horario</span></div>'
+      + '<div style="display:flex;margin-top:8px" role="img" aria-label="Horario de inicio a fin y ' + esc(K.n.toLowerCase()) + ' de cada día">' + svg(46, izq) + svg('100%', zona) + svg(enHoras ? 8 : (K.k === 'dur' ? 46 : 66), der) + '</div></div>';
   }
   // KPI de la matriz de Personal: valor de cada celda (ver), total del periodo (tot; sin él, «—») y media por jornada (med)
   const minDia = t => { const d = new Date(t); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
@@ -420,9 +411,9 @@
   const nomLab = k => (G.LABORES.find(x => x.k === k) || { n: k }).n;
   const km = n => G.fmtNum(n, 2) + ' km', ha = n => G.fmtNum(n, 2) + ' ha';
   G.KPIS_PERSONAL = [
-    { k: 'ini', n: 'Inicio', d: 'Hora de inicio de la jornada', ver: j => G.hhmm(j.ini), med: l => hhmmMin(media(l, j => minDia(j.ini))) },
-    { k: 'fin', n: 'Fin', d: 'Hora de fin de la jornada (en curso: hora del último punto GPS)', ver: j => G.hhmm(j.fin) + (j.jorn && /curso/i.test(j.jorn.estado) ? ' <span class="chip c-ok">en curso</span>' : ''), med: l => hhmmMin(media(l, j => minDia(j.fin))) },
-    { k: 'dur', n: 'Duración', d: 'Horas trabajadas (sin pausas)', ver: j => G.fmtMin(j.trab), tot: l => G.fmtMin(suma(l, j => j.trab)), med: l => G.fmtMin(media(l, j => j.trab)) },
+    { k: 'ini', n: 'Inicio', num: j => minDia(j.ini) / 60, fmtN: v => hhmmMin(v * 60),  d: 'Hora de inicio de la jornada', ver: j => G.hhmm(j.ini), med: l => hhmmMin(media(l, j => minDia(j.ini))) },
+    { k: 'fin', n: 'Fin', num: j => minDia(j.fin) / 60, fmtN: v => hhmmMin(v * 60),  d: 'Hora de fin de la jornada (en curso: hora del último punto GPS)', ver: j => G.hhmm(j.fin) + (j.jorn && /curso/i.test(j.jorn.estado) ? ' <span class="chip c-ok">en curso</span>' : ''), med: l => hhmmMin(media(l, j => minDia(j.fin))) },
+    { k: 'dur', n: 'Duración', num: j => j.trab / 60, fmtN: v => G.fmtMin(v * 60),  d: 'Horas trabajadas (sin pausas)', ver: j => G.fmtMin(j.trab), tot: l => G.fmtMin(suma(l, j => j.trab)), med: l => G.fmtMin(media(l, j => j.trab)) },
     { k: 'km', n: 'Distancia', num: j => j.km, fmtN: v => G.fmtNum(v, 2) + ' km',  d: 'Kilómetros recorridos en la jornada', ver: j => km(j.km), tot: l => km(suma(l, j => j.km)), med: l => km(media(l, j => j.km)) },
     { k: 'ha', n: 'Superficie', num: j => j.ha, fmtN: v => G.fmtNum(v, 2) + ' ha',  d: 'Hectáreas trabajadas en las labores (el almuerzo no cuenta)', ver: j => ha(j.ha), tot: l => ha(suma(l, j => j.ha)), med: l => ha(media(l, j => j.ha)) },
     { k: 'lab', n: 'Labores', num: j => labsDe(j).length, fmtN: v => G.fmtNum(v, 1),  d: 'Labores distintas hechas cada día (pasa el ratón por la celda para ver cuáles). Total = suma de las de cada día',
