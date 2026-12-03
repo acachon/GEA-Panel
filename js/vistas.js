@@ -337,7 +337,7 @@
     return '<div style="display:flex;flex-direction:column;gap:16px;min-width:0"><div class="card" style="min-width:0"><h2 style="margin-bottom:8px">' + K.n + ' por empleado y día</h2><div class="nwscroll"><table class="t nw"><thead><tr><th>Empleado</th>' + dias.map(d => '<th class="r">' + G.diaCorto(d) + '</th>').join('') + '<th class="r">Total</th><th class="r" title="Media por jornada trabajada">Media</th><th></th></tr></thead><tbody>'
       + filas.map(r => '<tr><td><b>' + esc(r.e) + '</b></td>' + dias.map(d => celda(r.m.find(x => x.dia === d))).join('') + '<td class="r"><b>' + tot(r.m) + '</b></td><td class="r"><b>' + K.med(r.m) + '</b></td><td>' + ir(r.e) + '</td></tr>').join('')
       + '</tbody><tfoot><tr><td>' + (K.tot ? 'Total' : 'Media') + '</td>' + dias.map(d => { const m = J.filter(j => j.dia === d); return '<td class="r">' + (m.length ? (K.tot ? K.tot(m) : K.med(m)) : '—') + '</td>'; }).join('') + '<td class="r">' + tot(J) + '</td><td class="r">' + K.med(J) + '</td><td></td></tr></tfoot></table></div>'
-      + '</div>' + velas(medDias, dias, 'Horario y duración por día · media de los empleados') + '</div>';
+      + '</div>' + (['ini', 'fin', 'dur'].includes(K.k) ? velas(medDias, dias, 'Horario y duración por día · media de los empleados') : barrasKpi(K, J, dias)) + '</div>';
   }
   // Gráfica de un empleado: una vela por día de Inicio a Fin (eje izquierdo, 6:00 a 22:00) y una línea con la duración (eje derecho).
   // Tres SVG en fila (eje izq. · zona de dibujo · eje dcho.): la zona de dibujo usa x en % para ocupar todo el ancho sin deformar el texto
@@ -388,6 +388,29 @@
       + '<div class="sub" style="display:flex;gap:16px;flex-wrap:wrap">' + ley(VEL, 'Jornada') + ley(RET, 'Retraso') + ley(INC, 'Incompleta') + ley(NEG, 'Fuera de horario') + ley(LIN, 'Duración', 1) + '<span style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#c0261c"></i>Duración corta</span><span style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:18px;border-top:1px dashed #8f1d16"></i>Horario</span></div>'
       + '<div class="nwscroll"><div style="display:flex;min-width:' + (n * 30 + 92) + 'px" role="img" aria-label="Horario de inicio a fin y duración de cada jornada">' + svg(46, izq) + svg('100%', zona) + svg(46, der) + '</div></div></div>';
   }
+  // Gráfica del KPI elegido (Distancia, Superficie, Labores, Incidencias, Jornales, Extra): una barra por día con la media de los empleados
+  function barrasKpi(K, J, dias) {
+    const H = 300, T = 14, PH = H - T - 44, n = dias.length;
+    const val = dias.map(d => { const l = J.filter(j => j.dia === d); return l.length ? media(l, K.num) : null; });
+    const top = Math.max(0, ...val.filter(v => v != null));
+    const crudo = (top || 1) / 4, mag = Math.pow(10, Math.floor(Math.log10(crudo))), paso = [1, 2, 2.5, 5, 10].map(x => x * mag).find(x => x >= crudo), max = paso * 4;
+    const y = v => T + (1 - v / max) * PH, cx = i => ((i + .5) / n * 100).toFixed(3) + '%', bw = Math.min(100 / n * .5, 6);
+    let izq = '', zona = '';
+    for (let v = 0; v <= max + 1e-9; v += paso) {
+      izq += '<text x="52" y="' + (y(v) + 4) + '" text-anchor="end">' + K.fmtN(v) + '</text>';
+      zona += '<line x1="0" x2="100%" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#eceee3"/>';
+    }
+    dias.forEach((d, i) => {
+      const dt = new Date(d + 'T12:00:00');
+      zona += '<text x="' + cx(i) + '" y="' + (H - 26) + '" text-anchor="middle">' + dt.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '') + '</text><text x="' + cx(i) + '" y="' + (H - 10) + '" text-anchor="middle" font-weight="700">' + dt.getDate() + '</text>';
+      const v = val[i]; if (v == null) return;
+      zona += '<rect x="' + ((i + .5) / n * 100 - bw / 2).toFixed(3) + '%" y="' + y(v) + '" width="' + bw + '%" height="' + Math.max(1, y(0) - y(v)) + '" rx="3" fill="var(--olivo)"><title>' + esc(G.diaCorto(d)) + ' · ' + K.fmtN(v) + '</title></rect>'
+        + '<text x="' + cx(i) + '" y="' + (y(v) - 6) + '" text-anchor="middle" font-weight="700" fill="var(--tinta, #10261a)">' + K.fmtN(v) + '</text>';
+    });
+    const svg = (w, c) => '<svg width="' + w + '" height="' + H + '" style="flex:' + (w === '100%' ? '1 1 0' : 'none') + ';min-width:0;overflow:visible" font-size="12" fill="var(--suave)" aria-hidden="true">' + c + '</svg>';
+    return '<div class="card" style="min-width:0"><h2 style="margin-bottom:6px">' + K.n + ' por día · media de los empleados</h2>'
+      + '<div class="nwscroll"><div style="display:flex;min-width:' + (n * 30 + 70) + 'px" role="img" aria-label="' + esc(K.n) + ' medio por día">' + svg(58, izq) + svg('100%', zona) + svg(12, '') + '</div></div></div>';
+  }
   // KPI de la matriz de Personal: valor de cada celda (ver), total del periodo (tot; sin él, «—») y media por jornada (med)
   const minDia = t => { const d = new Date(t); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
   const hhmmMin = m => { m = Math.round(m); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
@@ -400,15 +423,15 @@
     { k: 'ini', n: 'Inicio', d: 'Hora de inicio de la jornada', ver: j => G.hhmm(j.ini), med: l => hhmmMin(media(l, j => minDia(j.ini))) },
     { k: 'fin', n: 'Fin', d: 'Hora de fin de la jornada (en curso: hora del último punto GPS)', ver: j => G.hhmm(j.fin) + (j.jorn && /curso/i.test(j.jorn.estado) ? ' <span class="chip c-ok">en curso</span>' : ''), med: l => hhmmMin(media(l, j => minDia(j.fin))) },
     { k: 'dur', n: 'Duración', d: 'Horas trabajadas (sin pausas)', ver: j => G.fmtMin(j.trab), tot: l => G.fmtMin(suma(l, j => j.trab)), med: l => G.fmtMin(media(l, j => j.trab)) },
-    { k: 'km', n: 'Distancia', d: 'Kilómetros recorridos en la jornada', ver: j => km(j.km), tot: l => km(suma(l, j => j.km)), med: l => km(media(l, j => j.km)) },
-    { k: 'ha', n: 'Superficie', d: 'Hectáreas trabajadas en las labores (el almuerzo no cuenta)', ver: j => ha(j.ha), tot: l => ha(suma(l, j => j.ha)), med: l => ha(media(l, j => j.ha)) },
-    { k: 'lab', n: 'Labores', d: 'Labores distintas hechas cada día (pasa el ratón por la celda para ver cuáles). Total = suma de las de cada día',
+    { k: 'km', n: 'Distancia', num: j => j.km, fmtN: v => G.fmtNum(v, 2) + ' km',  d: 'Kilómetros recorridos en la jornada', ver: j => km(j.km), tot: l => km(suma(l, j => j.km)), med: l => km(media(l, j => j.km)) },
+    { k: 'ha', n: 'Superficie', num: j => j.ha, fmtN: v => G.fmtNum(v, 2) + ' ha',  d: 'Hectáreas trabajadas en las labores (el almuerzo no cuenta)', ver: j => ha(j.ha), tot: l => ha(suma(l, j => j.ha)), med: l => ha(media(l, j => j.ha)) },
+    { k: 'lab', n: 'Labores', num: j => labsDe(j).length, fmtN: v => G.fmtNum(v, 1),  d: 'Labores distintas hechas cada día (pasa el ratón por la celda para ver cuáles). Total = suma de las de cada día',
       ver: j => String(labsDe(j).length), titulo: j => labsDe(j).map(nomLab).join(', ') || 'Sin labores',
       tot: l => String(suma(l, j => labsDe(j).length)), med: l => G.fmtNum(media(l, j => labsDe(j).length), 1) },
-    { k: 'inc', n: 'Incidencias', d: 'Incidencias registradas cada día', ver: j => String(j.incid), tot: l => String(suma(l, j => j.incid)), med: l => G.fmtNum(media(l, j => j.incid), 1) },
-    { k: 'jornal', n: 'Jornales', d: 'Días que cuentan jornal (jornada con el mínimo de horas de Configuración). Media = % de jornadas que llegan a jornal',
+    { k: 'inc', n: 'Incidencias', num: j => j.incid, fmtN: v => G.fmtNum(v, 1),  d: 'Incidencias registradas cada día', ver: j => String(j.incid), tot: l => String(suma(l, j => j.incid)), med: l => G.fmtNum(media(l, j => j.incid), 1) },
+    { k: 'jornal', n: 'Jornales', num: j => j.jornal ? 100 : 0, fmtN: v => G.fmtNum(v, 0) + ' %',  d: 'Días que cuentan jornal (jornada con el mínimo de horas de Configuración). Media = % de jornadas que llegan a jornal',
       ver: j => j.jornal ? '<span class="chip c-ok">Jornal</span>' : '<span class="chip c-av">Incompleto</span>', tot: l => String(l.filter(j => j.jornal).length), med: l => G.fmtNum(100 * media(l, j => j.jornal ? 1 : 0), 0) + ' %' },
-    { k: 'extra', n: 'Extra', d: 'Tiempo trabajado a partir de la hora de fin de jornada de Configuración', ver: j => j.extra ? G.fmtMin(j.extra) : '—', tot: l => G.fmtMin(suma(l, j => j.extra)), med: l => G.fmtMin(media(l, j => j.extra)) }
+    { k: 'extra', n: 'Extra', num: j => j.extra, fmtN: v => G.fmtMin(v),  d: 'Tiempo trabajado a partir de la hora de fin de jornada de Configuración', ver: j => j.extra ? G.fmtMin(j.extra) : '—', tot: l => G.fmtMin(suma(l, j => j.extra)), med: l => G.fmtMin(media(l, j => j.extra)) }
   ];
   const notaEstimacion = D => D.acts.some(a => !a.exacta) ? '<div class="sub" style="margin-top:6px">Las duraciones se estiman con el último punto GPS de cada actividad. Para que sean exactas, activa «Min activa» en el servicio (ver servicio/LEEME.md).</div>' : '';
 
