@@ -348,7 +348,7 @@
     const maxH = Math.max(0, ...m.map(j => j.trab / 60)), maxD = Math.max(10, Math.ceil(maxH / 2) * 2), paso = maxD > 12 ? 4 : 2;
     const yD = v => T + (1 - v / maxD) * PH;
     const cx = i => ((i + .5) / n * 100).toFixed(3) + '%', bw = Math.min(100 / n * .5, 6);
-    const LIN = '#1f5fb5', VEL = 'var(--olivo)', INC = '#c0261c', RET = '#e07b00', NEG = '#10261a';
+    const LIN = '#1f5fb5', VEL = 'var(--olivo)', INC = '#c0261c', RET = '#e07b00', NEG = '#a6cd3a';
     let izq = '', der = '', zona = '';
     for (let h = H0; h <= H1; h += 2) {
       izq += '<text x="40" y="' + (yT(h) + 4) + '" text-anchor="end">' + h + ':00</text>';
