@@ -348,7 +348,7 @@
     const maxH = Math.max(0, ...m.map(j => j.trab / 60)), maxD = Math.max(10, Math.ceil(maxH / 2) * 2), paso = maxD > 12 ? 4 : 2;
     const yD = v => T + (1 - v / maxD) * PH;
     const cx = i => ((i + .5) / n * 100).toFixed(3) + '%', bw = Math.min(100 / n * .5, 6);
-    const LIN = '#1f5fb5', VEL = 'var(--olivo)', INC = '#b7791f', NEG = '#10261a';
+    const LIN = '#1f5fb5', VEL = 'var(--olivo)', INC = '#c0261c', RET = '#e07b00', NEG = '#10261a';
     let izq = '', der = '', zona = '';
     for (let h = H0; h <= H1; h += 2) {
       izq += '<text x="40" y="' + (yT(h) + 4) + '" text-anchor="end">' + h + ':00</text>';
@@ -371,10 +371,12 @@
       // Tramos fuera del horario teórico (Configuración) en negro: desde el inicio real hasta la hora de inicio, y desde la hora de fin hasta el fin real
       const hI = hora(cfg.iniHora || '08:00'), hF = hora(cfg.finHora || '17:00'), fuera = hDe(j.ini) < hI || hDe(j.fin) > hF;
       const xr = ((p.i + .5) / n * 100 - bw / 2).toFixed(3) + '%';
+      // Parte dentro del horario: roja si no llega al mínimo de horas de jornal; naranja si empieza más tarde de la hora de inicio + margen de retraso
+      const tarde = hDe(j.ini) > hI + (cfg.retrasoMin != null ? +cfg.retrasoMin : 30) / 60;
       let tramos = '';
       if (hDe(j.ini) < hI) { const a = yT(Math.min(hI, hDe(j.fin))); tramos += '<rect x="' + xr + '" y="' + a + '" width="' + bw + '%" height="' + Math.max(1, y0 - a) + '" fill="' + NEG + '" pointer-events="none"/>'; }
       if (hDe(j.fin) > hF) { const b = yT(Math.max(hF, hDe(j.ini))); tramos += '<rect x="' + xr + '" y="' + y1 + '" width="' + bw + '%" height="' + Math.max(1, b - y1) + '" fill="' + NEG + '" pointer-events="none"/>'; }
-      zona += '<rect x="' + ((p.i + .5) / n * 100 - bw / 2).toFixed(3) + '%" y="' + y1 + '" width="' + bw + '%" height="' + Math.max(2, y0 - y1) + '" rx="3" fill="' + (j.jornal ? VEL : INC) + '"><title>' + esc(G.diaCorto(p.d)) + ' · ' + G.hhmm(j.ini) + ' – ' + G.hhmm(j.fin) + ' · ' + G.fmtMin(j.trab) + (fuera ? ' (fuera del horario teórico)' : '') + (j.jornal ? '' : ' (no llega a jornal)') + (j.n ? ' · media de ' + j.n + (j.n === 1 ? ' empleado' : ' empleados') : '') + '</title></rect>' + tramos;
+      zona += '<rect x="' + ((p.i + .5) / n * 100 - bw / 2).toFixed(3) + '%" y="' + y1 + '" width="' + bw + '%" height="' + Math.max(2, y0 - y1) + '" rx="3" fill="' + (!j.jornal ? INC : tarde ? RET : VEL) + '"><title>' + esc(G.diaCorto(p.d)) + ' · ' + G.hhmm(j.ini) + ' – ' + G.hhmm(j.fin) + ' · ' + G.fmtMin(j.trab) + (fuera ? ' (fuera del horario teórico)' : '') + (tarde ? ' (retraso)' : '') + (j.jornal ? '' : ' (no llega a jornal)') + (j.n ? ' · media de ' + j.n + (j.n === 1 ? ' empleado' : ' empleados') : '') + '</title></rect>' + tramos;
     });
     zona += teo; // por encima de las velas, para ver quién empieza tarde o acaba antes
     // La línea se corta en los días sin jornada
@@ -383,7 +385,7 @@
     const svg = (w, c, st) => '<svg width="' + w + '" height="' + H + '" style="flex:' + (w === '100%' ? '1 1 0' : 'none') + ';min-width:0;overflow:visible' + (st || '') + '" font-size="12" fill="var(--suave)" aria-hidden="true">' + c + '</svg>';
     const ley = (c, t, linea) => '<span style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:' + (linea ? '18px;height:3px' : '10px;height:14px') + ';border-radius:2px;background:' + c + '"></i>' + t + '</span>';
     return '<div class="card" style="min-width:0"><h2 style="margin-bottom:6px">' + (titulo || 'Horario y duración por día') + '</h2>'
-      + '<div class="sub" style="display:flex;gap:16px;flex-wrap:wrap">' + ley(VEL, 'Inicio – fin de jornada') + ley(INC, 'No llega a jornal') + ley(NEG, 'Fuera del horario teórico') + ley(LIN, 'Duración (eje derecho)', 1) + '<span style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#c0261c"></i>Menos de una jornada</span><span style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:18px;border-top:1px dashed #8f1d16"></i>Horario teórico</span></div>'
+      + '<div class="sub" style="display:flex;gap:16px;flex-wrap:wrap">' + ley(VEL, 'Inicio – fin de jornada') + ley(RET, 'Retraso') + ley(INC, 'No llega a jornal') + ley(NEG, 'Fuera del horario teórico') + ley(LIN, 'Duración (eje derecho)', 1) + '<span style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#c0261c"></i>Menos de una jornada</span><span style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:18px;border-top:1px dashed #8f1d16"></i>Horario teórico</span></div>'
       + '<div class="nwscroll"><div style="display:flex;min-width:' + (n * 30 + 92) + 'px" role="img" aria-label="Horario de inicio a fin y duración de cada jornada">' + svg(46, izq) + svg('100%', zona) + svg(46, der) + '</div></div></div>';
   }
   // KPI de la matriz de Personal: valor de cada celda (ver), total del periodo (tot; sin él, «—») y media por jornada (med)
@@ -902,7 +904,7 @@
       + '<label>Clave de lectura<input type="password" id="cClave" autocomplete="new-password" spellcheck="false" placeholder="La CLAVE_LECTURA del servicio" value="' + esc(c.clave) + '"></label>'
       + '<p class="sub" style="margin:0">La dirección y la clave se guardan solo en este navegador. No están en el código del panel.</p>'
       + '<label>Usuario <span class="sub" style="font-weight:600">(firma los comentarios de seguimiento de las incidencias)</span><input type="text" id="cUsuario" maxlength="40" autocomplete="name" placeholder="Admin" value="' + esc(G.usuario()) + '"></label>'
-      + '<h2 style="margin-top:6px">Reglas de jornada</h2><div class="barra"><label>Horas para contar jornal<input type="number" id="cJornal" min="1" max="12" step="0.5" value="' + esc(c.jornalH) + '"></label><label>Hora de inicio<input type="time" id="cIni" value="' + esc(c.iniHora || '08:00') + '"></label><label>Hora de fin (extra desde)<input type="time" id="cFin" value="' + esc(c.finHora) + '"></label></div>'
+      + '<h2 style="margin-top:6px">Reglas de jornada</h2><div class="barra"><label>Horas para contar jornal<input type="number" id="cJornal" min="1" max="12" step="0.5" value="' + esc(c.jornalH) + '"></label><label>Hora de inicio<input type="time" id="cIni" value="' + esc(c.iniHora || '08:00') + '"></label><label>Retraso a partir de (min)<input type="number" id="cRetraso" min="0" max="240" step="5" value="' + esc(c.retrasoMin != null ? c.retrasoMin : 30) + '"></label><label>Hora de fin (extra desde)<input type="time" id="cFin" value="' + esc(c.finHora) + '"></label></div>'
       + '<label class="chk"><input type="checkbox" id="cPrueba"' + (c.prueba ? ' checked' : '') + '> Incluir filas marcadas como «Datos de prueba»</label>'
       + '<label class="chk"><input type="checkbox" id="cDemo"' + (c.demo ? ' checked' : '') + '> Modo demostración (datos de ejemplo, sin conexión)</label>'
       + '<div class="barra"><button class="btn pri" type="submit">Guardar</button><button class="btn" type="button" id="bProbar">Probar conexión</button></div><div id="cEstado" class="sub" role="status"></div></form>';
