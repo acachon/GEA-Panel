@@ -318,7 +318,7 @@
       }).join('') + '<td class="r"><b>' + (k.tot ? k.tot(m) : '—') + '</b></td><td class="r"><b>' + k.med(m) + '</b></td></tr>';
       return '<div style="display:flex;flex-direction:column;gap:16px;min-width:0"><div class="card" style="min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h2 style="margin-bottom:8px">' + esc(s.emp) + ' · KPI por día</h2>' + ir(s.emp) + '</div><span class="sub">' + m.length + (m.length === 1 ? ' jornada' : ' jornadas') + ' en el periodo</span><div class="nwscroll"><table class="t nw"><thead><tr><th>KPI</th>' + dias.map(d => '<th class="r">' + G.diaCorto(d) + '</th>').join('') + '<th class="r">Total</th><th class="r" title="Media por jornada trabajada">Media</th></tr></thead><tbody>'
         + G.KPIS_PERSONAL.map(fila).join('') + '</tbody></table></div>'
-        + '</div>' + velas(m, dias) + '</div>';
+        + '</div>' + velas(m, dias, 'Horario y ' + K.n.toLowerCase() + ' por día', K) + '</div>';
     }
     const emps = Array.from(new Set(J.map(j => j.emp)));
     const filas = emps.map(e => ({ e, m: J.filter(j => j.emp === e) }));
