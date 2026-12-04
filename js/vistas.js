@@ -360,7 +360,7 @@
       W.dias.push(d);
     });
     const de = ds => ds.flatMap(d => porDia[d]);
-    const celdas = (l, dia) => '<td class="r">' + l.length + '</td>' + G.KPIS_PERSONAL.map(K => {
+    const celdas = (l, dia) => G.KPIS_PERSONAL.map(K => {
       if (dia && l.length === 1) return '<td class="r"' + (K.k === 'dur' && !l[0].jornal ? ' style="color:#7a4a00"' : '') + (K.titulo ? ' title="' + esc(K.titulo(l[0])) + '"' : '') + '>' + K.ver(l[0]) + '</td>';
       return '<td class="r"' + (K.tot ? '' : ' title="Media"') + '>' + (K.tot ? K.tot(l) : K.med(l)) + '</td>';
     }).join('');
@@ -381,7 +381,7 @@
     });
     // Un solo botón para desplegar o plegar todas las filas: «Desplegar todo» si queda alguna plegada; si no, «Plegar todo»
     const todo = Object.keys(claves).every(abierto);
-    return secc('parb', titulo, '<div class="nwscroll"><table class="t nw arbol"><thead><tr><th>Periodo</th><th class="r">Jornadas</th>' + G.KPIS_PERSONAL.map(K => '<th class="r" title="' + esc(K.d) + '">' + K.n + '</th>').join('') + '</tr></thead><tbody>' + filas + '</tbody></table></div>',
+    return secc('parb', titulo, '<div class="nwscroll"><table class="t nw arbol"><thead><tr><th>Periodo</th>' + G.KPIS_PERSONAL.map(K => '<th class="r" title="' + esc(K.d) + '">' + K.n + '</th>').join('') + '</tr></thead><tbody>' + filas + '</tbody></table></div>',
       '<button type="button" class="calb arbolb" data-arbol="' + (todo ? '0' : '1') + '">' + (todo ? 'Plegar todo' : 'Desplegar todo') + '</button>');
   }
   // Desplegar o plegar una fila del árbol sin repintar la pantalla
