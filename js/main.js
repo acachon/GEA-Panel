@@ -262,7 +262,8 @@
     // Tabla de Personal por mes, semana y día: desplegar o plegar una fila, o todas
     const ta = e.target.closest('tr[data-tog],[data-arbol]');
     if (ta) {
-      const tabla = ta.closest('.card').querySelector('table.arbol');
+      if (ta.dataset.arbol) e.preventDefault(); // el botón está en el título de la sección: que no la pliegue
+      const tabla = ta.closest('details').querySelector('table.arbol');
       if (ta.dataset.tog) G.arbolTog(tabla, ta.dataset.tog);
       else { tabla.querySelectorAll('tr[data-tog]').forEach(tr => { G.kpiAbiertos[tr.dataset.tog] = ta.dataset.arbol === '1'; }); G.arbolTog(tabla); }
       return;

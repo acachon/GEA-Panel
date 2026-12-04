@@ -474,3 +474,9 @@ details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height
 .t.arbol .flecha{display:inline-block;width:16px;color:var(--olivo);font-size:12px}
 .t.arbol td:first-child{position:sticky;left:0;z-index:1;background:#fff;box-shadow:inset -1px 0 0 #eceee3}
 .t.arbol tr.niv0 td:first-child{background:#f6f8f0}
+/* Jornales: cada tarjeta es una sección plegable */
+details.card.pleg.sec{border-top:1px solid var(--borde);padding-top:16px;margin-top:0}
+details.card.pleg.sec > summary h2{font-size:16px}
+details.card.pleg.sec > summary .arbolb{margin-left:auto}
+details.card.pleg.sec > summary:has(.arbolb)::after{margin-left:8px}
+details.card.pleg.sec:not([open]) .arbolb{display:none}
