@@ -461,3 +461,16 @@ details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height
 /* Matriz de Personal: la columna Empleado queda fija al desplazar la tabla en horizontal */
 .t.nw th:first-child,.t.nw td:first-child{position:sticky;left:0;z-index:1;background:#fff;box-shadow:inset -1px 0 0 #eceee3}
 .nwscroll{overflow-x:auto;margin-top:8px}
+
+/* Calendario: días dentro del rango elegido (los extremos van en verde oscuro) */
+.caldias button.rango{background:#dfeccb;color:var(--tinta);border-radius:0}
+/* Personal: tabla por mes › semana › día (plegable) */
+.t.arbol tr.tog{cursor:pointer}
+.t.arbol tr.tog:hover td{background:#f0f5e4}
+.t.arbol tr.niv0 td{background:#f6f8f0;font-weight:700}
+.t.arbol tr.niv1 td:first-child{padding-left:28px}
+.t.arbol tr.niv2 td{padding-top:7px;padding-bottom:7px;color:var(--tinta)}
+.t.arbol tr.niv2 td:first-child{padding-left:50px}
+.t.arbol .flecha{display:inline-block;width:16px;color:var(--olivo);font-size:12px}
+.t.arbol td:first-child{position:sticky;left:0;z-index:1;background:#fff;box-shadow:inset -1px 0 0 #eceee3}
+.t.arbol tr.niv0 td:first-child{background:#f6f8f0}

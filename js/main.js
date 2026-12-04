@@ -37,7 +37,7 @@
     const opts = (lista, sel, vacio) => '<option value="">' + vacio + '</option>' + lista.map(x => '<option value="' + esc(x[0]) + '"' + (x[0] === sel ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join('');
     return '<div class="cab"><div class="barra"><h1>' + v.t + '</h1></div><div class="barra"><div class="seg">' + seg('hoy', 'Hoy') + seg('ayer', 'Ayer') + seg('7d', '7 días') + seg('30d', '30 días') + '</div>'
       // Calendario: solo el icono (los días que se ven ya salen en el menú de la izquierda; aquí, en el globo)
-      + '<div class="calw"><button type="button" class="ico calico" id="bCal" aria-haspopup="dialog" aria-expanded="' + !!S.cal + '" title="Elegir uno o varios días (ahora: ' + txtDias + ')" aria-label="Elegir días · ahora ' + txtDias + '">' + ICO_CAL + '</button>' + (S.cal ? htmlCal() : '') + '</div>'
+      + '<div class="calw"><button type="button" class="ico calico" id="bCal" aria-haspopup="dialog" aria-expanded="' + !!S.cal + '" title="Elegir rango de fechas (ahora: ' + txtDias + ')" aria-label="Elegir rango de fechas · ahora ' + txtDias + '">' + ICO_CAL + '</button>' + (S.cal ? htmlCal() : '') + '</div>'
       + (D ? (S.vista === 'incidencias' || S.vista === 'labores' ? '' : '<label class="campo"><span>Empleado</span><select id="fEmp">' + opts(D.empleados.map(e => [e, e]), S.emp, 'Todos') + '</select></label>'
         // Personal con varios días: KPI (con todos los empleados, el de la tabla y la línea de la gráfica; con uno, el de la línea) que muestra la matriz empleados × fecha, a la derecha del selector de Empleado
         + (S.vista === 'personal' && p.length > 1 ? '<label class="campo"><span>KPI</span><select id="fKpi">' + G.KPIS_PERSONAL.map(k => '<option value="' + k.k + '"' + (k.k === S.kpi ? ' selected' : '') + '>' + k.n + '</option>').join('') + '</select></label>' : ''))
@@ -61,20 +61,29 @@
       + (S.cfg.demo ? '<span class="ej">Datos de ejemplo</span>' : S.data && S.data.hayPrueba ? '<span class="ej">Incluye datos de prueba</span>' : '');
   }
 
-  /* Calendario de la cabecera: se pueden marcar varios días (con Mayús, todos los de un tramo) y «Aplicar» los carga */
+  /* Calendario de la cabecera: un rango continuo de fechas. Primer clic = primer día; segundo clic = último día (si es anterior, se intercambian);
+     un tercer clic empieza otro rango. «Aplicar» lo carga */
   const ICO_CAL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
   function htmlCal() {
     const c = S.cal, [y, m] = c.mes.split('-').map(Number), h = hoy(), n = new Date(y, m, 0).getDate(), hueco = (new Date(y, m - 1, 1).getDay() + 6) % 7;
     const nombre = new Date(y, m - 1, 1).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }).replace(/^./, x => x.toUpperCase());
     let celdas = '<span></span>'.repeat(hueco);
+    const fin = c.fin || c.ini, dentro = k => c.ini && k >= c.ini && k <= fin;
     for (let d = 1; d <= n; d++) {
       const k = y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
-      celdas += '<button type="button" data-cald="' + k + '" class="' + (c.sel.has(k) ? 'on' : '') + (k === h ? ' hoy' : '') + '"' + (k > h ? ' disabled' : '') + ' aria-pressed="' + c.sel.has(k) + '">' + d + '</button>';
+      const cls = (k === c.ini || k === fin ? 'on' : dentro(k) ? 'rango' : '') + (k === h ? ' hoy' : '');
+      celdas += '<button type="button" data-cald="' + k + '" class="' + cls + '"' + (k > h ? ' disabled' : '') + ' aria-pressed="' + dentro(k) + '">' + d + '</button>';
     }
     return '<div class="cal" role="dialog" aria-label="Elegir días"><div class="calcab"><button type="button" data-calm="-1" aria-label="Mes anterior">‹</button><b>' + nombre + '</b><button type="button" data-calm="1" aria-label="Mes siguiente"' + (c.mes >= h.slice(0, 7) ? ' disabled' : '') + '>›</button></div>'
       + '<div class="calsem"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="caldias">' + celdas + '</div>'
-      + '<div class="calpie"><span class="sub">' + c.sel.size + (c.sel.size === 1 ? ' día' : ' días') + '</span><span style="flex:1"></span><button type="button" class="calb" data-calx="limpiar"' + (c.sel.size ? '' : ' disabled') + '>Limpiar</button><button type="button" class="calb pri" data-calx="aplicar"' + (c.sel.size ? '' : ' disabled') + '>Aplicar</button></div></div>';
+      + '<div class="calpie"><span class="sub">' + txtRango(c) + '</span><span style="flex:1"></span><button type="button" class="calb" data-calx="limpiar"' + (c.ini ? '' : ' disabled') + '>Limpiar</button><button type="button" class="calb pri" data-calx="aplicar"' + (c.ini ? '' : ' disabled') + '>Aplicar</button></div></div>';
   }
+  const nDias = c => { let n = 0; for (let d = c.ini; d <= (c.fin || c.ini); d = G.addDays(d, 1)) n++; return n; };
+  const txtRango = c => {
+    if (!c.ini) return 'Elige el primer día';
+    const f = k => k.split('-').reverse().slice(0, 2).join('/'), n = nDias(c);
+    return f(c.ini) + (c.fin && c.fin !== c.ini ? ' – ' + f(c.fin) : '') + ' · ' + n + (n === 1 ? ' día' : ' días') + (c.esperaFin ? ' · elige el último' : '');
+  };
   // Repinta solo el calendario (sin volver a dibujar la pantalla ni el mapa)
   function pintarCal() {
     const w = $('.calw'); if (!w) return;
@@ -84,17 +93,16 @@
   }
   function clicCal(t, e) {
     const c = S.cal;
-    if (t.id === 'bCal') { const p = G.periodo(); S.cal = c ? null : { mes: p[p.length - 1].slice(0, 7), sel: new Set(p), ult: null }; }
+    if (t.id === 'bCal') { const p = G.periodo(); S.cal = c ? null : { mes: p[p.length - 1].slice(0, 7), ini: p[0], fin: p[p.length - 1], esperaFin: false }; }
     else if (t.dataset.cald) {
       const k = t.dataset.cald;
-      if (e.shiftKey && c.ult) { const [a, b] = c.ult < k ? [c.ult, k] : [k, c.ult]; for (let d = a; d <= b; d = G.addDays(d, 1)) c.sel.add(d); }
-      else if (c.sel.has(k)) c.sel.delete(k); else c.sel.add(k);
-      c.ult = k;
+      if (c.esperaFin && c.ini) { if (k < c.ini) { c.fin = c.ini; c.ini = k; } else c.fin = k; c.esperaFin = false; }
+      else { c.ini = k; c.fin = k; c.esperaFin = true; }
     }
     else if (t.dataset.calm) { const [y, m] = c.mes.split('-').map(Number), d = new Date(y, m - 1 + Number(t.dataset.calm), 1); c.mes = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
-    else if (t.dataset.calx === 'limpiar') c.sel.clear();
+    else if (t.dataset.calx === 'limpiar') { c.ini = c.fin = null; c.esperaFin = false; }
     else if (t.dataset.calx === 'aplicar') {
-      let dias = Array.from(c.sel).sort();
+      let dias = []; for (let d = c.ini; d <= (c.fin || c.ini); d = G.addDays(d, 1)) dias.push(d);
       if (dias.length > MAX_DIAS) { dias = dias.slice(-MAX_DIAS); alert('Como mucho se ven ' + MAX_DIAS + ' días a la vez: se cargan los ' + MAX_DIAS + ' más recientes.'); }
       S.cal = null; S.incMsg = null;
       if (dias.length === 1) { S.modo = 'dia'; S.dia = dias[0]; } else { S.modo = 'dias'; S.dias = dias; }
@@ -251,6 +259,14 @@
   document.addEventListener('click', e => {
     const tc = e.target.closest('#bCal,[data-cald],[data-calm],[data-calx]');
     if (tc) { clicCal(tc, e); return; }
+    // Tabla de Personal por mes, semana y día: desplegar o plegar una fila, o todas
+    const ta = e.target.closest('tr[data-tog],[data-arbol]');
+    if (ta) {
+      const tabla = ta.closest('.card').querySelector('table.arbol');
+      if (ta.dataset.tog) G.arbolTog(tabla, ta.dataset.tog);
+      else { tabla.querySelectorAll('tr[data-tog]').forEach(tr => { G.kpiAbiertos[tr.dataset.tog] = ta.dataset.arbol === '1'; }); G.arbolTog(tabla); }
+      return;
+    }
     if (S.cal && !e.target.closest('.cal')) { S.cal = null; pintarCal(); }
     const t = e.target.closest('[data-modo],[data-inc],[data-ir],[data-demo],[data-adj],[data-carr],[data-est],[data-lab],[data-flab],[data-fcel],[data-svis],[data-sval],[data-femp],[data-sord],[data-ftipo],[data-fcei],[data-isvis],[data-isval],[data-isord],#bSeg,#bAct,#bProbar,#bCsv,#bCsvL'); if (!t) return;
     if (t.dataset.modo) { S.modo = t.dataset.modo; cargar(false); }
