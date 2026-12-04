@@ -289,13 +289,6 @@
   }
 
   /* ---------- Mapa ---------- */
-  function mapa() {
-    const c = capasPor, ch = (k, t) => '<label class="campo" style="cursor:pointer"><input type="checkbox" data-capa="' + k + '"' + (c[k] ? ' checked' : '') + '> ' + t + '</label>';
-    return '<div class="barra">' + ch('recorridos', 'Recorridos por labor') + ch('jornada', 'Recorrido de la jornada') + ch('posicion', 'Última posición') + ch('incidencias', 'Incidencias') + '</div>'
-      + '<div class="fila"><div class="card" style="flex:3 1 600px;min-width:0;padding:12px"><div id="mapa" class="mapa grande"></div></div>'
-      + '<div style="flex:1 1 260px;min-width:0" class="card"><h2>Leyenda</h2><div class="lista" style="margin-top:6px">' + G.LABORES.filter(l => !l.pausa).map(l => '<div class="it" style="padding:8px 0"><i class="dot" style="background:' + l.c + '"></i><span style="flex:1">' + l.n + '</span></div>').join('') + '<div class="it" style="padding:8px 0"><i class="dot" style="background:#fff;border:1px solid #9aa89a"></i><span style="flex:1">Recorrido de la jornada</span></div></div><p class="sub">Las zonas se dibujan con los puntos GPS que envía la app. Cambia a «Mapa» con el selector de capas de la esquina del mapa.</p></div></div>';
-  }
-
   /* ---------- Jornales ---------- */
   // Sección plegable de Jornales (tarjeta entera): se recuerda si está plegada en S.plegadas. extra = botones a la derecha del título
   const secc = (k, titulo, cuerpo, extra) => '<details class="card pleg sec" data-pleg="' + k + '"' + ((S().plegadas || {})[k] ? '' : ' open') + ' style="min-width:0"><summary><h2>' + titulo + '</h2>' + (extra || '') + '</summary><div class="plegc">' + cuerpo + '</div></details>';
@@ -980,8 +973,7 @@
   }
 
   G.vistas = {
-    resumen: { t: 'Resumen', f: resumen, post: () => pintarMapa(document.getElementById('mapa'), S().data, { emp: S().emp, lab: S().lab, dia: refDia() }, capasPor) },
-    mapa: { t: 'Dónde se ha trabajado', f: mapa, post: () => pintarMapa(document.getElementById('mapa'), S().data, { emp: S().emp, lab: S().lab, dia: refDia() }, capasPor) },
+    resumen: { t: 'Inicio', f: resumen, post: () => pintarMapa(document.getElementById('mapa'), S().data, { emp: S().emp, lab: S().lab, dia: refDia() }, capasPor) },
     personal: { t: 'Jornales', f: personal },
     incidencias: { t: 'Incidencias', f: incidencias, post: miniMapa },
     labores: { t: 'Labores', f: labores, post: mapaLab },

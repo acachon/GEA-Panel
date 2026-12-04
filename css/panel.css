@@ -373,9 +373,9 @@ details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height
 @media (max-width:600px){
   .cab > .barra:last-child{gap:6px}
   .cab > .barra:last-child > label.campo{order:1;flex:1 1 100%}
-  /* Personal: Empleado y KPI comparten fila */
-  .cab > .barra:last-child:has(#fKpi) > label.campo{flex:1 1 calc(50% - 3px);min-width:0;gap:6px;padding:0 8px}
-  .cab > .barra:last-child:has(#fKpi) > label.campo select{flex:1;min-width:0;width:100%}
+  /* Jornales (Empleado y KPI) e Inicio (Empleado y Labor): los dos selectores comparten fila */
+  .cab > .barra:last-child:is(:has(#fKpi),:has(#fLab)) > label.campo{flex:1 1 calc(50% - 3px);min-width:0;gap:6px;padding:0 8px}
+  .cab > .barra:last-child:is(:has(#fKpi),:has(#fLab)) > label.campo select{flex:1;min-width:0;width:100%}
   .cab .seg button{padding:6px 8px;white-space:nowrap}
   .ico.calico,.ico.act{width:36px;height:36px;flex:none}
 }

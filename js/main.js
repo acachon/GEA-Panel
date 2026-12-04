@@ -41,7 +41,7 @@
       + (D ? (S.vista === 'incidencias' || S.vista === 'labores' ? '' : '<label class="campo"><span>Empleado</span><select id="fEmp">' + opts(D.empleados.map(e => [e, e]), S.emp, 'Todos') + '</select></label>'
         // Personal con varios días: KPI (con todos los empleados, el de la tabla y la línea de la gráfica; con uno, el de la línea) que muestra la matriz empleados × fecha, a la derecha del selector de Empleado
         + (S.vista === 'personal' && p.length > 1 ? '<label class="campo"><span>KPI</span><select id="fKpi">' + G.KPIS_PERSONAL.map(k => '<option value="' + k.k + '"' + (k.k === S.kpi ? ' selected' : '') + '>' + k.n + '</option>').join('') + '</select></label>' : ''))
-        + (S.vista === 'resumen' || S.vista === 'mapa' ? '<label class="campo"><span>Labor</span><select id="fLab">' + opts(G.LABORES.filter(l => !l.pausa).map(l => [l.k, l.n]), S.lab, 'Todas') + '</select></label>' : '') : '')
+        + (S.vista === 'resumen' ? '<label class="campo"><span>Labor</span><select id="fLab">' + opts(G.LABORES.filter(l => !l.pausa).map(l => [l.k, l.n]), S.lab, 'Todas') + '</select></label>' : '') : '')
       // En Incidencias y Labores, Actualizar va en la fila de filtros (a la derecha de la lupa), porque también los restablece
       + (D && (D.acts.length || D.inc.length) && (S.vista === 'incidencias' || S.vista === 'labores') ? '' : G.botonAct()) + '</div></div>';
   }
