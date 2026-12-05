@@ -7,7 +7,7 @@
   const guardarCfg = c => { try { localStorage.setItem(CLAVE_LS, JSON.stringify(c)); } catch (e) { /* sin almacenamiento: queda solo en memoria */ } };
 
   // Filtros, búsquedas, ordenaciones y selectores con su valor por defecto (el botón Actualizar los devuelve a estos valores)
-  const porDefectoVista = () => ({ emp: '', lab: '', tipo: '', est: '', q: '', lq: '', orden: 'fecha', lorden: 'fecha', svis: 'lab', sval: 'v', isvis: 'tipo', isval: 'v', isord: { k: 'n', dir: -1 }, sord: { k: 'min', dir: -1 }, kpi: 'dur' });
+  const porDefectoVista = () => ({ emp: '', lab: '', tipo: '', est: '', q: '', lq: '', orden: 'fecha', lorden: 'fecha', svis: 'lab', sval: 'v', skpi: 'min', isvis: 'tipo', isval: 'v', isord: { k: 'n', dir: -1 }, sord: { k: 'min', dir: -1 }, kpi: 'dur' });
   const S = G.state = Object.assign({ vista: 'resumen', ini: 'labores', modo: 'hoy', dia: hoy(), dias: [], cal: null, incSels: [], incAncla: null, labSels: [], labAncla: null }, porDefectoVista(), { plegadas: {}, incMsg: null, borrador: null, guardando: false, data: null, cargando: false, error: null, actualizado: null, cfg: leerCfg() });
   const MAX_DIAS = 92; // días que se pueden elegir a la vez en el calendario
   const ultimos = n => { const h = hoy(); return Array.from({ length: n }, (_, i) => G.addDays(h, i - n + 1)); };
@@ -327,6 +327,7 @@
     if (t.id === 'fEmp') { S.emp = t.value; render(); }
     else if (t.id === 'fLab') { S.lab = t.value; render(); }
     else if (t.id === 'fKpi') { S.kpi = t.value; render(); }
+    else if (t.id === 'fSkpi') { S.skpi = t.value; S.sval = 'v'; render(); }
     else if (t.id === 'fTipo') { S.tipo = t.value; S.incMsg = null; render(); }
     else if (t.id === 'fEst') { S.est = t.value; S.incMsg = null; render(); }
     else if (t.id === 'fOrden') { S.orden = t.value; render(); }

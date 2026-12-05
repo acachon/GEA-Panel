@@ -745,8 +745,11 @@
     // labor (u operario); al pulsar una celda, ese operario en esa labor. Respeta los filtros de Operario y Labor.
     const f = { emp: s.emp, lab: s.lab }, labs = horasPorLabor(D, f), porEmp = s.svis === 'emp';
     const emps = Array.from(new Set(D.acts.filter(a => !a.L.jornada && !a.L.pausa && (!f.emp || a.nombre === f.emp)).map(a => a.nombre))).sort((a, b) => a.localeCompare(b, 'es'));
-    const cel = (e, k) => D.acts.filter(a => a.nombre === e && a.L.k === k && !a.L.pausa).reduce((t, a) => t + a.trab, 0);
-    const maxCel = Math.max(1, ...labs.flatMap(x => emps.map(e => cel(e, x.L.k))));
+    const cacheSeg = {};
+    const seg = (e, k) => cacheSeg[e + '|' + k] || (cacheSeg[e + '|' + k] = D.acts.filter(a => a.nombre === e && a.L.k === k && !a.L.jornada && !a.L.pausa)
+      .reduce((x, a) => { x.min += a.trab; x.km += a.km || 0; x.ha += a.ha || 0; x.n++; return x; }, { min: 0, km: 0, ha: 0, n: 0 }));
+    // KPI de las celdas operario × labor (selector «KPI | %»): Duración, Distancia, Superficie o Registros
+    const KC = ['min', 'km', 'ha', 'n'].includes(s.skpi) ? s.skpi : 'min';
     // Totales por operario (con los mismos filtros que los de por labor)
     const ops = emps.map(e => D.acts.filter(a => a.nombre === e && !a.L.jornada && !a.L.pausa && (!f.lab || a.L.k === f.lab))
       .reduce((x, a) => { x.min += a.trab; x.km += a.km || 0; x.ha += a.ha || 0; x.n++; return x; }, { e, min: 0, km: 0, ha: 0, n: 0 })).filter(x => x.n);
@@ -754,7 +757,7 @@
     // Filas y columnas según la vista; cada fila sabe su valor en cada columna (para ordenar y para las barras)
     const filas = porEmp ? ops.map(x => Object.assign({ id: x.e, nombre: x.e }, x)) : labs.map(x => Object.assign({ id: x.L.k, nombre: x.L.n }, x));
     const cols = porEmp ? labs.map(x => ({ k: 'c:' + x.L.k, L: x.L })) : emps.map(e => ({ k: 'c:' + e, e }));
-    const valCol = (r, k) => porEmp ? cel(r.id, k.slice(2)) : cel(k.slice(2), r.id);
+    const valCol = (r, k) => (porEmp ? seg(r.id, k.slice(2)) : seg(k.slice(2), r.id))[KC];
     const METR = { min: 'Duración', km: 'Distancia', ha: 'Superficie', n: 'Registros' };
     let ord = s.sord || { k: 'min', dir: -1 }; if (!METR[ord.k] && !cols.some(c => c.k === ord.k)) ord = { k: 'min', dir: -1 };
     const val = r => METR[ord.k] ? r[ord.k] : valCol(r, ord.k);
@@ -762,14 +765,12 @@
     const fmtVal = (k, v) => k === 'km' ? G.fmtNum(v, 1) + ' km' : k === 'ha' ? G.fmtNum(v, 1) + ' ha' : k === 'n' ? v + (v === 1 ? ' registro' : ' registros') : hrs(v);
     const total = filas.reduce((t, r) => t + val(r), 0) || 1;
     const pct = v => { const p = v / total * 100; return (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %'; };
-    const nomCol = METR[ord.k] ? METR[ord.k].toLowerCase() : (porEmp ? 'duración en ' + esc(cols.find(c => c.k === ord.k).L.n) : 'duración de ' + esc(ord.k.slice(2)));
+    const nomKC = METR[KC].toLowerCase();
+    const nomCol = METR[ord.k] ? METR[ord.k].toLowerCase() : (porEmp ? nomKC + ' en ' + esc(cols.find(c => c.k === ord.k).L.n) : nomKC + ' de ' + esc(ord.k.slice(2)));
     // Barras apiladas: cada barra (labor u operario) se reparte en tramos según la columna elegida. Por labor, un tramo por operario
     // en tonos del color de la labor; por operario, un tramo por labor con su color. Al pasar el ratón por un tramo, un globo con
     // el operario, la labor y lo dedicado. Al final de la barra, el % frente a las demás y el total de esa columna.
-    const mk = METR[ord.k] ? ord.k : 'min', soloCol = METR[ord.k] ? null : ord.k.slice(2);
-    const cacheSeg = {};
-    const seg = (e, k) => cacheSeg[e + '|' + k] || (cacheSeg[e + '|' + k] = D.acts.filter(a => a.nombre === e && a.L.k === k && !a.L.jornada && !a.L.pausa)
-      .reduce((x, a) => { x.min += a.trab; x.km += a.km || 0; x.ha += a.ha || 0; x.n++; return x; }, { min: 0, km: 0, ha: 0, n: 0 }));
+    const mk = METR[ord.k] ? ord.k : KC, soloCol = METR[ord.k] ? null : ord.k.slice(2);
     const tono = (hex, t) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return hex; const n = parseInt(m[1], 16);
       return 'rgb(' + [n >> 16, (n >> 8) & 255, n & 255].map(c => Math.round(c + (255 - c) * t)).join(',') + ')'; };
     const globo = (e, Ln, x) => esc(e) + ' · ' + esc(Ln) + '\nDuración: ' + hrs(x.min) + (mk !== 'min' ? '\n' + METR[mk] + ': ' + fmtVal(mk, x[mk]) : '');
@@ -785,12 +786,14 @@
         + (porEmp ? '<span class="avop" aria-hidden="true">' + esc(r.nombre.charAt(0).toUpperCase()) + '</span>' : '<img alt="" src="' + G.iconoLabor(r.L) + '">')
         + '<span class="bl"><span class="bn"><b>' + esc(r.nombre) + '</b><span class="num">' + pct(v) + ' · ' + fmtVal(mk, v) + '</span></span>'
         + '<span class="bar apil"><i style="width:' + (v ? Math.max(1.5, v / total * 100) : 0) + '%">' + tramos + '</i></span></span></button>'; }); // una por fila: a la izquierda de la tabla y, en el móvil, en su primera columna
-    // Celdas de tiempo: en horas («Valor») o en % del total de su fila («%»); el color de fondo sigue la misma medida
+    // Celdas operario × labor: el KPI elegido en valor absoluto («KPI») o en % del total de su fila para ese KPI («%»); el color de fondo sigue la misma medida
     const enPct = s.sval === 'p';
+    const maxCel = Math.max(1e-9, ...labs.flatMap(x => emps.map(e => seg(e, x.L.k)[KC])));
+    const fmtCel = v => KC === 'n' ? String(v) : fmtVal(KC, v);
     const calor = (m, max) => m ? 'background:rgba(31,93,28,' + (0.08 + 0.55 * m / max).toFixed(2) + ');' + (m / max > .6 ? 'color:#fff;' : '') : '';
-    const celda = (e, L, totFila) => { const m = cel(e, L.k), on = s.emp === e && s.lab === L.k, p = totFila ? m / totFila * 100 : 0;
-      return '<td class="r' + (m ? ' clic' : '') + (on ? ' on' : '') + '" style="' + (enPct ? calor(p, 100) : calor(m, maxCel)) + '"' + (m ? ' data-fcel="' + esc(e) + '|' + L.k + '" title="' + (on ? 'Quitar el filtro' : 'Ver solo ' + esc(e) + ' · ' + esc(L.n)) + ' · ' + hrs(m) + ' (' + G.fmtNum(p, 0) + ' % de la fila)"' : '') + '>'
-        + (m ? (enPct ? (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %' : hrs(m)) : '—') + '</td>'; };
+    const celda = (e, L, totFila) => { const m = seg(e, L.k)[KC], on = s.emp === e && s.lab === L.k, p = totFila ? m / totFila * 100 : 0;
+      return '<td class="r' + (m ? ' clic' : '') + (on ? ' on' : '') + '" style="' + (enPct ? calor(p, 100) : calor(m, maxCel)) + '"' + (m ? ' data-fcel="' + esc(e) + '|' + L.k + '" title="' + (on ? 'Quitar el filtro' : 'Ver solo ' + esc(e) + ' · ' + esc(L.n)) + ' · ' + METR[KC] + ' ' + fmtCel(m) + ' (' + G.fmtNum(p, 0) + ' % de la fila)"' : '') + '>'
+        + (m ? (enPct ? (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %' : fmtCel(m)) : '—') + '</td>'; };
     // Cabecera que ordena: la flecha indica la columna elegida y el sentido (▼ de mayor a menor, ▲ al revés)
     const th = (k, contenido, tit) => { const on = ord.k === k; return '<th class="r ord' + (on ? ' on' : '') + '" data-sord="' + esc(k) + '" title="Ordenar por ' + esc(tit) + '" aria-sort="' + (on ? (ord.dir < 0 ? 'descending' : 'ascending') : 'none') + '">' + contenido + '<i class="fl">' + (on ? (ord.dir < 0 ? '▼' : '▲') : '') + '</i></th>'; };
     const tabla = '<div class="estscroll"><table class="t calor"><thead><tr><th class="tdbar">' + (porEmp ? 'Operario' : 'Labor') + ' · % de ' + nomCol + '</th><th class="tdnom">' + (porEmp ? 'Operario' : 'Labor') + '</th>'
@@ -798,11 +801,14 @@
       + cols.map(c => porEmp ? th(c.k, '<span class="tdlab"><img alt="" src="' + G.iconoLabor(c.L) + '">' + esc(G.laborCorta(c.L)) + '</span>', c.L.n) : th(c.k, esc(c.e), c.e)).join('') + '</tr></thead><tbody>'
       + filas.map((r, i) => '<tr><td class="tdbar">' + barras[i] + '</td><td class="tdnom">' + (porEmp ? '<b>' + esc(r.nombre) + '</b>' : '<span class="tdlab"><img alt="" src="' + G.iconoLabor(r.L) + '"><b>' + esc(r.nombre) + '</b></span>') + '</td>'
         + '<td class="r"><b>' + hrs(r.min) + '</b></td><td class="r">' + G.fmtNum(r.km, 1) + ' km</td><td class="r">' + G.fmtNum(r.ha, 1) + ' ha</td><td class="r">' + r.n + '</td>'
-        + cols.map(c => porEmp ? celda(r.id, c.L, r.min) : celda(c.e, r.L, r.min)).join('') + '</tr>').join('')
+        + cols.map(c => porEmp ? celda(r.id, c.L, r[KC]) : celda(c.e, r.L, r[KC])).join('') + '</tr>').join('')
       + '</tbody></table></div>';
     const selVis = '<div class="seg svis" role="group" aria-label="Ver por">' + [['lab', 'Labor'], ['emp', 'Operario']].map(([k, t]) => '<button type="button" data-svis="' + k + '" class="' + ((porEmp ? 'emp' : 'lab') === k ? 'on' : '') + '" aria-pressed="' + ((porEmp ? 'emp' : 'lab') === k) + '">' + t + '</button>').join('') + '</div>';
-    const selVal = '<div class="seg svis" role="group" aria-label="Mostrar el tiempo en">' + [['v', 'Duración'], ['p', '%']].map(([k, t]) => '<button type="button" data-sval="' + k + '" class="' + ((enPct ? 'p' : 'v') === k ? 'on' : '') + '" aria-pressed="' + ((enPct ? 'p' : 'v') === k) + '"' + (k === 'p' ? ' title="Tiempo en % del total de cada fila"' : ' title="Tiempo en horas"') + '>' + t + '</button>').join('') + '</div>';
-    const resumenH = labs.length ? plegable('lres', 'Estadísticas', cuerpoEst((porEmp ? 'Por operario' : 'Por labor') + ' · % de ' + nomCol, barras, 'Distribución del tiempo por ' + (porEmp ? 'labor' : 'jornalero'), selVal + selVis, tabla), 'card') : '';
+    // Selector «KPI | %»: el primer botón es un desplegable con el KPI de las celdas (valor absoluto); «%», ese KPI en % del total de su fila
+    const selVal = '<div class="seg svis" role="group" aria-label="Mostrar las celdas en">'
+      + '<label class="segsel' + (enPct ? '' : ' on') + '"' + (enPct ? ' data-sval="v"' : '') + ' title="KPI de las celdas (valor absoluto)"><select id="fSkpi" aria-label="KPI de las celdas">' + Object.keys(METR).map(k => '<option value="' + k + '"' + (k === KC ? ' selected' : '') + '>' + METR[k] + '</option>').join('') + '</select></label>'
+      + '<button type="button" data-sval="p" class="' + (enPct ? 'on' : '') + '" aria-pressed="' + enPct + '" title="' + METR[KC] + ' en % del total de cada fila">%</button></div>';
+    const resumenH = labs.length ? plegable('lres', 'Estadísticas', cuerpoEst((porEmp ? 'Por operario' : 'Por labor') + ' · % de ' + nomCol, barras, 'Distribución de ' + (KC === 'n' ? 'los registros' : 'la ' + nomKC) + ' por ' + (porEmp ? 'labor' : 'jornalero'), selVal + selVis, tabla), 'card') : '';
 
     const l = G.labFiltradas(), sels = G.labSeleccionadas(), sel = sels[0], multi = sels.length > 1, enSel = new Set(sels.map(a => a.id));
     const todas = l.length > 1 && sels.length === l.length;

@@ -498,3 +498,9 @@ details.card.pleg.sec:not([open]) .arbolb{display:none}
 .lazopanel button:disabled{opacity:.4;cursor:default}
 @media (max-width:700px){.lazopanel .lzt,.lazopanel .lzl{display:none}.lazopanel button{padding:0;width:36px;min-height:36px}.lazopanel{gap:6px;padding:5px 5px 5px 10px}}
 .lazopanel span:empty{display:none}
+/* Selector «KPI | %» de Estadísticas de Labores: el primer tramo es un desplegable con el KPI */
+.seg .segsel{display:flex;align-items:center;border-radius:7px;padding:0 4px 0 8px;cursor:pointer}
+.seg .segsel select{border:0;background:transparent;font:inherit;font-weight:700;font-size:13px;color:var(--suave);min-height:30px;cursor:pointer;outline:0}
+.seg .segsel.on{background:var(--olivo)}
+.seg .segsel.on select{color:#fff}
+.seg .segsel.on select option{color:var(--tinta);background:#fff}
