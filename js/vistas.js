@@ -505,7 +505,7 @@
     const OTROS = { nombre: 'nombre', fecha: 'fecha' };
     let ord = s.isord || { k: 'n', dir: -1 }; if (!METR[ord.k] && !OTROS[ord.k] && !cols.some(c => c.k === ord.k)) ord = { k: 'n', dir: -1 };
     const ultima = r => Math.max(...base.filter(i => (porEmp ? i.nombre : i.tipo) === r.id).map(i => +i.t));
-    const val = r => METR[ord.k] ? r[ord.k] : ord.k === 'fecha' ? ultima(r) : valCol(r, ord.k);
+    const val = r => ord.k === 'vel' ? velDe(r) : METR[ord.k] ? r[ord.k] : ord.k === 'fecha' ? ultima(r) : valCol(r, ord.k);
     filas.sort((a, b) => (ord.k === 'nombre' ? es(a.nombre, b.nombre) : val(a) - val(b)) * ord.dir || b.n - a.n || es(a.nombre, b.nombre));
     const marca = OTROS[ord.k] ? ' · por ' + OTROS[ord.k] + ' ' + (ord.dir < 0 ? '▼' : '▲') : '';
     // La gráfica de barras sigue el selector «KPI | %»: cada barra mide el KPI elegido (si se ordena por la columna de un operario,
@@ -815,7 +815,7 @@
 
     // Estadísticas (plegable, justo debajo de los filtros, encima del listado). El selector Labores/Operarios cambia las dos partes:
     // a la derecha, «Quién ha hecho qué» (filas labores, columnas operarios) o «Qué ha hecho quién» (al revés); primero Duración,
-    // Distancia, Superficie y Registros. Al pulsar el nombre de una columna se ordena por ella (mayor a menor; otra vez, al revés),
+    // Distancia, Superficie, Velocidad y Labores. Al pulsar el nombre de una columna se ordena por ella (mayor a menor; otra vez, al revés),
     // y las barras de la izquierda siguen ese orden y muestran el % del total de esa columna. Al pulsar una barra se filtra esa
     // labor (u operario); al pulsar una celda, ese operario en esa labor. Respeta los filtros de Operario y Labor.
     const f = { emp: s.emp, lab: s.lab }, labs = horasPorLabor(D, f), porEmp = s.svis === 'emp';
@@ -823,7 +823,7 @@
     const cacheSeg = {};
     const seg = (e, k) => cacheSeg[e + '|' + k] || (cacheSeg[e + '|' + k] = D.acts.filter(a => a.nombre === e && a.L.k === k && !a.L.jornada && !a.L.pausa)
       .reduce((x, a) => { x.min += a.trab; x.km += a.km || 0; x.ha += a.ha || 0; x.n++; return x; }, { min: 0, km: 0, ha: 0, n: 0 }));
-    // KPI de las celdas operario × labor (selector «KPI | %»): Duración, Distancia, Superficie o Registros
+    // KPI de las celdas operario × labor (selector «KPI | %»): Duración, Distancia, Superficie o Labores
     const KC = ['min', 'km', 'ha', 'n'].includes(s.skpi) ? s.skpi : 'min';
     // Totales por operario (con los mismos filtros que los de por labor)
     const ops = emps.map(e => D.acts.filter(a => a.nombre === e && !a.L.jornada && !a.L.pausa && (!f.lab || a.L.k === f.lab))
@@ -833,15 +833,19 @@
     const filas = porEmp ? ops.map(x => Object.assign({ id: x.e, nombre: x.e }, x)) : labs.map(x => Object.assign({ id: x.L.k, nombre: x.L.n }, x));
     const cols = porEmp ? labs.map(x => ({ k: 'c:' + x.L.k, L: x.L })) : emps.map(e => ({ k: 'c:' + e, e }));
     const valCol = (r, k) => (porEmp ? seg(r.id, k.slice(2)) : seg(k.slice(2), r.id))[KC];
-    const METR = { min: 'Duración', km: 'Distancia', ha: 'Superficie', n: 'Registros' };
+    const METR = { min: 'Duración', km: 'Distancia', ha: 'Superficie', n: 'Labores' };
+    // Columnas fijas de la tabla, en el mismo orden que los datos de la ficha. La velocidad (distancia / duración) es solo columna:
+    // no se suma, así que no está entre los KPI de las celdas y las barras
+    const FIJAS = { min: 'Duración', km: 'Distancia', ha: 'Superficie', vel: 'Velocidad', n: 'Labores' };
+    const velDe = x => x.min && x.km ? x.km / (x.min / 60) : 0, fmtVel = v => v ? G.fmtNum(v, 1) + ' km/h' : '—';
     // Además de las columnas, se ordena por el nombre de la fila o por el registro más reciente (selector «Ordenar» del listado)
     const OTROS = { nombre: 'nombre', fecha: 'fecha' };
-    let ord = s.sord || { k: 'min', dir: -1 }; if (!METR[ord.k] && !OTROS[ord.k] && !cols.some(c => c.k === ord.k)) ord = { k: 'min', dir: -1 };
+    let ord = s.sord || { k: 'min', dir: -1 }; if (!FIJAS[ord.k] && !OTROS[ord.k] && !cols.some(c => c.k === ord.k)) ord = { k: 'min', dir: -1 };
     const ultima = r => Math.max(...D.acts.filter(a => !a.L.jornada && !a.L.pausa && (porEmp ? a.nombre === r.id && (!f.lab || a.L.k === f.lab) : a.L.k === r.id && (!f.emp || a.nombre === f.emp))).map(a => +a.t));
-    const val = r => METR[ord.k] ? r[ord.k] : ord.k === 'fecha' ? ultima(r) : valCol(r, ord.k);
+    const val = r => ord.k === 'vel' ? velDe(r) : METR[ord.k] ? r[ord.k] : ord.k === 'fecha' ? ultima(r) : valCol(r, ord.k);
     filas.sort((a, b) => (ord.k === 'nombre' ? a.nombre.localeCompare(b.nombre, 'es') : val(a) - val(b)) * ord.dir || b.min - a.min || a.nombre.localeCompare(b.nombre, 'es'));
     const marca = OTROS[ord.k] ? ' · por ' + OTROS[ord.k] + ' ' + (ord.dir < 0 ? '▼' : '▲') : '';
-    const fmtVal = (k, v) => k === 'km' ? G.fmtNum(v, 1) + ' km' : k === 'ha' ? G.fmtNum(v, 1) + ' ha' : k === 'n' ? v + (v === 1 ? ' registro' : ' registros') : hrs(v);
+    const fmtVal = (k, v) => k === 'km' ? G.fmtNum(v, 1) + ' km' : k === 'ha' ? G.fmtNum(v, 1) + ' ha' : k === 'n' ? v + (v === 1 ? ' labor' : ' labores') : hrs(v);
     const nomKC = METR[KC].toLowerCase();
     // Barras apiladas: cada barra (labor u operario) se reparte en tramos según la columna elegida. Por labor, un tramo por operario
     // en tonos del color de la labor; por operario, un tramo por labor con su color. Al pasar el ratón por un tramo, un globo con
@@ -881,17 +885,17 @@
     const tot = filas.reduce((x, r) => { x.min += r.min; x.km += r.km; x.ha += r.ha; x.n += r.n; return x; }, { min: 0, km: 0, ha: 0, n: 0 });
     const celdaTot = c => { const m = filas.reduce((a, r) => a + valCol(r, c.k), 0), p = tot[KC] ? m / tot[KC] * 100 : 0;
       return '<td class="r">' + (m ? (enPct ? (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %' : fmtCel(m)) : '—') + '</td>'; };
-    const pie = '<tfoot><tr><td class="tdbar">Total</td><td class="tdnom">Total</td><td class="r">' + hrs(tot.min) + '</td><td class="r">' + G.fmtNum(tot.km, 1) + ' km</td><td class="r">' + G.fmtNum(tot.ha, 1) + ' ha</td><td class="r">' + tot.n + '</td>' + cols.map(celdaTot).join('') + '</tr></tfoot>';
+    const pie = '<tfoot><tr><td class="tdbar">Total</td><td class="tdnom">Total</td><td class="r">' + hrs(tot.min) + '</td><td class="r">' + G.fmtNum(tot.km, 1) + ' km</td><td class="r">' + G.fmtNum(tot.ha, 1) + ' ha</td><td class="r">' + fmtVel(velDe(tot)) + '</td><td class="r">' + tot.n + '</td>' + cols.map(celdaTot).join('') + '</tr></tfoot>';
     const tabla = '<div class="estscroll"><table class="t calor"><thead><tr><th class="tdbar">' + (porEmp ? 'Operario' : 'Labor') + ' · % de ' + nomCol + marca + '</th><th class="tdnom">' + (porEmp ? 'Operario' : 'Labor') + marca + '</th>'
-      + Object.keys(METR).map(k => th(k, METR[k], METR[k].toLowerCase())).join('')
+      + Object.keys(FIJAS).map(k => th(k, FIJAS[k], FIJAS[k].toLowerCase())).join('')
       + cols.map(c => porEmp ? th(c.k, '<span class="tdlab"><img alt="" src="' + G.iconoLabor(c.L) + '">' + esc(G.laborCorta(c.L)) + '</span>', c.L.n) : th(c.k, esc(c.e), c.e)).join('') + '</tr></thead><tbody>'
       + filas.map((r, i) => '<tr><td class="tdbar">' + barras[i] + '</td><td class="tdnom">' + (porEmp ? '<b>' + esc(r.nombre) + '</b>' : '<span class="tdlab"><img alt="" src="' + G.iconoLabor(r.L) + '"><b>' + esc(r.nombre) + '</b></span>') + '</td>'
-        + '<td class="r"><b>' + hrs(r.min) + '</b></td><td class="r">' + G.fmtNum(r.km, 1) + ' km</td><td class="r">' + G.fmtNum(r.ha, 1) + ' ha</td><td class="r">' + r.n + '</td>'
+        + '<td class="r"><b>' + hrs(r.min) + '</b></td><td class="r">' + G.fmtNum(r.km, 1) + ' km</td><td class="r">' + G.fmtNum(r.ha, 1) + ' ha</td><td class="r">' + fmtVel(velDe(r)) + '</td><td class="r">' + r.n + '</td>'
         + cols.map(c => porEmp ? celda(r.id, c.L, r[KC]) : celda(c.e, r.L, r[KC])).join('') + '</tr>').join('')
       + '</tbody>' + pie + '</table></div>';
     const selVis = '<div class="seg svis" role="group" aria-label="Ver por">' + [['lab', 'Labor'], ['emp', 'Operario']].map(([k, t]) => '<button type="button" data-svis="' + k + '" class="' + ((porEmp ? 'emp' : 'lab') === k ? 'on' : '') + '" aria-pressed="' + ((porEmp ? 'emp' : 'lab') === k) + '">' + t + '</button>').join('') + '</div>';
     const selVal = selKpi('fSkpi', 'data-sval', METR, KC, enPct);
-    const resumenH = labs.length ? plegable('lres', 'Estadísticas', cuerpoEst((porEmp ? 'Por operario' : 'Por labor') + ' · % de ' + nomCol, barras, 'Distribución de ' + (KC === 'n' ? 'los registros' : 'la ' + nomKC) + ' por ' + (porEmp ? 'labor' : 'jornalero'), selVal + selVis, tabla), 'card') : '';
+    const resumenH = labs.length ? plegable('lres', 'Estadísticas', cuerpoEst((porEmp ? 'Por operario' : 'Por labor') + ' · % de ' + nomCol, barras, 'Distribución de ' + (KC === 'n' ? 'las labores' : 'la ' + nomKC) + ' por ' + (porEmp ? 'labor' : 'jornalero'), selVal + selVis, tabla), 'card') : '';
 
     const l = G.labFiltradas(), sels = G.labSeleccionadas(), sel = sels[0], multi = sels.length > 1, enSel = new Set(sels.map(a => a.id));
     const todas = l.length > 1 && sels.length === l.length;
@@ -917,6 +921,8 @@
     // Ficha de detalle: con varios registros, los datos comunes o «Varios/Varias» y las sumas
     const uno = fn => { const v = new Set(sels.map(fn)); return v.size === 1 ? fn(sel) : null; };
     const labC = uno(a => a.L.k) ? sel.L : null, nomC = uno(a => a.nombre), diaC = uno(a => a.dia), estC = uno(a => chipLab(a));
+    // Con varios operarios elegidos, cuántos son
+    const nOps = new Set(sels.map(a => a.nombre)).size;
     const suma = fn => sels.reduce((t, a) => t + (fn(a) || 0), 0);
     const trab = suma(a => a.trab), km = suma(a => a.km), ha = suma(a => a.ha), vel = trab ? km / (trab / 60) : 0;
     const dato = (t, v) => '<div><span class="sub">' + t + '</span><br><b class="num">' + v + '</b></div>';
@@ -925,9 +931,9 @@
       + '<div style="display:flex;align-items:center;gap:12px;margin-top:6px">' + (labC ? '<img class="icodet" alt="" src="' + G.iconoLabor(labC) + '">' : '')
       + '<h2 style="font-size:20px;flex:1;min-width:0">' + (multi ? sels.length + ' registros seleccionados' : esc(sel.nombre) + ' · ' + esc(sel.L.n)) + '</h2></div></div>'
       // Datos bajo el título, como en Incidencias: operario, fecha, horario, duración, distancia, superficie y velocidad
-      + '<div class="datos">' + dato('Operario', esc(nomC || 'Varios')) + dato('Fecha', diaC ? G.diaCorto(diaC) : 'Varias')
-        + dato('Horario', multi ? 'Varios' : horario(sel)) + dato(multi ? 'Duración (suma)' : 'Duración', G.fmtMin(trab))
-        + dato('Distancia', G.fmtNum(km, 2) + ' km') + dato('Superficie', G.fmtNum(ha, 2) + ' ha') + dato('Velocidad', vel ? G.fmtNum(vel, 1) + ' km/h' : '—') + '</div>';
+      + '<div class="datos">' + dato('Operario', nomC ? esc(nomC) : nOps + ' operarios') + dato('Fecha', diaC ? G.diaCorto(diaC) : 'Varias')
+        + dato('Horario', multi ? 'Varios' : horario(sel)) + dato('Duración', G.fmtMin(trab))
+        + dato('Distancia', G.fmtNum(km, 2) + ' km') + dato('Superficie', G.fmtNum(ha, 2) + ' ha') + dato('Velocidad', vel ? G.fmtNum(vel, 1) + ' km/h' : '—') + dato('Labores', sels.length) + '</div>';
     return enPanel('<div class="lista larga">' + l.map(item).join('') + '</div>', cabFicha);
   }
 

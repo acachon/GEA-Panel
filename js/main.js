@@ -43,8 +43,8 @@
     const txtDias = p.length === 1 ? p[0].split('-').reverse().join('/') : seguidos ? ddmm(p[0]) + ' – ' + ddmm(p[p.length - 1]) : p.length + ' días';
     const opts = (lista, sel, vacio) => '<option value="">' + vacio + '</option>' + lista.map(x => '<option value="' + esc(x[0]) + '"' + (x[0] === sel ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join('');
     const ini = S.vista === 'panel';
-    return '<div class="cab' + (ini ? ' cabini' : '') + '"><div class="barra ctit"><h1>' + v.t + '</h1></div>' + selIni()
-      + '<div class="barra cper"><div class="seg">' + seg('hoy', 'Hoy') + seg('ayer', 'Ayer') + seg('7d', '7 días') + seg('30d', '30 días') + '</div>'
+    return '<div class="cab' + (ini ? ' cabini' : '') + '"><div class="barra ctit"><h1>' + (ini ? 'Panel de ' + (S.ini === 'inc' ? 'Incidencias' : 'Labores') : v.t) + '</h1></div>' + selIni()
+      + '<div class="barra cper"><div class="seg">' + seg('hoy', 'Hoy') + seg('ayer', 'Ayer') + seg('7d', '7 <span class="dl">días</span>') + seg('30d', '30 <span class="dl">días</span>') + '</div>'
       // Calendario: solo el icono (los días que se ven ya salen en el menú de la izquierda; aquí, en el globo)
       + '<div class="calw"><button type="button" class="ico calico" id="bCal" aria-haspopup="dialog" aria-expanded="' + !!S.cal + '" title="Elegir rango de fechas (ahora: ' + txtDias + ')" aria-label="Elegir rango de fechas · ahora ' + txtDias + '">' + ICO_CAL + '</button>' + (S.cal ? htmlCal() : '') + '</div>'
       + (D ? (conFiltros() ? '' : '<label class="campo"><span>Empleado</span><select id="fEmp">' + opts(D.empleados.map(e => [e, e]), S.emp, 'Todos') + '</select></label>'
@@ -276,16 +276,19 @@
 
   // Los enlaces guardados a las antiguas pestañas (#incidencias, #labores, #inicio) abren el Panel, con Incidencias o Labores a la vista
   function ruta() {
+    if (S.replegar) { S.plegadas[S.replegar] = true; S.replegar = null; }
     const v = (location.hash || '#panel').slice(1); S.vista = G.vistas[v] ? v : 'panel'; S.grande = null;
     if (v === 'incidencias' || v === 'labores') S.ini = v === 'incidencias' ? 'inc' : 'lab';
     if (['incidencias', 'labores', 'inicio'].includes(v)) history.replaceState(null, '', '#panel');
     render();
   }
+  // Es independiente de plegarla: si estaba plegada, se ve desplegada mientras está ampliada y, al salir, vuelve a quedar plegada
   function ponerGrande(k) {
-    S.grande = k;
-    if (k === 'mapa' && S.plegadas.pmapa) { S.plegadas.pmapa = false; return render(); }
+    const antes = S.replegar; S.replegar = null; S.grande = k;
+    if (!k && antes) { S.plegadas[antes] = true; return render(); }
+    if (k === 'mapa' && S.plegadas.pmapa) { S.replegar = 'pmapa'; S.plegadas.pmapa = false; return render(); }
     const d = k && k !== 'mapa' && $(k === 'est' ? '.pl2 .pest details' : '.pl2 .plis details');
-    if (d && !d.open) d.open = true; // el evento «toggle» recuerda que ya no está plegada
+    if (d && !d.open) { S.replegar = d.dataset.pleg; d.open = true; } // el evento «toggle» anota que ahora está desplegada
     G.aplicarGrande(); igualarListado();
   }
   // Escape quita la pantalla completa de una sección (si no está sirviendo para cerrar otra cosa: filtros, calendario…)
@@ -337,9 +340,10 @@
     else if (t.dataset.isord) { const k = t.dataset.isord, o = S.isord || { k: 'n', dir: -1 }; S.isord = { k, dir: o.k === k ? -o.dir : -1 }; render(); }
     else if (t.id === 'bCsvL') G.exportarLab();
     else if (t.id === 'bCsvEst') G.exportarEst();
-    // «Panel»: pantalla completa de una sección (otra pulsación la quita; si estaba plegada, se despliega) y plegado del mapa
-    else if (t.dataset.gr) ponerGrande(S.grande === t.dataset.gr ? null : t.dataset.gr);
-    else if ('pmapa' in t.dataset) { S.plegadas.pmapa = !S.plegadas.pmapa; if (S.plegadas.pmapa && S.grande === 'mapa') S.grande = null; render(); }
+    // «Panel»: pantalla completa de una sección (otra pulsación la quita) y plegado del mapa.
+    // preventDefault: el botón está en la cabecera plegable y, como su icono se cambia al pulsarlo, el navegador la plegaría
+    else if (t.dataset.gr) { e.preventDefault(); ponerGrande(S.grande === t.dataset.gr ? null : t.dataset.gr); }
+    else if ('pmapa' in t.dataset) { S.plegadas.pmapa = !S.plegadas.pmapa; if (S.plegadas.pmapa && S.grande === 'mapa') S.grande = S.replegar = null; render(); }
     else if (t.dataset.ir) { S.emp = t.dataset.emp || ''; }
     else if (t.dataset.demo) { S.cfg.demo = true; guardarCfg(S.cfg); cargar(true); }
     // Actualizar: vuelve a leer los datos y deja filtros, búsquedas, ordenaciones y selectores (también los del mapa) como al abrir el panel
@@ -353,7 +357,7 @@
     const k = d.dataset.pleg, plegada = !d.open; if (!!S.plegadas[k] === plegada) return;
     S.plegadas[k] = plegada;
     // Plegar una sección que está a pantalla completa la devuelve a su sitio
-    if (plegada && ((S.grande === 'est' && (k === 'lres' || k === 'ires')) || (S.grande === 'lis' && (k === 'llis' || k === 'ilis')))) { S.grande = null; G.aplicarGrande(); }
+    if (plegada && ((S.grande === 'est' && (k === 'lres' || k === 'ires')) || (S.grande === 'lis' && (k === 'llis' || k === 'ilis')))) { S.grande = S.replegar = null; G.aplicarGrande(); }
     if (((k === 'mapa' || k === 'lmapa') && !plegada) || k === 'llis' || k === 'ilis') render(); // el mapa se vuelve a pintar con su nuevo tamaño (al plegar el listado ocupa todo el ancho)
     if ((k === 'lres' || k === 'ires') && !plegada) alinearEst();
   }, true);

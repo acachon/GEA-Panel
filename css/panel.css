@@ -643,12 +643,21 @@ details.card.pleg.sec:not([open]) .arbolb{display:none}
 .cabini > .ctit{grid-area:tit}
 .cabini > .selini{grid-area:sel;justify-self:start}
 .cabini > .cper{grid-area:per;justify-self:end;justify-content:flex-end}
-/* En el móvil: las fechas suben a la fila del título, a la derecha, y Labores | Incidencias queda debajo del título */
+/* En el móvil: debajo del título, en una sola fila, Labores | Incidencias y las fechas con el calendario, todo algo más compacto */
 @media (max-width:600px){
-  .cab.cabini{position:relative;grid-template-areas:'tit per' 'sel sel';gap:8px 6px}
+  .cab.cabini{position:relative;gap:8px 4px}
   .cabini > .ctit h1{font-size:23px}
   .cabini > .cper{gap:4px;flex-wrap:nowrap}
   .cabini > .barra.cper:last-child{position:static}
-  .cabini > .cper .seg button{padding:6px}
+  .cabini .seg{padding:2px;flex-wrap:nowrap}
+  .cabini .seg button{padding:6px 5px;font-size:12px;white-space:nowrap}
+  .cabini .ico.calico{width:34px;height:36px}
   .cabini .cal{left:auto;right:0}
+}
+/* Móviles estrechos: «7 d» y «30 d» para que la fila siga cabiendo */
+@media (max-width:400px){
+  .cabini .seg button{padding:6px 4px;font-size:11.5px}
+  .cabini .dl{font-size:0}
+  .cabini .dl::after{content:'d';font-size:11.5px}
+  .cabini .ico.calico{width:30px}
 }
