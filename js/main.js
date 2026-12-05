@@ -327,8 +327,22 @@
     else if (t.id === 'fIskpi') { S.iskpi = t.value; S.isval = 'v'; render(); }
     else if (t.id === 'fTipo') { S.tipo = t.value; S.incMsg = null; render(); }
     else if (t.id === 'fEst') { S.est = t.value; S.incMsg = null; render(); }
-    else if (t.id === 'fOrden') { S.orden = t.value; render(); }
-    else if (t.id === 'fLOrden') { S.lorden = t.value; render(); }
+    else if (t.id === 'fOrden') {
+      // La tabla de Estadísticas se ordena con el mismo criterio que el listado; por operario o por tipo, además, sus filas pasan a ser esas
+      S.orden = t.value;
+      const k = { fecha: 'fecha', operario: 'nombre', tipo: 'nombre', estado: 'pend', seguimiento: 'seg', adjuntos: 'adj' }[t.value];
+      if (k) S.isord = { k, dir: k === 'nombre' ? 1 : -1 };
+      if (t.value === 'operario') S.isvis = 'emp'; else if (t.value === 'tipo') S.isvis = 'tipo';
+      render();
+    }
+    else if (t.id === 'fLOrden') {
+      // Igual que en Incidencias: la tabla de Estadísticas se ordena con el mismo criterio que el listado
+      S.lorden = t.value;
+      const k = { fecha: 'fecha', operario: 'nombre', labor: 'nombre', duracion: 'min', distancia: 'km', superficie: 'ha' }[t.value];
+      if (k) S.sord = { k, dir: k === 'nombre' ? 1 : -1 };
+      if (t.value === 'operario') S.svis = 'emp'; else if (t.value === 'labor') S.svis = 'lab';
+      render();
+    }
     else if (t.id === 'chkTodasL') { S.labSels = t.checked ? G.labFiltradas().map(a => a.id) : []; S.labAncla = null; render(); }
     else if (t.id === 'chkTodas') { S.incSels = t.checked ? G.incFiltradas().map(i => i.id) : []; S.incAncla = null; S.incMsg = null; render(); }
   });

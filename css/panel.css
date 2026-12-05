@@ -416,6 +416,34 @@ details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height
   .tdbar .barlab .bn b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .tdbar .barlab .num{white-space:nowrap}
 }
+/* Estadísticas de Incidencias y Labores en escritorio: la tabla ocupa todo el ancho sin desplazarse en horizontal. La barra va dentro de la
+   primera columna (en lugar de repetir el nombre al lado) y las cabeceras son compactas y pueden ocupar dos líneas */
+@media (min-width:901px){
+  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .fila > .estbar,:is(details[data-pleg="ires"],details[data-pleg="lres"]) .estcab > h3.estbar{display:none}
+  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .estscroll .t{width:100%}
+  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .estscroll .t .tdnom{display:none}
+  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .estscroll .t .tdbar{display:table-cell;width:26%;min-width:170px;white-space:normal;padding:3px 6px 3px 0}
+  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .estscroll .t th:not(.tdbar){white-space:normal;text-transform:none;letter-spacing:0;font-size:11.5px;line-height:1.25;padding:6px 3px;vertical-align:bottom}
+  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .estscroll .t td:not(.tdbar){padding:6px 3px}
+  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .estscroll .t th.ord .fl{width:8px;margin-left:1px}
+  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .estscroll .tdlab{flex-direction:column;align-items:flex-end;gap:2px}
+  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .estscroll .tdlab img{width:22px;height:22px}
+  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .tdbar .barlab{padding:2px 4px;gap:8px}
+  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .tdbar .barlab img,:is(details[data-pleg="ires"],details[data-pleg="lres"]) .tdbar .barlab .avop{width:28px;height:28px}
+  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .tdbar .barlab .bn{flex-wrap:wrap;gap:0 6px;font-size:12px}
+  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .tdbar .barlab .num{white-space:nowrap}
+}
+/* Ventana de escritorio estrecha: sin iconos en las barras y letra algo menor, para que siga cabiendo */
+@media (min-width:901px) and (max-width:1100px){
+  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .estscroll .t .tdbar{min-width:120px}
+  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .tdbar .barlab img,:is(details[data-pleg="ires"],details[data-pleg="lres"]) .tdbar .barlab .avop{display:none}
+  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .estscroll .t th:not(.tdbar){font-size:10px;padding:6px 1px}
+  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .estscroll .t td:not(.tdbar){font-size:12.5px;padding:6px 2px}
+  /* Labores lleva unidades en las celdas y más columnas por operario: algo más apretada */
+  details[data-pleg="lres"] .estscroll .t .tdbar{min-width:100px}
+  details[data-pleg="lres"] .estscroll .t th:not(.tdbar){font-size:9.5px;overflow-wrap:anywhere}
+  details[data-pleg="lres"] .estscroll .t td:not(.tdbar){font-size:11px;padding:6px 1px}
+}
 /* Estadísticas en el móvil: la ficha ocupa unas tres cuartas partes de la pantalla y es la tabla la que se desplaza (en vertical y en
    horizontal), así sus dos barras de desplazamiento se ven siempre; la cabecera de la tabla y la primera columna quedan fijas */
 @media (max-width:900px){

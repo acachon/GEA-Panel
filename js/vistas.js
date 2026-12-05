@@ -42,7 +42,7 @@
     const medio = orden => { const h = []; orden.forEach(q => { while (h.length > 1 && cruz(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop(); h.push(q); }); h.pop(); return h; };
     return medio(u).concat(medio(u.slice().reverse()));
   }
-  const ICO_YO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg>';
+  const ICO_ZSEL = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5M10.5 7.5v6M7.5 10.5h6"/></svg>';
   const ICO_DESH = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>';
   const ICO_X = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   const ICO_OK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
@@ -162,8 +162,9 @@
   // «Ver todo»: encuadra todo lo que da puntos() en ese momento (en Incidencias y Labores, todo lo listado, elegido o no)
   const botonVerTodo = (m, t, puntos) => [t, ICO_TODO, () => { if (!encuadrar(m, puntos())) avisoMapa(m, 'No hay nada con ubicación.'); }];
   /* Base común de todos los mapas del panel (Inicio, Incidencias y Labores): mismos fondos (recordados), mismas capas del Catastro
-     (parcelas y cultivos, recordadas), pantalla completa, «Ir a mi ubicación», «Ver todo» y, si se pide, selección con polígono.
-     o = { puntos: () => [[lat, lon]…] para «Ver todo», titTodo, lazo: función que elige lo que cae en el polígono, rueda: zoom con la rueda } */
+     (parcelas y cultivos, recordadas), pantalla completa, «Zoom a lo seleccionado», «Ver todo» y, si se pide, selección con polígono.
+     o = { puntos: () => [[lat, lon]…] para «Ver todo», titTodo, seleccion: () => [[lat, lon]…] de lo seleccionado (sin ella no hay botón
+     de zoom), lazo: función que elige lo que cae en el polígono, rueda: zoom con la rueda } */
   const leerLS = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const guardarLS = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } };
   const ATR_CAT = '© <a href="https://www.sedecatastro.gob.es/" target="_blank" rel="noopener">Dirección General del Catastro</a>';
@@ -189,17 +190,10 @@
     m.on('overlayadd', e => marcar(e.layer, true)); m.on('overlayremove', e => marcar(e.layer, false));
     pantallaCompleta(m, el);
     document.body.style.overflow = el.classList.contains('completa') ? 'hidden' : '';
-    // Ir a mi ubicación (punto azul) y Ver todo
-    const yo = L.layerGroup().addTo(m), aviso = t => avisoMapa(m, t);
-    botones(m, [['Ir a mi ubicación actual', ICO_YO, () => {
-      if (!('geolocation' in navigator)) { aviso('Este navegador no puede dar tu ubicación.'); return; }
-      navigator.geolocation.getCurrentPosition(p => {
-        const pos = [p.coords.latitude, p.coords.longitude]; yo.clearLayers();
-        if (p.coords.accuracy <= 100) L.circle(pos, { radius: p.coords.accuracy, color: '#1a73e8', weight: 1, fillOpacity: .12 }).addTo(yo);
-        L.circleMarker(pos, { radius: 8, color: '#fff', weight: 2, fillColor: '#1a73e8', fillOpacity: 1 }).bindTooltip('Estás aquí (±' + Math.round(p.coords.accuracy) + ' m)').addTo(yo);
-        m.setView(pos, Math.max(m.getZoom(), 17));
-      }, () => aviso('No se ha podido obtener tu ubicación.'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
-    }], botonVerTodo(m, o.titTodo || 'Ver todo lo marcado en el mapa', o.puntos)]);
+    // Zoom a lo seleccionado (lo más cerca posible sin que se salga nada) y Ver todo
+    const zoomSel = ['Zoom a lo seleccionado', ICO_ZSEL, () => { const b = o.seleccion();
+      if (!b.length) avisoMapa(m, 'Lo seleccionado no tiene ubicación.'); else if (b.length === 1) m.setView(b[0], 19); else m.fitBounds(L.latLngBounds(b), { padding: [30, 30], maxZoom: 19 }); }];
+    botones(m, (o.seleccion ? [zoomSel] : []).concat([botonVerTodo(m, o.titTodo || 'Ver todo lo marcado en el mapa', o.puntos)]));
     if (o.lazo) lazo(m, el, o.lazo);
     return m;
   }
@@ -244,6 +238,9 @@
   /* ---------- Jornales ---------- */
   // Sección plegable de Jornales (tarjeta entera): se recuerda si está plegada en S.plegadas. extra = botones a la derecha del título
   const secc = (k, titulo, cuerpo, extra) => '<details class="card pleg sec" data-pleg="' + k + '"' + ((S().plegadas || {})[k] ? '' : ' open') + ' style="min-width:0"><summary><h2>' + titulo + '</h2>' + (extra || '') + '</summary><div class="plegc">' + cuerpo + '</div></details>';
+  const cabKpis = () => G.KPIS_PERSONAL.map(K => '<th class="r" title="' + esc(K.d) + '">' + K.n + '</th>').join('');
+  // Valor de un indicador en una jornada (en ámbar, la duración que no llega a jornal)
+  const celdaKpi = (K, j) => '<td class="r"' + (K.k === 'dur' && !j.jornal ? ' style="color:#7a4a00"' : '') + (K.titulo ? ' title="' + esc(K.titulo(j)) + '"' : '') + '>' + K.ver(j) + '</td>';
   function personal() {
     const s = S(), D = s.data, J = lista(D, { emp: s.emp, lab: s.lab }), dias = G.periodo();
     if (!J.length) return vacio('No hay jornadas en el periodo elegido.');
@@ -251,8 +248,9 @@
     if (dias.length === 1) {
       // Un solo día: además de las jornadas, la tabla por fechas (una fila) y la gráfica, con los operarios en el eje X
       const quien = s.emp ? esc(s.emp) : 'todos los empleados';
-      return '<div style="display:flex;flex-direction:column;gap:16px;min-width:0">' + secc('pdia','Jornadas · ' + G.diaLargo(dias[0]), '<div style="overflow-x:auto"><table class="t"><thead><tr><th>Empleado</th><th class="r">Inicio</th><th class="r">Fin</th><th class="r">Trabajado</th><th class="r">Pausas</th><th class="r">Extra</th><th class="r">Distancia</th><th class="r">Superficie</th><th class="r">Incid.</th><th>Jornal</th></tr></thead><tbody>'
-        + J.map(j => '<tr><td><b>' + esc(j.emp) + '</b></td><td class="r">' + G.hhmm(j.ini) + '</td><td class="r">' + G.hhmm(j.fin) + (j.jorn && /curso/i.test(j.jorn.estado) ? ' <span class="chip c-ok">en curso</span>' : '') + '</td><td class="r">' + G.fmtMin(j.trab) + '</td><td class="r">' + (j.pausa ? G.fmtMin(j.pausa) : '—') + '</td><td class="r">' + (j.extra ? G.fmtMin(j.extra) : '—') + '</td><td class="r">' + G.fmtNum(j.km, 2) + ' km</td><td class="r">' + G.fmtNum(j.ha, 2) + ' ha</td><td class="r">' + j.incid + '</td><td>' + (j.jornal ? '<span class="chip c-ok">Jornal</span>' : '<span class="chip c-av">Incompleto</span>') + '</td></tr>').join('')
+      return '<div style="display:flex;flex-direction:column;gap:16px;min-width:0">' + secc('pdia','Jornadas · ' + G.diaLargo(dias[0]), '<div class="nwscroll"><table class="t nw"><thead><tr><th>Empleado</th>' + cabKpis() + '</tr></thead><tbody>'
+        // Mismos indicadores, nombres y orden que en la tabla por fechas (G.KPIS_PERSONAL)
+        + J.map(j => '<tr><td><b>' + esc(j.emp) + '</b></td>' + G.KPIS_PERSONAL.map(k => celdaKpi(k, j)).join('') + '</tr>').join('')
         + '</tbody></table></div>')
         + arbolKpi(J, 'KPI por día · ' + quien, true)
         + velas(J, dias, 'Horario y ' + K.n.toLowerCase() + ' por operario · ' + G.diaCorto(dias[0]), K, null, true) + '</div>';
@@ -311,7 +309,7 @@
     });
     const de = ds => ds.flatMap(d => porDia[d]);
     const celdas = (l, dia) => G.KPIS_PERSONAL.map(K => {
-      if (dia && l.length === 1) return '<td class="r"' + (K.k === 'dur' && !l[0].jornal ? ' style="color:#7a4a00"' : '') + (K.titulo ? ' title="' + esc(K.titulo(l[0])) + '"' : '') + '>' + K.ver(l[0]) + '</td>';
+      if (dia && l.length === 1) return celdaKpi(K, l[0]);
       return '<td class="r"' + (K.tot ? '' : ' title="Media"') + '>' + (K.tot ? K.tot(l) : K.med(l)) + '</td>';
     }).join('');
     const vis = anc => anc.every(abierto);
@@ -332,7 +330,7 @@
     });
     // Un solo botón para desplegar o plegar todas las filas: «Desplegar todo» si queda alguna plegada; si no, «Plegar todo»
     const todo = Object.keys(claves).every(abierto);
-    return secc('parb', titulo, '<div class="nwscroll"><table class="t nw arbol"><thead><tr><th>Periodo</th>' + G.KPIS_PERSONAL.map(K => '<th class="r" title="' + esc(K.d) + '">' + K.n + '</th>').join('') + '</tr></thead><tbody>' + filas + '</tbody></table></div>',
+    return secc('parb', titulo, '<div class="nwscroll"><table class="t nw arbol"><thead><tr><th>Periodo</th>' + cabKpis() + '</tr></thead><tbody>' + filas + '</tbody></table></div>',
       unDia ? '' : '<button type="button" class="calb arbolb" data-arbol="' + (todo ? '0' : '1') + '">' + (todo ? 'Plegar todo' : 'Desplegar todo') + '</button>');
   }
   // Desplegar o plegar una fila del árbol sin repintar la pantalla
@@ -428,6 +426,7 @@
     { k: 'ini', n: 'Inicio', num: j => minDia(j.ini) / 60, fmtN: v => hhmmMin(v * 60),  d: 'Hora de inicio de la jornada', ver: j => G.hhmm(j.ini), med: l => hhmmMin(media(l, j => minDia(j.ini))) },
     { k: 'fin', n: 'Fin', num: j => minDia(j.fin) / 60, fmtN: v => hhmmMin(v * 60),  d: 'Hora de fin de la jornada (en curso: hora del último punto GPS)', ver: j => G.hhmm(j.fin) + (j.jorn && /curso/i.test(j.jorn.estado) ? ' <span class="chip c-ok">en curso</span>' : ''), med: l => hhmmMin(media(l, j => minDia(j.fin))) },
     { k: 'dur', n: 'Duración', num: j => j.trab / 60, fmtN: v => G.fmtMin(v * 60),  d: 'Horas trabajadas (sin pausas)', ver: j => G.fmtMin(j.trab), tot: l => G.fmtMin(suma(l, j => j.trab)), med: l => G.fmtMin(media(l, j => j.trab)) },
+    { k: 'pausa', n: 'Pausas', num: j => j.pausa, fmtN: v => G.fmtMin(v),  d: 'Tiempo en pausa durante la jornada', ver: j => j.pausa ? G.fmtMin(j.pausa) : '—', tot: l => G.fmtMin(suma(l, j => j.pausa)), med: l => G.fmtMin(media(l, j => j.pausa)) },
     { k: 'km', n: 'Distancia', num: j => j.km, fmtN: v => G.fmtNum(v, 2) + ' km',  d: 'Kilómetros recorridos en la jornada', ver: j => km(j.km), tot: l => km(suma(l, j => j.km)), med: l => km(media(l, j => j.km)) },
     { k: 'ha', n: 'Superficie', num: j => j.ha, fmtN: v => G.fmtNum(v, 2) + ' ha',  d: 'Hectáreas trabajadas en las labores (el almuerzo no cuenta)', ver: j => ha(j.ha), tot: l => ha(suma(l, j => j.ha)), med: l => ha(media(l, j => j.ha)) },
     { k: 'lab', n: 'Labores', num: j => labsDe(j).length, fmtN: v => G.fmtNum(v, 1),  d: 'Labores distintas hechas cada día (pasa el ratón por la celda para ver cuáles). Total = suma de las de cada día',
@@ -502,12 +501,16 @@
     // KPI de las celdas operario × tipo (selector «KPI | %»)
     const KC = METR[s.iskpi] ? s.iskpi : 'n';
     const valCol = (r, k) => (porEmp ? cruce(r.id, k.slice(2)) : cruce(k.slice(2), r.id))[KC];
-    let ord = s.isord || { k: 'n', dir: -1 }; if (!METR[ord.k] && !cols.some(c => c.k === ord.k)) ord = { k: 'n', dir: -1 };
-    const val = r => METR[ord.k] ? r[ord.k] : valCol(r, ord.k);
-    filas.sort((a, b) => (val(a) - val(b)) * ord.dir || b.n - a.n || es(a.nombre, b.nombre));
+    // Además de las columnas, se ordena por el nombre de la fila o por la incidencia más reciente (selector «Ordenar» del listado)
+    const OTROS = { nombre: 'nombre', fecha: 'fecha' };
+    let ord = s.isord || { k: 'n', dir: -1 }; if (!METR[ord.k] && !OTROS[ord.k] && !cols.some(c => c.k === ord.k)) ord = { k: 'n', dir: -1 };
+    const ultima = r => Math.max(...base.filter(i => (porEmp ? i.nombre : i.tipo) === r.id).map(i => +i.t));
+    const val = r => METR[ord.k] ? r[ord.k] : ord.k === 'fecha' ? ultima(r) : valCol(r, ord.k);
+    filas.sort((a, b) => (ord.k === 'nombre' ? es(a.nombre, b.nombre) : val(a) - val(b)) * ord.dir || b.n - a.n || es(a.nombre, b.nombre));
+    const marca = OTROS[ord.k] ? ' · por ' + OTROS[ord.k] + ' ' + (ord.dir < 0 ? '▼' : '▲') : '';
     // La gráfica de barras sigue el selector «KPI | %»: cada barra mide el KPI elegido (si se ordena por la columna de un operario,
     // o de un tipo o labor, solo esa parte); con «%», todas las barras llenas, repartidas en % de su fila
-    const mk = KC, soloCol = METR[ord.k] ? null : ord.k.slice(2), vb = r => soloCol ? valCol(r, ord.k) : r[KC];
+    const mk = KC, soloCol = ord.k.startsWith('c:') ? ord.k.slice(2) : null, vb = r => soloCol ? valCol(r, ord.k) : r[KC];
     const uds = { n: ['incidencia', 'incidencias'], pend: ['pendiente', 'pendientes'], res: ['resuelta', 'resueltas'], adj: ['adjunto', 'adjuntos'], seg: ['apunte', 'apuntes'] };
     const fmtVal = (k, v) => v + ' ' + uds[k][v === 1 ? 0 : 1];
     const total = filas.reduce((t, r) => t + vb(r), 0) || 1;
@@ -533,13 +536,18 @@
         + (m ? (enPct ? (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %' : m) : '—') + '</td>'; };
     const th = (k, contenido, tit) => { const on = ord.k === k; return '<th class="r ord' + (on ? ' on' : '') + '" data-isord="' + esc(k) + '" title="Ordenar por ' + esc(tit) + '" aria-sort="' + (on ? (ord.dir < 0 ? 'descending' : 'ascending') : 'none') + '">' + contenido + '<i class="fl">' + (on ? (ord.dir < 0 ? '▼' : '▲') : '') + '</i></th>'; };
     const tdTipo = t => '<span class="tdlab"><img alt="" src="' + G.iconoTipo(t) + '"><b>' + esc(t) + '</b></span>';
-    const tabla = '<div class="estscroll"><table class="t calor"><thead><tr><th class="tdbar">' + (porEmp ? 'Operario' : 'Tipo') + ' · % de ' + nomCol + '</th><th class="tdnom">' + (porEmp ? 'Operario' : 'Tipo') + '</th>'
+    // Fila de totales: la suma de cada columna (con «%», las de operario o tipo, en % del total de la fila, como las demás)
+    const tot = suma(base);
+    const celdaTot = c => { const m = filas.reduce((a, r) => a + valCol(r, c.k), 0), p = tot[KC] ? m / tot[KC] * 100 : 0;
+      return '<td class="r">' + (m ? (enPct ? (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %' : m) : '—') + '</td>'; };
+    const pie = '<tfoot><tr><td class="tdbar">Total</td><td class="tdnom">Total</td>' + Object.keys(METR).map(k => '<td class="r">' + tot[k] + '</td>').join('') + cols.map(celdaTot).join('') + '</tr></tfoot>';
+    const tabla = '<div class="estscroll"><table class="t calor"><thead><tr><th class="tdbar">' + (porEmp ? 'Operario' : 'Tipo') + ' · % de ' + nomCol + marca + '</th><th class="tdnom">' + (porEmp ? 'Operario' : 'Tipo') + marca + '</th>'
       + Object.keys(METR).map(k => th(k, METR[k], METR[k].toLowerCase())).join('')
       + cols.map(c => porEmp ? th(c.k, '<span class="tdlab"><img alt="" src="' + G.iconoTipo(c.t) + '">' + esc(G.tipoCorto(c.t)) + '</span>', c.t) : th(c.k, esc(c.e), c.e)).join('') + '</tr></thead><tbody>'
       + filas.map((r, i) => '<tr><td class="tdbar">' + barras[i] + '</td><td class="tdnom">' + (porEmp ? '<b>' + esc(r.nombre) + '</b>' : tdTipo(r.id)) + '</td>'
         + '<td class="r"><b>' + r.n + '</b></td><td class="r">' + r.pend + '</td><td class="r">' + r.res + '</td><td class="r">' + r.adj + '</td><td class="r">' + r.seg + '</td>'
         + cols.map(c => porEmp ? celda(r.id, c.t, r[KC]) : celda(c.e, r.id, r[KC])).join('') + '</tr>').join('')
-      + '</tbody></table></div>';
+      + '</tbody>' + pie + '</table></div>';
     const sel = (attr, ops, act, et) => '<div class="seg svis" role="group" aria-label="' + et + '">' + ops.map(([k, t, tit]) => '<button type="button" ' + attr + '="' + k + '" class="' + (act === k ? 'on' : '') + '" aria-pressed="' + (act === k) + '"' + (tit ? ' title="' + tit + '"' : '') + '>' + t + '</button>').join('') + '</div>';
     const selVal = selKpi('fIskpi', 'data-isval', METR, KC, enPct);
     const selVis = sel('data-isvis', [['tipo', 'Incidenc.', 'Por tipo de incidencia'], ['emp', 'Operario', 'Por operario']], porEmp ? 'emp' : 'tipo', 'Ver por');
@@ -650,7 +658,8 @@
     if (el.closest("details:not([open])")) return; // Sección «Mapa» plegada: se pinta al desplegarla
     // Ver todo: todas las incidencias listadas con ubicación. Polígono: elige las del listado cuya posición cae dentro
     const m = mapaBase(el, { rueda: false, titTodo: 'Ver en el mapa todo lo listado', puntos: () => G.incFiltradas().filter(i => i.lat != null).map(i => [i.lat, i.lon]),
-      lazo: poli => { const ids = G.incFiltradas().filter(i => i.lat != null && dentro([i.lat, i.lon], poli)).map(i => i.id); if (ids.length) { S().incSels = ids; S().incAncla = null; G.render(); } return ids.length; } });
+      seleccion: () => sels.map(i => [i.lat, i.lon]),
+      lazo:poli => { const ids = G.incFiltradas().filter(i => i.lat != null && dentro([i.lat, i.lon], poli)).map(i => i.id); if (ids.length) { S().incSels = ids; S().incAncla = null; G.render(); } return ids.length; } });
     // Cada incidencia con su número del listado (mismo orden y filtros)
     // Las elegidas, grandes y con borde lima; las demás, pequeñas y atenuadas (clic: elegir solo esa; Ctrl/Mayús+clic: sumarla)
     l.forEach((i, k) => {
@@ -777,9 +786,13 @@
     const cols = porEmp ? labs.map(x => ({ k: 'c:' + x.L.k, L: x.L })) : emps.map(e => ({ k: 'c:' + e, e }));
     const valCol = (r, k) => (porEmp ? seg(r.id, k.slice(2)) : seg(k.slice(2), r.id))[KC];
     const METR = { min: 'Duración', km: 'Distancia', ha: 'Superficie', n: 'Registros' };
-    let ord = s.sord || { k: 'min', dir: -1 }; if (!METR[ord.k] && !cols.some(c => c.k === ord.k)) ord = { k: 'min', dir: -1 };
-    const val = r => METR[ord.k] ? r[ord.k] : valCol(r, ord.k);
-    filas.sort((a, b) => (val(a) - val(b)) * ord.dir || b.min - a.min || a.nombre.localeCompare(b.nombre, 'es'));
+    // Además de las columnas, se ordena por el nombre de la fila o por el registro más reciente (selector «Ordenar» del listado)
+    const OTROS = { nombre: 'nombre', fecha: 'fecha' };
+    let ord = s.sord || { k: 'min', dir: -1 }; if (!METR[ord.k] && !OTROS[ord.k] && !cols.some(c => c.k === ord.k)) ord = { k: 'min', dir: -1 };
+    const ultima = r => Math.max(...D.acts.filter(a => !a.L.jornada && !a.L.pausa && (porEmp ? a.nombre === r.id && (!f.lab || a.L.k === f.lab) : a.L.k === r.id && (!f.emp || a.nombre === f.emp))).map(a => +a.t));
+    const val = r => METR[ord.k] ? r[ord.k] : ord.k === 'fecha' ? ultima(r) : valCol(r, ord.k);
+    filas.sort((a, b) => (ord.k === 'nombre' ? a.nombre.localeCompare(b.nombre, 'es') : val(a) - val(b)) * ord.dir || b.min - a.min || a.nombre.localeCompare(b.nombre, 'es'));
+    const marca = OTROS[ord.k] ? ' · por ' + OTROS[ord.k] + ' ' + (ord.dir < 0 ? '▼' : '▲') : '';
     const fmtVal = (k, v) => k === 'km' ? G.fmtNum(v, 1) + ' km' : k === 'ha' ? G.fmtNum(v, 1) + ' ha' : k === 'n' ? v + (v === 1 ? ' registro' : ' registros') : hrs(v);
     const nomKC = METR[KC].toLowerCase();
     // Barras apiladas: cada barra (labor u operario) se reparte en tramos según la columna elegida. Por labor, un tramo por operario
@@ -788,7 +801,7 @@
     const enPct = s.sval === 'p';
     // La gráfica de barras sigue el selector «KPI | %»: cada barra mide el KPI elegido (si se ordena por la columna de un operario,
     // o de un tipo o labor, solo esa parte); con «%», todas las barras llenas, repartidas en % de su fila
-    const mk = KC, soloCol = METR[ord.k] ? null : ord.k.slice(2), vb = r => soloCol ? valCol(r, ord.k) : r[KC];
+    const mk = KC, soloCol = ord.k.startsWith('c:') ? ord.k.slice(2) : null, vb = r => soloCol ? valCol(r, ord.k) : r[KC];
     const nomCol = !soloCol ? nomKC : (porEmp ? nomKC + ' en ' + esc(cols.find(c => c.k === ord.k).L.n) : nomKC + ' de ' + esc(ord.k.slice(2)));
     const total = filas.reduce((t, r) => t + vb(r), 0) || 1;
     const pct = v => { const p = v / total * 100; return (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %'; };
@@ -816,13 +829,18 @@
         + (m ? (enPct ? (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %' : fmtCel(m)) : '—') + '</td>'; };
     // Cabecera que ordena: la flecha indica la columna elegida y el sentido (▼ de mayor a menor, ▲ al revés)
     const th = (k, contenido, tit) => { const on = ord.k === k; return '<th class="r ord' + (on ? ' on' : '') + '" data-sord="' + esc(k) + '" title="Ordenar por ' + esc(tit) + '" aria-sort="' + (on ? (ord.dir < 0 ? 'descending' : 'ascending') : 'none') + '">' + contenido + '<i class="fl">' + (on ? (ord.dir < 0 ? '▼' : '▲') : '') + '</i></th>'; };
-    const tabla = '<div class="estscroll"><table class="t calor"><thead><tr><th class="tdbar">' + (porEmp ? 'Operario' : 'Labor') + ' · % de ' + nomCol + '</th><th class="tdnom">' + (porEmp ? 'Operario' : 'Labor') + '</th>'
+    // Fila de totales: la suma de cada columna (con «%», las de operario o labor, en % del total de la fila, como las demás)
+    const tot = filas.reduce((x, r) => { x.min += r.min; x.km += r.km; x.ha += r.ha; x.n += r.n; return x; }, { min: 0, km: 0, ha: 0, n: 0 });
+    const celdaTot = c => { const m = filas.reduce((a, r) => a + valCol(r, c.k), 0), p = tot[KC] ? m / tot[KC] * 100 : 0;
+      return '<td class="r">' + (m ? (enPct ? (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %' : fmtCel(m)) : '—') + '</td>'; };
+    const pie = '<tfoot><tr><td class="tdbar">Total</td><td class="tdnom">Total</td><td class="r">' + hrs(tot.min) + '</td><td class="r">' + G.fmtNum(tot.km, 1) + ' km</td><td class="r">' + G.fmtNum(tot.ha, 1) + ' ha</td><td class="r">' + tot.n + '</td>' + cols.map(celdaTot).join('') + '</tr></tfoot>';
+    const tabla = '<div class="estscroll"><table class="t calor"><thead><tr><th class="tdbar">' + (porEmp ? 'Operario' : 'Labor') + ' · % de ' + nomCol + marca + '</th><th class="tdnom">' + (porEmp ? 'Operario' : 'Labor') + marca + '</th>'
       + Object.keys(METR).map(k => th(k, METR[k], METR[k].toLowerCase())).join('')
       + cols.map(c => porEmp ? th(c.k, '<span class="tdlab"><img alt="" src="' + G.iconoLabor(c.L) + '">' + esc(G.laborCorta(c.L)) + '</span>', c.L.n) : th(c.k, esc(c.e), c.e)).join('') + '</tr></thead><tbody>'
       + filas.map((r, i) => '<tr><td class="tdbar">' + barras[i] + '</td><td class="tdnom">' + (porEmp ? '<b>' + esc(r.nombre) + '</b>' : '<span class="tdlab"><img alt="" src="' + G.iconoLabor(r.L) + '"><b>' + esc(r.nombre) + '</b></span>') + '</td>'
         + '<td class="r"><b>' + hrs(r.min) + '</b></td><td class="r">' + G.fmtNum(r.km, 1) + ' km</td><td class="r">' + G.fmtNum(r.ha, 1) + ' ha</td><td class="r">' + r.n + '</td>'
         + cols.map(c => porEmp ? celda(r.id, c.L, r[KC]) : celda(c.e, r.L, r[KC])).join('') + '</tr>').join('')
-      + '</tbody></table></div>';
+      + '</tbody>' + pie + '</table></div>';
     const selVis = '<div class="seg svis" role="group" aria-label="Ver por">' + [['lab', 'Labor'], ['emp', 'Operario']].map(([k, t]) => '<button type="button" data-svis="' + k + '" class="' + ((porEmp ? 'emp' : 'lab') === k ? 'on' : '') + '" aria-pressed="' + ((porEmp ? 'emp' : 'lab') === k) + '">' + t + '</button>').join('') + '</div>';
     const selVal = selKpi('fSkpi', 'data-sval', METR, KC, enPct);
     const resumenH = labs.length ? plegable('lres', 'Estadísticas', cuerpoEst((porEmp ? 'Por operario' : 'Por labor') + ' · % de ' + nomCol, barras, 'Distribución de ' + (KC === 'n' ? 'los registros' : 'la ' + nomKC) + ' por ' + (porEmp ? 'labor' : 'jornalero'), selVal + selVis, tabla), 'card') : '';
@@ -877,7 +895,8 @@
     const linea = a => (D.pts.get(a.id) || []).map(p => [p.lat, p.lon]);
     // Ver todo: los recorridos de todas las labores listadas. Polígono: elige las del listado con algún punto de su recorrido dentro (total o parcialmente)
     const m = mapaBase(el, { rueda: false, titTodo: 'Ver en el mapa todo lo listado', puntos: () => G.labFiltradas().flatMap(linea),
-      lazo: poli => { const ids = G.labFiltradas().filter(a => (S().data.pts.get(a.id) || []).some(p => dentro([p.lat, p.lon], poli))).map(a => a.id); if (ids.length) { S().labSels = ids; S().labAncla = null; G.render(); } return ids.length; } });
+      seleccion: () => sels.flatMap(linea),
+      lazo:poli => { const ids = G.labFiltradas().filter(a => (S().data.pts.get(a.id) || []).some(p => dentro([p.lat, p.lon], poli))).map(a => a.id); if (ids.length) { S().labSels = ids; S().labAncla = null; G.render(); } return ids.length; } });
     // Recorrido / Área (los mismos botones que en el mapa general): el recorrido son las líneas GPS con su inicio y fin;
     // el área, el polígono más pequeño que contiene los puntos de cada labor. Se puede ver uno, otro o ambos.
     const lin = L.layerGroup(), pol = L.layerGroup(), ini = L.layerGroup(); // ini: inicio de las elegidas (se oculta con solo «Área»)
