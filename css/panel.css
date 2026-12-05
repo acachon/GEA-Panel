@@ -670,10 +670,12 @@ details.card.pleg.sec:not([open]) .arbolb{display:none}
 /* Jornales: el título en su fila y, debajo, fechas y filtros, con Actualizar a la derecha */
 .cab.cabjor > .barra{flex:1 1 100%}
 .cab.cabjor > .cper > #bAct{margin-left:auto}
-/* Móvil: las tres entradas del menú («Panel de gestión», «Jornales», «Configuración») caben a la vez; por debajo de 360px se desplazan */
+/* Móvil: las tres entradas del menú («Panel de gestión», «Control jornadas», «Configuración») caben a la vez; por debajo de 360px se desplazan */
 @media (min-width:360px) and (max-width:600px){#nav .menu{padding-right:0;gap:2px;-webkit-mask-image:none;mask-image:none}#nav a.item{padding:0 8px;font-size:14px}}
 /* Jornales: sombreado de Inicio, Fin y Duración (mismos colores que la gráfica, aclarados) */
 .t tbody tr td.r.hret,.muestra.hret{background:#fce3c2}
 .t tbody tr td.r.hfue,.muestra.hfue{background:#e4f1bd}
 .leyenda .muestra{display:inline-block;width:14px;height:12px;border-radius:3px}
 .leyenda .bordes svg{display:inline-block}
+/* Móvil estrecho: para que las tres entradas sigan cabiendo, los nombres largos van en dos líneas */
+@media (max-width:480px){#nav .menu{overflow:hidden}#nav .menu a.item{flex:1 1 auto;min-width:0;justify-content:center;white-space:normal;text-align:center;line-height:1.15;padding:3px 6px;font-size:13.5px}}
