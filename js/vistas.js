@@ -261,7 +261,7 @@
         + J.map(j => '<tr><td><b>' + esc(j.emp) + '</b></td>' + G.KPIS_PERSONAL.map(k => celdaKpi(k, j)).join('') + '</tr>').join('')
         + '</tbody></table></div>')
         + arbolKpi(J, 'KPI por día · ' + quien, true)
-        + velas(J, dias, 'Horario y ' + K.n.toLowerCase() + ' por operario · ' + G.diaCorto(dias[0]), K, null, true) + '</div>';
+        + velas(J, dias, 'Horario y ' + K.n.toLowerCase() + ' por operario · ' + G.diaCorto(dias[0]), K, null, true) + seccionMapaJ(D, J) + '</div>';
     }
     // Matriz empleados × fecha del KPI elegido en la cabecera (selector «KPI», a la derecha del de Empleado).
     // Al final, Total del periodo y Media por jornada (días con jornada de ese empleado)
@@ -274,7 +274,7 @@
       }).join('') + '</tr>';
       return '<div style="display:flex;flex-direction:column;gap:16px;min-width:0">' + (s.kpi === 'todos' ? resumenKpis(m) : secc('ptab', esc(s.emp) + ' · KPI por día', '<div class="nwscroll"><table class="t nw"><thead><tr><th>KPI</th><th class="r">Total</th><th class="r" title="Media por jornada trabajada">Media</th>' + dias.map(d => '<th class="r">' + G.diaCorto(d) + '</th>').join('') + '</tr></thead><tbody>'
         + G.KPIS_PERSONAL.map(fila).join('') + '</tbody></table></div>'))
-        + arbolKpi(m, esc(s.emp) + ' · KPI por mes, semana y día') + velas(m, dias, 'Horario y ' + K.n.toLowerCase() + ' por día', K) + '</div>';
+        + arbolKpi(m, esc(s.emp) + ' · KPI por mes, semana y día') + velas(m, dias, 'Horario y ' + K.n.toLowerCase() + ' por día', K) + seccionMapaJ(D, m) + '</div>';
     }
     const emps = Array.from(new Set(J.map(j => j.emp)));
     const filas = emps.map(e => ({ e, m: J.filter(j => j.emp === e) }));
@@ -293,7 +293,51 @@
     return '<div style="display:flex;flex-direction:column;gap:16px;min-width:0">' + (s.kpi === 'todos' ? resumenKpis(J) : secc('ptab', K.n + ' por empleado y día', '<div class="nwscroll"><table class="t nw"><thead><tr><th>Empleado</th><th class="r">Total</th><th class="r" title="Media por jornada trabajada">Media</th>' + dias.map(d => '<th class="r">' + G.diaCorto(d) + '</th>').join('') + '</tr></thead><tbody>'
       + filas.map(r => '<tr><td><b>' + esc(r.e) + '</b></td><td class="r"><b>' + tot(r.m) + '</b></td><td class="r"><b>' + K.med(r.m) + '</b></td>' + dias.map(d => celda(r.m.find(x => x.dia === d))).join('') + '</tr>').join('')
       + '</tbody><tfoot><tr><td>' + (K.tot ? 'Total' : 'Media') + '</td><td class="r">' + tot(J) + '</td><td class="r">' + K.med(J) + '</td>' + dias.map(d => { const m = J.filter(j => j.dia === d); return '<td class="r">' + (m.length ? (K.tot ? K.tot(m) : K.med(m)) : '—') + '</td>'; }).join('') + '</tr></tfoot></table></div>'))
-      + arbolKpi(J, 'KPI por mes, semana y día · todos los empleados') + velas(medDias, dias, 'Horario y ' + K.n.toLowerCase() + ' por día · media de los empleados', K, dias.map(d => { const l = J.filter(j => j.dia === d); return l.length ? media(l, K.num) : null; })) + '</div>';
+      + arbolKpi(J, 'KPI por mes, semana y día · todos los empleados') + velas(medDias, dias, 'Horario y ' + K.n.toLowerCase() + ' por día · media de los empleados', K, dias.map(d => { const l = J.filter(j => j.dia === d); return l.length ? media(l, K.num) : null; })) + seccionMapaJ(D, J) + '</div>';
+  }
+  /* Cuarta sección de Jornales: dónde empezó y dónde acabó cada jornada de las que se ven.
+     Inicio y fin = primera y última posición GPS de las actividades de ese empleado ese día. */
+  function extremos(D, j) {
+    const l = [];
+    j.acts.forEach(a => { if (a.lat != null && a.lon != null) l.push({ t: a.t, lat: a.lat, lon: a.lon }); (D.pts.get(a.id) || []).forEach(p => l.push(p)); });
+    if (!l.length) return null;
+    l.sort((a, b) => a.t - b.t);
+    return { ini: [l[0].lat, l[0].lon], fin: [l[l.length - 1].lat, l[l.length - 1].lon] };
+  }
+  const enCursoJ = j => j.acts.some(a => /curso|paus/i.test(a.estado));
+  // Número de cada marca: el del empleado en la leyenda; con un solo empleado y varios días, el día del mes
+  const claveMapaJ = J => {
+    const emps = Array.from(new Set(J.map(j => j.emp))).sort((a, b) => a.localeCompare(b, 'es'));
+    const porDia = emps.length === 1 && G.periodo().length > 1;
+    return { emps, porDia, de: j => porDia ? G.parseDay(j.dia).getDate() : emps.indexOf(j.emp) + 1 };
+  };
+  function seccionMapaJ(D, J) {
+    const C = claveMapaJ(J), sin = J.filter(j => !extremos(D, j)).length;
+    const ley = C.emps.map((e, i) => '<span><i class="lin" style="background:' + G.colorEmp(D.empleados, e) + '"></i>' + (C.porDia ? '' : '<b>' + (i + 1) + '</b> ') + esc(e) + '</span>').join('')
+      + (J.some(enCursoJ) ? '<span><i class="pin" style="background:#4b5563"></i>Última posición (en curso)</span>' : '')
+      + '<span class="bordes"><i class="pin ini"></i>Inicio <i class="pin fin"></i>Fin</span>';
+    return secc('pjmapa', 'Mapa · inicio y fin de jornada', '<div id="mapa" class="mapa" role="region" aria-label="Mapa con el inicio y el fin de cada jornada"></div><div class="leyenda">' + ley + '</div>'
+      + '<div class="sub" style="margin-top:6px">El número de cada marca es ' + (C.porDia ? 'el día del mes' : 'el del empleado en la leyenda') + '. La línea de puntos une el inicio y el fin de una misma jornada.'
+      + (sin ? ' Sin posición GPS (no salen en el mapa): ' + sin + (sin === 1 ? ' jornada.' : ' jornadas.') : '') + '</div>');
+  }
+  function mapaJor() {
+    const el = document.getElementById('mapa'); if (!el) return;
+    G.destruirMapa();
+    if (el.closest('details:not([open])')) return; // sección plegada: se pinta al desplegarla
+    const s = S(), D = s.data, J = lista(D, { emp: s.emp, lab: s.lab }), C = claveMapaJ(J), b = [];
+    const m = mapaBase(el, { rueda: false, titTodo: 'Ver todos los inicios y fines', puntos: () => b });
+    J.forEach(j => {
+      const x = extremos(D, j); if (!x) return;
+      const curso = enCursoJ(j), n = C.de(j); b.push(x.ini, x.fin);
+      L.polyline([x.ini, x.fin], { color: '#fff', weight: 6, opacity: .8, interactive: false }).addTo(m);
+      L.polyline([x.ini, x.fin], { color: G.colorEmp(D.empleados, j.emp), weight: 3, dashArray: '4 7', interactive: false }).addTo(m);
+      const globo = (que, hora) => '<b>' + que + ' · ' + esc(j.emp) + '</b><br>' + G.diaCorto(j.dia) + ' · ' + hora + '<br><span style="color:#5b6c5f">Duración:</span> ' + G.fmtMin(j.trab);
+      const pin = (p, cls, tip, z) => L.marker(p, { zIndexOffset: z, icon: L.divIcon({ className: 'mk', html: '<i class="pin grande ' + cls + '"' + (cls === 'fin' && curso ? ' style="background:#4b5563"' : '') + '>' + n + '</i>', iconSize: [32, 32], iconAnchor: [16, 16] }) }).bindTooltip(tip).addTo(m);
+      pin(x.fin, 'fin', globo(curso ? 'Última posición' : 'Fin', G.hhmm(j.fin)), 0);
+      pin(x.ini, 'ini', globo('Inicio', G.hhmm(j.ini)), 100);
+    });
+    if (!encuadrar(m, b)) m.setView(BASE, 15);
+    setTimeout(() => { if (mapaActual === m) m.invalidateSize(); }, 80);
   }
   // Segunda tabla de Personal: columnas = todos los KPI; filas = meses › semanas (de lunes a domingo, partidas por el mes) › días, plegables.
   // Cada fila agrupa las jornadas de su periodo: el Total del KPI (o la Media si no tiene total, p. ej. Inicio y Fin).
@@ -1022,7 +1066,7 @@
   }
 
   G.vistas = {
-    personal: { t: 'Jornales', f: personal },
+    personal: { t: 'Jornales', f: personal, post: mapaJor },
     panel: { t: 'Panel', f: () => S().ini === 'inc' ? incidencias() : labores(), post: () => (S().ini === 'inc' ? miniMapa : mapaLab)() },
     config: { t: 'Configuración', f: config, sinDatos: true }
   };

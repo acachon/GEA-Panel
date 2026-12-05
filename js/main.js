@@ -358,7 +358,7 @@
     S.plegadas[k] = plegada;
     // Plegar una sección que está a pantalla completa la devuelve a su sitio
     if (plegada && ((S.grande === 'est' && (k === 'lres' || k === 'ires')) || (S.grande === 'lis' && (k === 'llis' || k === 'ilis')))) { S.grande = S.replegar = null; G.aplicarGrande(); }
-    if (((k === 'mapa' || k === 'lmapa') && !plegada) || k === 'llis' || k === 'ilis') render(); // el mapa se vuelve a pintar con su nuevo tamaño (al plegar el listado ocupa todo el ancho)
+    if (((k === 'mapa' || k === 'lmapa') && !plegada) || (k === 'pjmapa' && !plegada) || k === 'llis' || k === 'ilis') render(); // el mapa se vuelve a pintar con su nuevo tamaño (al plegar el listado ocupa todo el ancho)
     if ((k === 'lres' || k === 'ires') && !plegada) alinearEst();
   }, true);
   // Mayús+clic en el listado elige un tramo: que no seleccione además el texto de las filas
