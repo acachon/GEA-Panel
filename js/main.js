@@ -43,13 +43,13 @@
     const txtDias = p.length === 1 ? p[0].split('-').reverse().join('/') : seguidos ? ddmm(p[0]) + ' – ' + ddmm(p[p.length - 1]) : p.length + ' días';
     const opts = (lista, sel, vacio) => '<option value="">' + vacio + '</option>' + lista.map(x => '<option value="' + esc(x[0]) + '"' + (x[0] === sel ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join('');
     const ini = S.vista === 'panel';
-    return '<div class="cab' + (ini ? ' cabini' : '') + '"><div class="barra ctit"><h1>' + (ini ? 'Panel de ' + (S.ini === 'inc' ? 'Incidencias' : 'Labores') : v.t) + '</h1></div>' + selIni()
+    return '<div class="cab' + (ini ? ' cabini' : ' cabjor') + '"><div class="barra ctit"><h1>' + (ini ? 'Panel de ' + (S.ini === 'inc' ? 'Incidencias' : 'Labores') : v.t) + '</h1></div>' + selIni()
       + '<div class="barra cper"><div class="seg">' + seg('hoy', 'Hoy') + seg('ayer', 'Ayer') + seg('7d', '7 <span class="dl">días</span>') + seg('30d', '30 <span class="dl">días</span>') + '</div>'
       // Calendario: solo el icono (los días que se ven ya salen en el menú de la izquierda; aquí, en el globo)
       + '<div class="calw"><button type="button" class="ico calico" id="bCal" aria-haspopup="dialog" aria-expanded="' + !!S.cal + '" title="Elegir rango de fechas (ahora: ' + txtDias + ')" aria-label="Elegir rango de fechas · ahora ' + txtDias + '">' + ICO_CAL + '</button>' + (S.cal ? htmlCal() : '') + '</div>'
       + (D ? (conFiltros() ? '' : '<label class="campo"><span>Empleado</span><select id="fEmp">' + opts(D.empleados.map(e => [e, e]), S.emp, 'Todos') + '</select></label>'
         // Jornales: KPI de la gráfica (y, con varios días y todos los empleados, de la matriz empleados × fecha), a la derecha del selector de Empleado
-        + (S.vista === 'personal' ?'<label class="campo"><span>KPI</span><select id="fKpi">' + G.KPIS_PERSONAL.map(k => '<option value="' + k.k + '"' + (k.k === S.kpi ? ' selected' : '') + '>' + k.n + '</option>').join('') + '</select></label>' : ''))
+        + (S.vista === 'personal' ?'<label class="campo"><span>KPI</span><select id="fKpi"><option value="todos"' + (S.kpi === 'todos' ? ' selected' : '') + '>Todos</option>' + G.KPIS_PERSONAL.map(k => '<option value="' + k.k + '"' + (k.k === S.kpi ? ' selected' : '') + '>' + k.n + '</option>').join('') + '</select></label>' : ''))
         : '')
       // En Incidencias y Labores, Actualizar va en la fila de filtros (a la derecha de la lupa), porque también los restablece
       + (D && (D.acts.length || D.inc.length) && conFiltros() ? '' : G.botonAct()) + '</div></div>';

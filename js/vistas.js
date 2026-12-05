@@ -241,6 +241,14 @@
   const cabKpis = () => G.KPIS_PERSONAL.map(K => '<th class="r" title="' + esc(K.d) + '">' + K.n + '</th>').join('');
   // Valor de un indicador en una jornada (en ámbar, la duración que no llega a jornal)
   const celdaKpi = (K, j) => '<td class="r"' + (K.k === 'dur' && !j.jornal ? ' style="color:#7a4a00"' : '') + (K.titulo ? ' title="' + esc(K.titulo(j)) + '"' : '') + '>' + K.ver(j) + '</td>';
+  // KPI «Todos»: filas = empleados, columnas = todos los indicadores agregados en el periodo (el Total; Inicio y Fin, que no se suman, la Media)
+  function resumenKpis(J) {
+    const emps = Array.from(new Set(J.map(j => j.emp)));
+    const celdas = l => G.KPIS_PERSONAL.map(K => '<td class="r"' + (K.tot ? '' : ' title="Media por jornada"') + '>' + (K.tot ? K.tot(l) : K.med(l)) + '</td>').join('');
+    return secc('ptab', (emps.length === 1 ? esc(emps[0]) : 'KPI por empleado') + ' · total del periodo', '<div class="nwscroll"><table class="t nw"><thead><tr><th>Empleado</th>' + cabKpis() + '</tr></thead><tbody>'
+      + emps.map(e => '<tr><td><b>' + esc(e) + '</b></td>' + celdas(J.filter(j => j.emp === e)) + '</tr>').join('')
+      + '</tbody>' + (emps.length > 1 ? '<tfoot><tr><td>Total</td>' + celdas(J) + '</tr></tfoot>' : '') + '</table></div><div class="sub" style="margin-top:6px">Inicio y Fin: media de las jornadas. Resto: total del periodo.</div>');
+  }
   function personal() {
     const s = S(), D = s.data, J = lista(D, { emp: s.emp, lab: s.lab }), dias = G.periodo();
     if (!J.length) return vacio('No hay jornadas en el periodo elegido.');
@@ -264,8 +272,8 @@
         const j = m.find(x => x.dia === d); if (!j) return '<td class="r">—</td>';
         return '<td class="r"' + (k.k === 'dur' && !j.jornal ? ' style="color:#7a4a00"' : '') + (k.titulo ? ' title="' + esc(k.titulo(j)) + '"' : '') + '>' + k.ver(j) + '</td>';
       }).join('') + '</tr>';
-      return '<div style="display:flex;flex-direction:column;gap:16px;min-width:0">' + secc('ptab', esc(s.emp) + ' · KPI por día', '<div class="nwscroll"><table class="t nw"><thead><tr><th>KPI</th><th class="r">Total</th><th class="r" title="Media por jornada trabajada">Media</th>' + dias.map(d => '<th class="r">' + G.diaCorto(d) + '</th>').join('') + '</tr></thead><tbody>'
-        + G.KPIS_PERSONAL.map(fila).join('') + '</tbody></table></div>')
+      return '<div style="display:flex;flex-direction:column;gap:16px;min-width:0">' + (s.kpi === 'todos' ? resumenKpis(m) : secc('ptab', esc(s.emp) + ' · KPI por día', '<div class="nwscroll"><table class="t nw"><thead><tr><th>KPI</th><th class="r">Total</th><th class="r" title="Media por jornada trabajada">Media</th>' + dias.map(d => '<th class="r">' + G.diaCorto(d) + '</th>').join('') + '</tr></thead><tbody>'
+        + G.KPIS_PERSONAL.map(fila).join('') + '</tbody></table></div>'))
         + arbolKpi(m, esc(s.emp) + ' · KPI por mes, semana y día') + velas(m, dias, 'Horario y ' + K.n.toLowerCase() + ' por día', K) + '</div>';
     }
     const emps = Array.from(new Set(J.map(j => j.emp)));
@@ -282,9 +290,9 @@
       const base = new Date(d + 'T00:00:00').getTime(), trab = media(l, j => j.trab);
       return { dia: d, n: l.length, ini: base + media(l, j => minDia(j.ini)) * 60000, fin: base + media(l, j => minDia(j.fin)) * 60000, trab, jornal: trab >= (s.cfg.jornalH || 5) * 60 };
     }).filter(Boolean);
-    return '<div style="display:flex;flex-direction:column;gap:16px;min-width:0">' + secc('ptab', K.n + ' por empleado y día', '<div class="nwscroll"><table class="t nw"><thead><tr><th>Empleado</th><th class="r">Total</th><th class="r" title="Media por jornada trabajada">Media</th>' + dias.map(d => '<th class="r">' + G.diaCorto(d) + '</th>').join('') + '</tr></thead><tbody>'
+    return '<div style="display:flex;flex-direction:column;gap:16px;min-width:0">' + (s.kpi === 'todos' ? resumenKpis(J) : secc('ptab', K.n + ' por empleado y día', '<div class="nwscroll"><table class="t nw"><thead><tr><th>Empleado</th><th class="r">Total</th><th class="r" title="Media por jornada trabajada">Media</th>' + dias.map(d => '<th class="r">' + G.diaCorto(d) + '</th>').join('') + '</tr></thead><tbody>'
       + filas.map(r => '<tr><td><b>' + esc(r.e) + '</b></td><td class="r"><b>' + tot(r.m) + '</b></td><td class="r"><b>' + K.med(r.m) + '</b></td>' + dias.map(d => celda(r.m.find(x => x.dia === d))).join('') + '</tr>').join('')
-      + '</tbody><tfoot><tr><td>' + (K.tot ? 'Total' : 'Media') + '</td><td class="r">' + tot(J) + '</td><td class="r">' + K.med(J) + '</td>' + dias.map(d => { const m = J.filter(j => j.dia === d); return '<td class="r">' + (m.length ? (K.tot ? K.tot(m) : K.med(m)) : '—') + '</td>'; }).join('') + '</tr></tfoot></table></div>')
+      + '</tbody><tfoot><tr><td>' + (K.tot ? 'Total' : 'Media') + '</td><td class="r">' + tot(J) + '</td><td class="r">' + K.med(J) + '</td>' + dias.map(d => { const m = J.filter(j => j.dia === d); return '<td class="r">' + (m.length ? (K.tot ? K.tot(m) : K.med(m)) : '—') + '</td>'; }).join('') + '</tr></tfoot></table></div>'))
       + arbolKpi(J, 'KPI por mes, semana y día · todos los empleados') + velas(medDias, dias, 'Horario y ' + K.n.toLowerCase() + ' por día · media de los empleados', K, dias.map(d => { const l = J.filter(j => j.dia === d); return l.length ? media(l, K.num) : null; })) + '</div>';
   }
   // Segunda tabla de Personal: columnas = todos los KPI; filas = meses › semanas (de lunes a domingo, partidas por el mes) › días, plegables.

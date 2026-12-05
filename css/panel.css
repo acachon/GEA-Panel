@@ -497,7 +497,8 @@ details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height
 details.card.pleg.sec{border-top:1px solid var(--borde);padding-top:16px;margin-top:0}
 details.card.pleg.sec > summary h2{font-size:16px}
 details.card.pleg.sec > summary .arbolb{margin-left:auto}
-details.card.pleg.sec > summary:has(.arbolb)::after{margin-left:8px}
+/* Con el botón «Desplegar todo» a la vista, el icono va pegado a él; plegada la sección el botón se oculta y el icono sigue a la derecha */
+details.card.pleg.sec[open] > summary:has(.arbolb)::after{margin-left:8px}
 details.card.pleg.sec:not([open]) .arbolb{display:none}
 /* Controles de todos los mapas, con el mismo estilo: botones blancos de 40 px (44 px en pantallas táctiles), esquinas redondeadas,
    sombra suave e iconos verdes de trazo; el activo (polígono), en lima. El selector de capas usa el mismo botón con su icono */
@@ -666,3 +667,6 @@ details.card.pleg.sec:not([open]) .arbolb{display:none}
   .pl2 .mficha .datos{gap:6px 8px}
   .pl2 .mficha .datos > div{white-space:nowrap}
 }
+/* Jornales: el título en su fila y, debajo, fechas y filtros, con Actualizar a la derecha */
+.cab.cabjor > .barra{flex:1 1 100%}
+.cab.cabjor > .cper > #bAct{margin-left:auto}
