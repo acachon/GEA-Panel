@@ -1182,7 +1182,7 @@
       + '<label class="campo"><span>Ordenar</span><select id="fJOrden" aria-label="Ordenar">' + Object.keys(ORDENES_JOR).map(k => op(k, ORDENES_JOR[k], s.jorden)).join('') + '</select></label>'
       + '<label class="campo"><span>KPI</span><select id="fKpi" aria-label="KPI">' + op('todos', 'Todos', s.kpi) + G.KPIS_PERSONAL.map(k => op(k.k, k.n, s.kpi)).join('') + '</select></label>'
       + filtrar([['Operario', 'fEmp', op('', 'Todos', s.emp) + D.empleados.map(e => op(e, e, s.emp)).join(''), s.emp],
-        ['Jornada', 'fJEst', op('', 'Todas', s.jest) + Object.keys(ESTADOS_JOR).map(k => op(k, ESTADOS_JOR[k], s.jest)).join(''), s.jest]])
+        ['Estado jornada', 'fJEst', op('', 'Todos', s.jest) + Object.keys(ESTADOS_JOR).map(k => op(k, ESTADOS_JOR[k], s.jest)).join(''), s.jest]])
       + buscador('fBuscarJ', s.jq, 'Operario, día, labor…') + G.botonAct() + '</div>';
     if (!G.jornadas(D, s.cfg, {}).length) return vacio('No hay jornadas en el periodo elegido.');
     const l = G.jorFiltradas(), sels = G.jorSeleccionadas(), sel = sels[0], multi = sels.length > 1, enSel = new Set(sels.map(idJ));
