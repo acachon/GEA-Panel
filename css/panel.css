@@ -605,3 +605,36 @@ details.card.pleg.sec:not([open]) .arbolb{display:none}
 .pl2 .pder > .pest.grande details > .plegc{max-height:none;overflow:visible}
 .pl2 .pder > .pest.grande .estscroll{overflow:auto;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px)}
 .pl2 .pder > .plis.grande .lista.larga{overflow:auto}
+/* «Inicio»: la ficha de lo elegido, encima del mapa; compacta para dejarle sitio */
+.pl2 .mficha{flex:none;display:flex;flex-direction:column;gap:6px;margin-bottom:8px;min-width:0}
+.pl2 .mficha .barra{margin:0}
+.pl2 .mficha h2{font-size:17px!important;overflow-wrap:anywhere}
+.pl2 .mficha .icodet{width:40px;height:40px}
+.pl2 .mficha .datos{gap:6px 12px}
+.pl2 .mficha > div:first-child > div:last-child{margin-top:2px!important}
+@media (min-width:901px) and (min-height:560px){
+  .pl2 .mficha{max-height:40%;overflow:auto}
+  .pl2 .pmapa .mapa{min-height:160px}
+  .pl2 > .pmapa.grande .mficha{max-height:none}
+}
+/* «Inicio», Incidencias: Adjuntos y Seguimiento debajo del mapa. En escritorio, si no caben, se desplazan por dentro */
+.pl2 .mpie{flex:none;display:flex;flex-direction:column;gap:8px;margin-top:8px;min-width:0}
+@media (min-width:901px) and (min-height:560px){
+  .pl2 .mpie{max-height:34%;overflow:auto;overscroll-behavior:contain}
+  .pl2 > .pmapa.grande .mpie{max-height:40%}
+}
+/* Adjuntos y Seguimiento compactos en «Inicio», para dejarle alto al mapa */
+@media (min-width:901px) and (min-height:560px){
+  .pl2 .mpie details.pleg{margin:0;padding-top:6px}
+  .pl2 .mpie details.pleg > summary h2{font-size:15px}
+  .pl2 .mpie details.pleg > .plegc{margin-top:6px}
+  .pl2 .mpie .carr .adj{flex-basis:76px;width:76px;height:56px}
+  .pl2 .mpie .segfila textarea{min-height:52px}
+  .pl2 .mpie .segfila .segest{flex-basis:96px;gap:4px}
+  .pl2 .mpie .segfila .estb{min-height:0;padding-top:4px;padding-bottom:4px}
+  .pl2 .mpie .hist{max-height:76px}
+  .pl2 .mpie .gestion{gap:6px}
+  .pl2 .pmapa .mapa{min-height:180px}
+  .pl2 .pmapa:has(.mpie){overflow:auto}
+  .pl2 > .pmapa.grande:has(.mpie) .mapa{min-height:45vh}
+}

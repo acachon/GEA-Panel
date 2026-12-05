@@ -563,17 +563,22 @@
   const botonGr = k => { const v = S().grande === k, t = rotuloGr(k, v); return '<button type="button" class="ico" data-gr="' + k + '" title="' + t + '" aria-label="' + t + '">' + (v ? ICO_SALIR : ICO_COMPLETA) + '</button>'; };
   const clGr = k => S().grande === k ? ' grande' : '';
   const ICO_LADO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
-  const enInicio = (barra, leyenda, est, lista) => {
+  // cab: la cabecera de la ficha de lo elegido (etiqueta, título y datos, con su fecha), que va encima del mapa en la misma sección
+  // pie: en Incidencias, las subsecciones desplegables Adjuntos y Seguimiento, debajo del mapa
+  const enInicio = (barra, leyenda, est, lista, cab, pie) => {
     const sin = !!(S().plegadas || {}).pmapa, t = sin ? 'Desplegar el mapa' : 'Plegar el mapa';
     return barra + '<div class="pl2' + (sin ? ' sinmapa' : '') + '"><div class="card pmapa' + clGr('mapa') + '"><div class="mcab"><h2>Mapa</h2>' + botonGr('mapa')
       + '<button type="button" class="ico bpm" data-pmapa title="' + t + '" aria-label="' + t + '" aria-expanded="' + !sin + '">' + ICO_LADO + '</button></div>'
-      + (sin ? '' : '<div id="mapa" class="mapa" aria-label="Mapa de lo listado"></div>' + leyenda) + '</div>'
+      + (sin ? '' : (cab ? '<div class="mficha">' + cab + '</div>' : '') + '<div id="mapa" class="mapa" aria-label="Mapa de lo listado"></div>' + leyenda + (pie ? '<div class="mpie">' + pie + '</div>' : '')) + '</div>'
       // La cabecera de Estadísticas lleva, como la del listado, los botones de descargar en CSV y de pantalla completa
       + '<div class="pder"><div class="pest' + clGr('est') + '">' + est.replace('<h2>Estadísticas</h2></summary>', '<h2>Estadísticas</h2><button type="button" class="ico" id="bCsvEst" title="Descargar la tabla de Estadísticas (CSV para Excel)" aria-label="Descargar la tabla de Estadísticas en CSV">' + ICO_EXP + '</button>' + botonGr('est') + '</summary>')
       + '</div><div class="plis' + clGr('lis') + '">' + lista.replace('</summary>', botonGr('lis') + '</summary>') + '</div></div></div>';
   };
   // Pone a pantalla completa la sección elegida (S.grande) sin repintar: el mapa conserva su encuadre y las tablas, su desplazamiento
+  // En «Inicio» el mapa cambia de alto al plegar o desplegar lo que lo rodea: se le avisa para que vuelva a medirse
+  const obsMapa = window.ResizeObserver ? new ResizeObserver(() => { if (mapaActual && document.querySelector('.pl2 #mapa')) mapaActual.invalidateSize(); }) : null;
   G.aplicarGrande = () => {
+    if (obsMapa) { obsMapa.disconnect(); const em = document.querySelector('.pl2 #mapa'); if (em) obsMapa.observe(em); }
     const g = S().grande;
     [['mapa', '.pl2 .pmapa'], ['est', '.pl2 .pest'], ['lis', '.pl2 .plis']].forEach(([k, q]) => {
       const x = document.querySelector(q); if (!x) return;
@@ -634,7 +639,18 @@
       + '<span class="mini">' + (G.apuntes(i) ? '<i title="' + G.apuntes(i) + (G.apuntes(i) > 1 ? ' apuntes' : ' apunte') + ' de seguimiento" aria-label="Con seguimiento">' + ICO_SEG + '</i>' : '') + '</span>'
       // Fecha de la incidencia en una caja del color de su estado (ámbar pendiente, verde resuelta)
       + '<span class="chip num ' + (i.estado === 'Resuelta' ? 'c-ok' : 'c-av') + '" title="' + esc(i.estado || 'Pendiente') + '">' + G.diaCorto(i.dia) + '</span></div>';
-    if (panel) return enInicio(barra + msg, leyInc, estH, ficha('<div class="lista larga">' + l.map(item).join('') + '</div>'));
+    // Cabecera de la ficha (la misma con una o varias elegidas), encima del mapa. Con varias: el título dice cuántas; operario, tipo,
+    // fecha y estado se muestran si coinciden en todas («Varios», «Varias» si no)
+    const uno = f => { const v = new Set(sels.map(f)); return v.size === 1 ? f(sel) : null; };
+    const tipoC = uno(i => i.tipo), nombreC = uno(i => i.nombre), diaC = uno(i => i.dia), estC = uno(i => i.estado);
+    const cabFicha = '<div>' + (tipoC || estC ? '<div class="barra" style="gap:8px">' + (tipoC ? '<span class="lbl">' + esc(tipoC) + '</span>' : '') + (estC ? chipEst(estC) : '') + '</div>' : '')
+      // Título y, a su derecha, el botón para abrir la ubicación en Google Maps (solo con una incidencia con GPS)
+      + '<div style="display:flex;align-items:center;gap:12px;margin-top:6px">' + (tipoC ? '<img class="icodet" alt="" src="' + G.iconoTipo(tipoC) + '">' : '') + '<h2 style="font-size:20px;flex:1;min-width:0">' + (multi ? sels.length + ' incidencias seleccionadas' : esc(sel.comentario || 'Sin comentario')) + '</h2>'
+      + (!multi && sel.lat != null ? '<a class="ico gmaps" href="https://maps.google.com/?q=' + encodeURIComponent(sel.lat + ',' + sel.lon) + '" target="_blank" rel="noopener" title="Abrir en Google Maps" aria-label="Abrir en Google Maps">' + ICO_GMAPS + '</a>' : '') + '</div></div>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:8px 24px;font-size:14px"><div><span class="sub">Registrada por</span><br><b>' + esc(nombreC || 'Varios') + '</b></div>'
+      + (multi ? '<div><span class="sub">Fecha</span><br><b class="num">' + (diaC ? G.diaCorto(diaC) : 'Varias') + '</b></div>'
+        : '<div><span class="sub">Fecha y hora</span><br><b class="num">' + G.diaCorto(sel.dia) + ' · ' + G.hhmm(sel.t) + '</b></div>'
+        + (sel.fechaEstado && !isNaN(new Date(sel.fechaEstado)) ? '<div><span class="sub">' + (sel.estado === 'Resuelta' ? 'Resuelta' : 'Último cambio') + '</span><br><b class="num">' + G.diaCorto(G.dayKey(new Date(sel.fechaEstado))) + ' · ' + G.hhmm(new Date(sel.fechaEstado).getTime()) + '</b></div>' : '')) + '</div>';
     // Adjuntos de la selección (de todas si hay varias): miniatura de las fotos (si Drive la da) e icono para vídeos y audios;
     // con varias, delante del icono va el número de su incidencia en el listado. Al pulsar se abren en el visor.
     const va = G.adjsSeleccion(), todosAdj = sels.flatMap(i => (i.adjuntos || []).map(a => ({ a, i, n: l.indexOf(i) + 1 })));
@@ -665,25 +681,19 @@
       + ['Pendiente', 'Resuelta'].map(v => '<button type="button" class="estb ' + (v === 'Resuelta' ? 'r' : 'p') + (borr.est === v ? ' on' : '') + '" data-est="' + v + '" aria-pressed="' + (borr.est === v) + '"' + dis + '>' + v + '</button>').join('') + '</div></div>'
       + '<div class="barra"><span style="flex:1"></span>' + (s.guardando ? '<span class="sub" id="segProg">' + esc(typeof s.guardando === 'string' ? s.guardando : 'Guardando…') + '</span>' : '')
       + '<button type="button" class="btn pri" id="bSeg" data-id="' + esc(clave) + '"' + dis + '>' + (multi ? 'Actualizar las ' + sels.length : 'Actualizar') + '</button></div></div>');
-    // Ficha de detalle (la misma con una o varias elegidas). Con varias: el título dice cuántas; operario, tipo, fecha y estado
-    // se muestran si coinciden en todas («Varios», «Varias» si no); los adjuntos de todas, en el mismo carrusel; todas en el mapa.
-    const uno = f => { const v = new Set(sels.map(f)); return v.size === 1 ? f(sel) : null; };
-    const tipoC = uno(i => i.tipo), nombreC = uno(i => i.nombre), diaC = uno(i => i.dia), estC = uno(i => i.estado);
+    // Adjuntos en carrusel (una fila que se desliza, con ‹ › si no caben)
+    const secAdj = plegable('adj', 'Adjuntos' + (todosAdj.length ? ' <span class="chip c-gr num">' + todosAdj.length + '</span>' : ''),
+      todosAdj.length ? '<div class="carr"><button type="button" class="carrb" data-carr="-1" aria-label="Adjuntos anteriores" hidden>‹</button><div class="adjs">' + todosAdj.map(tesela).join('') + '</div><button type="button" class="carrb" data-carr="1" aria-label="Más adjuntos" hidden>›</button></div>' : '<span class="sub">Sin adjuntos.</span>');
+    // En «Inicio»: la cabecera de la ficha va encima del mapa y, debajo, Adjuntos y Seguimiento
+    if (panel) return enInicio(barra + msg, leyInc, estH, ficha('<div class="lista larga">' + l.map(item).join('') + '</div>'), cabFicha, secAdj + seguimiento);
+    // Ficha de detalle: la cabecera y, debajo, mapa (todas las elegidas), adjuntos de todas en el mismo carrusel y seguimiento
     const detalle = '<div class="card" style="flex:1 1 400px;min-width:0;display:flex;flex-direction:column;gap:14px">'
-      + '<div>' + (tipoC || estC ? '<div class="barra" style="gap:8px">' + (tipoC ? '<span class="lbl">' + esc(tipoC) + '</span>' : '') + (estC ? chipEst(estC) : '') + '</div>' : '')
-      // Título y, a su derecha, el botón para abrir la ubicación en Google Maps (solo con una incidencia con GPS)
-      + '<div style="display:flex;align-items:center;gap:12px;margin-top:6px">' + (tipoC ? '<img class="icodet" alt="" src="' + G.iconoTipo(tipoC) + '">' : '') + '<h2 style="font-size:20px;flex:1;min-width:0">' + (multi ? sels.length + ' incidencias seleccionadas' : esc(sel.comentario || 'Sin comentario')) + '</h2>'
-      + (!multi && sel.lat != null ? '<a class="ico gmaps" href="https://maps.google.com/?q=' + encodeURIComponent(sel.lat + ',' + sel.lon) + '" target="_blank" rel="noopener" title="Abrir en Google Maps" aria-label="Abrir en Google Maps">' + ICO_GMAPS + '</a>' : '') + '</div></div>'
-      + '<div style="display:flex;flex-wrap:wrap;gap:8px 24px;font-size:14px"><div><span class="sub">Registrada por</span><br><b>' + esc(nombreC || 'Varios') + '</b></div>'
-      + (multi ? '<div><span class="sub">Fecha</span><br><b class="num">' + (diaC ? G.diaCorto(diaC) : 'Varias') + '</b></div>'
-        : '<div><span class="sub">Fecha y hora</span><br><b class="num">' + G.diaCorto(sel.dia) + ' · ' + G.hhmm(sel.t) + '</b></div>'
-        + (sel.fechaEstado && !isNaN(new Date(sel.fechaEstado)) ? '<div><span class="sub">' + (res ? 'Resuelta' : 'Último cambio') + '</span><br><b class="num">' + G.diaCorto(G.dayKey(new Date(sel.fechaEstado))) + ' · ' + G.hhmm(new Date(sel.fechaEstado).getTime()) + '</b></div>' : '')) + '</div>'
+      + cabFicha
       + plegable('mapa', 'Mapa', sels.some(i => i.lat != null) ? '<div id="mapa" class="mapa mini" aria-label="' + (multi ? 'Ubicación de las incidencias seleccionadas' : 'Ubicación de la incidencia') + '"></div>'
         // Leyenda bajo el mapa (la común): color de cada tipo del listado y qué indica el borde del triángulo
         + G.leyendaMapa({ tipos: Array.from(new Set(l.map(i => i.tipo))).sort((a, b) => a.localeCompare(b, 'es')), estados: true }) : '<span class="sub">Sin posición GPS.</span>')
-      // Adjuntos en carrusel (una fila que se desliza, con ‹ › si no caben), debajo del mapa (el mapa va primero, como en Labores)
-      + plegable('adj', 'Adjuntos' + (todosAdj.length ? ' <span class="chip c-gr num">' + todosAdj.length + '</span>' : ''),
-        todosAdj.length ? '<div class="carr"><button type="button" class="carrb" data-carr="-1" aria-label="Adjuntos anteriores" hidden>‹</button><div class="adjs">' + todosAdj.map(tesela).join('') + '</div><button type="button" class="carrb" data-carr="1" aria-label="Más adjuntos" hidden>›</button></div>' : '<span class="sub">Sin adjuntos.</span>')
+      // Adjuntos, debajo del mapa (el mapa va primero, como en Labores)
+      + secAdj
       + seguimiento + '</div>';
     return barra + msg + estH + '<div class="fila">' + ficha('<div class="lista larga">' + l.map(item).join('') + '</div>') + detalle + '</div>';
   }
@@ -902,7 +912,7 @@
       + '<button type="button" class="ico" id="bCsvL"' + (l.length ? '' : ' disabled') + ' title="' + (multi ? 'Exportar a Excel los ' + sels.length + ' registros seleccionados' : 'Exportar a Excel el registro seleccionado') + '" aria-label="Exportar a Excel los registros seleccionados">' + ICO_EXP + '</button></summary><div class="plegc">' + cuerpo + '</div></details>';
     if (!D.acts.some(a => !a.L.jornada && !a.L.pausa)) return vacio('No hay labores registradas en el periodo.');
     const leyenda = G.leyendaMapa({ labores: Array.from(new Map(l.map(a => [a.L.k, a.L])).values()), pins: true });
-    const enPanel = lista => enInicio(barra, leyenda, resumenH, ficha(lista));
+    const enPanel = (lista, cab) => enInicio(barra, leyenda, resumenH, ficha(lista), cab);
     if (!l.length) return panel ? enPanel(vacio('Ningún registro cumple los filtros.')) : barra + resumenH + '<div class="fila">' + ficha(vacio('Ningún registro cumple los filtros.')) + '</div>';
 
     // Fila: casilla, número (con el color de la labor, el mismo que su recorrido en el mapa), icono de la labor, operario y horario,
@@ -921,16 +931,18 @@
     const suma = fn => sels.reduce((t, a) => t + (fn(a) || 0), 0);
     const trab = suma(a => a.trab), km = suma(a => a.km), ha = suma(a => a.ha), vel = trab ? km / (trab / 60) : 0;
     const dato = (t, v) => '<div><span class="sub">' + t + '</span><br><b class="num">' + v + '</b></div>';
-    if (panel) return enPanel('<div class="lista larga">' + l.map(item).join('') + '</div>');
-    const conGps = sels.filter(a => (D.pts.get(a.id) || []).length);
-    const detalle = '<div class="card" style="flex:1 1 400px;min-width:0;display:flex;flex-direction:column;gap:14px">'
-      + '<div>' + (labC || estC ? '<div class="barra" style="gap:8px">' + (labC ? '<span class="lbl">' + esc(labC.n) + '</span>' : '') + (estC || '') + '</div>' : '')
+    // Cabecera de la ficha, encima del mapa: etiqueta y estado, título y datos
+    const cabFicha = '<div>' +(labC || estC ? '<div class="barra" style="gap:8px">' + (labC ? '<span class="lbl">' + esc(labC.n) + '</span>' : '') + (estC || '') + '</div>' : '')
       + '<div style="display:flex;align-items:center;gap:12px;margin-top:6px">' + (labC ? '<img class="icodet" alt="" src="' + G.iconoLabor(labC) + '">' : '')
       + '<h2 style="font-size:20px;flex:1;min-width:0">' + (multi ? sels.length + ' registros seleccionados' : esc(sel.nombre) + ' · ' + esc(sel.L.n)) + '</h2></div></div>'
       // Datos bajo el título, como en Incidencias: operario, fecha, horario, duración, distancia, superficie y velocidad
       + '<div class="datos">' + dato('Operario', esc(nomC || 'Varios')) + dato('Fecha', diaC ? G.diaCorto(diaC) : 'Varias')
         + dato('Horario', multi ? 'Varios' : horario(sel)) + dato(multi ? 'Duración (suma)' : 'Duración', G.fmtMin(trab))
-        + dato('Distancia', G.fmtNum(km, 2) + ' km') + dato('Superficie', G.fmtNum(ha, 2) + ' ha') + dato('Velocidad', vel ? G.fmtNum(vel, 1) + ' km/h' : '—') + '</div>'
+        + dato('Distancia', G.fmtNum(km, 2) + ' km') + dato('Superficie', G.fmtNum(ha, 2) + ' ha') + dato('Velocidad', vel ? G.fmtNum(vel, 1) + ' km/h' : '—') + '</div>';
+    if (panel) return enPanel('<div class="lista larga">' + l.map(item).join('') + '</div>', cabFicha);
+    const conGps = sels.filter(a => (D.pts.get(a.id) || []).length);
+    const detalle = '<div class="card" style="flex:1 1 400px;min-width:0;display:flex;flex-direction:column;gap:14px">'
+      + cabFicha
       + plegable('lmapa', 'Mapa', conGps.length ? '<div id="mapa" class="mapa mini" aria-label="Recorrido de ' + (multi ? 'los registros seleccionados' : 'la labor') + '"></div>' + leyenda : '<span class="sub">Sin puntos GPS.</span>')
       + '</div>';
     return barra + resumenH + '<div class="fila">' + ficha('<div class="lista larga">' + l.map(item).join('') + '</div>') + detalle + '</div>';
