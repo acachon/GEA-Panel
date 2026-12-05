@@ -42,8 +42,16 @@
     const medio = orden => { const h = []; orden.forEach(q => { while (h.length > 1 && cruz(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop(); h.push(q); }); h.pop(); return h; };
     return medio(u).concat(medio(u.slice().reverse()));
   }
-  const ICO_YO ='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg>';
-  const ICO_TODO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+  const ICO_YO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg>';
+  const ICO_DESH = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>';
+  const ICO_X = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const ICO_OK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+  const ICO_MAS = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  const ICO_MENOS = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>';
+  // Iconos de los controles del mapa (mismo trazo y tamaño en todos): Ver todo (encuadrar), pantalla completa y salir de ella
+  const ICO_TODO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><circle cx="12" cy="12" r="3"/></svg>';
+  const ICO_COMPLETA = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>';
+  const ICO_SALIR = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h6V4M20 14h-6v6M10 10L3 3M14 14l7 7"/></svg>';
   // Fondos del mapa
   const crearFondos = () => ({
     // Aérea: ortofoto del PNOA (IGN España), sin nubes y con detalle de 25 cm; es el fondo por defecto (la misma que usa la app)
@@ -57,28 +65,43 @@
   // ¿Está el punto [lat, lon] dentro del polígono (lista de [lat, lon])? Regla del rayo
   const dentro = (p, poli) => { let d = false; for (let i = 0, j = poli.length - 1; i < poli.length; j = i++) { const a = poli[i], b = poli[j];
     if ((a[0] > p[0]) !== (b[0] > p[0]) && p[1] < (b[1] - a[1]) * (p[0] - a[0]) / (b[0] - a[0]) + a[1]) d = !d; } return d; };
-  const ICO_LAZO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l7-4 9 5-2 9-9 4-5-6z" stroke-dasharray="3 2.2"/><circle cx="4" cy="7" r="1.6" fill="currentColor"/><circle cx="11" cy="3" r="1.6" fill="currentColor"/><circle cx="20" cy="8" r="1.6" fill="currentColor"/><circle cx="18" cy="17" r="1.6" fill="currentColor"/></svg>';
+  const ICO_LAZO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l7-4 9 5-2 9-9 4-5-6z" stroke-dasharray="3 2.2"/><circle cx="4" cy="7" r="1.6" fill="currentColor"/><circle cx="11" cy="3" r="1.6" fill="currentColor"/><circle cx="20" cy="8" r="1.6" fill="currentColor"/><circle cx="18" cy="17" r="1.6" fill="currentColor"/></svg>';
   // Botón para seleccionar con un polígono (arriba a la derecha, bajo el selector de capas): cada clic añade un vértice; se cierra con doble clic
   // o pulsando el primer vértice; Escape (o el botón otra vez) lo cancela. Al cerrarlo, alElegir(polígono) hace la selección.
+  // Mientras se dibuja, un panel arriba en el mapa explica qué hacer y tiene Deshacer, Terminar y Cancelar (en el móvil no hay doble clic
+  // y el primer vértice es pequeño para el dedo: «Terminar» cierra el polígono). Escape también cancela.
   function lazo(m, el, alElegir) {
-    let activo = false, pts = [], capa = null, guia = null, aviso = null, btn = null;
+    let activo = false, pts = [], capa = null, guia = null, btn = null;
+    const tactil = L.Browser.touch || L.Browser.mobile;
+    const panel = L.DomUtil.create('div', 'lazopanel', m.getContainer()); panel.hidden = true;
+    L.DomEvent.disableClickPropagation(panel); L.DomEvent.disableScrollPropagation(panel);
+    const pintarPanel = msg => {
+      panel.hidden = !activo && !msg;
+      if (msg) { panel.innerHTML = '<span>' + msg + '</span>'; return; }
+      // Texto largo y botones con nombre en escritorio; en el móvil, compacto (número de vértices y botones de icono) para no tapar el mapa
+      const bt = (k, ico, t, dis, cls) => '<button type="button" data-lazo="' + k + '" title="' + t + '" aria-label="' + t + '"' + (cls ? ' class="' + cls + '"' : '') + (dis ? ' disabled' : '') + '>' + ico + '<span class="lzt">' + t + '</span></button>';
+      panel.innerHTML = '<span class="lzm"><span class="lzl">' + (pts.length ? '' : (tactil ? 'Toca' : 'Pulsa') + ' el mapa para marcar los vértices') + '</span>'
+        + (pts.length ? '<b>' + pts.length + '</b><span class="lzl">' + (pts.length === 1 ? ' vértice' : ' vértices') + (pts.length < 3 ? ' · mínimo 3' : '') + '</span>' : '<b class="lzc">' + ICO_LAZO + '</b>') + '</span>'
+        + '<span class="lzb">' + bt('atras', ICO_DESH, 'Deshacer', !pts.length) + bt('no', ICO_X, 'Cancelar') + bt('fin', ICO_OK, 'Terminar', pts.length < 3, 'pri') + '</span>';
+    };
     const limpiar = () => { if (capa) m.removeLayer(capa); if (guia) m.removeLayer(guia); capa = guia = null; pts = []; };
-    const parar = () => { activo = false; limpiar(); el.classList.remove('lazo-on'); m.doubleClickZoom.enable(); if (btn) { btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false'); } if (aviso) aviso.hidden = true; };
-    const dibujar = fin => {
+    const parar = () => { activo = false; limpiar(); el.classList.remove('lazo-on'); m.doubleClickZoom.enable(); if (btn) { btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false'); } pintarPanel(); };
+    const dibujar = () => {
       if (capa) m.removeLayer(capa);
       capa = L.layerGroup([L.polygon(pts.length > 2 ? pts : [], { color: '#a6cd3a', weight: 2, fillColor: '#a6cd3a', fillOpacity: .15, interactive: false }),
-        L.polyline(pts, { color: '#a6cd3a', weight: 3, interactive: false })].concat(pts.map((p, i) => L.circleMarker(p, { radius: i ? 4 : 6, color: '#0f4d2a', weight: 2, fillColor: i ? '#fff' : '#a6cd3a', fillOpacity: 1, interactive: false })))).addTo(m);
-      if (fin) return;
+        L.polyline(pts, { color: '#a6cd3a', weight: 3, interactive: false })].concat(pts.map((p, i) => L.circleMarker(p, { radius: i ? 5 : 8, color: '#0f4d2a', weight: 2, fillColor: i ? '#fff' : '#a6cd3a', fillOpacity: 1, interactive: false })))).addTo(m);
+      pintarPanel();
     };
-    // Sin leyenda al activarlo (las instrucciones están en el título del botón). Si dentro no hay nada, se avisa un momento y la selección no cambia
+    // Si dentro no hay nada, se avisa un momento y la selección no cambia
     const cerrar = () => { const poli = pts.slice(); parar(); if (poli.length < 3 || alElegir(poli)) return;
-      aviso.textContent = 'No hay nada dentro del polígono'; aviso.hidden = false; setTimeout(() => { aviso.hidden = true; }, 2500); };
+      pintarPanel('No hay nada dentro del polígono'); setTimeout(() => { if (!activo) pintarPanel(); }, 2500); };
+    L.DomEvent.on(panel, 'click', e => { const b = e.target.closest('[data-lazo]'); if (!b) return;
+      if (b.dataset.lazo === 'fin') cerrar(); else if (b.dataset.lazo === 'no') parar(); else { pts.pop(); if (guia) { m.removeLayer(guia); guia = null; } dibujar(); } });
     m.on('click', e => {
       if (!activo) return;
-      const p = [e.latlng.lat, e.latlng.lng];
-      // Pulsar cerca del primer vértice cierra el polígono
-      if (pts.length >= 3 && m.latLngToContainerPoint(pts[0]).distanceTo(e.containerPoint) < 12) return cerrar();
-      pts.push(p); dibujar();
+      // Pulsar cerca del primer vértice también cierra el polígono (con el dedo, más margen)
+      if (pts.length >= 3 && m.latLngToContainerPoint(pts[0]).distanceTo(e.containerPoint) < (tactil ? 26 : 12)) return cerrar();
+      pts.push([e.latlng.lat, e.latlng.lng]); dibujar();
     });
     m.on('dblclick', e => { if (!activo) return; L.DomEvent.stop(e); if (pts.length >= 3) cerrar(); });
     m.on('mousemove', e => { if (!activo || !pts.length) return; if (guia) m.removeLayer(guia);
@@ -87,25 +110,21 @@
     document.addEventListener('keydown', tecla, true);
     m.on('unload', () => document.removeEventListener('keydown', tecla, true));
     const C = L.Control.extend({ options: { position: 'topright' }, onAdd() {
-      const c = L.DomUtil.create('div', 'leaflet-bar completo lazo');
+      const c = L.DomUtil.create('div', 'leaflet-bar ctl lazo');
       btn = L.DomUtil.create('a', '', c); btn.href = '#'; btn.setAttribute('role', 'button'); btn.innerHTML = ICO_LAZO;
-      btn.title = 'Seleccionar con un polígono: pulsa en el mapa para marcar los vértices; doble clic o el primer vértice para cerrarlo'; btn.setAttribute('aria-label', 'Seleccionar con un polígono'); btn.setAttribute('aria-pressed', 'false');
+      btn.title = 'Seleccionar con un polígono'; btn.setAttribute('aria-label', btn.title); btn.setAttribute('aria-pressed', 'false');
       L.DomEvent.on(btn, 'click', e => { L.DomEvent.preventDefault(e); if (activo) return parar();
-        activo = true; pts = []; el.classList.add('lazo-on'); m.doubleClickZoom.disable(); btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true'); aviso.hidden = true; });
+        activo = true; pts = []; el.classList.add('lazo-on'); m.doubleClickZoom.disable(); btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true'); pintarPanel(); });
       L.DomEvent.disableClickPropagation(c); return c; } });
     new C().addTo(m);
-    const A = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
-      aviso = L.DomUtil.create('div', 'lazoaviso'); aviso.hidden = true;
-      L.DomEvent.disableClickPropagation(aviso); return aviso; } });
-    new A().addTo(m);
   }
   // Pantalla completa: a la izquierda, debajo del +/- y del mismo tamaño
   function pantallaCompleta(m, el) {
     const C = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
-      const c = L.DomUtil.create('div', 'leaflet-bar completo'), a = L.DomUtil.create('a', '', c); a.href = '#'; a.setAttribute('role', 'button');
+      const c = L.DomUtil.create('div', 'leaflet-bar ctl completo'), a = L.DomUtil.create('a', '', c); a.href = '#'; a.setAttribute('role', 'button');
       const rueda = m.options.scrollWheelZoom;
       if (completaEn === location.hash) { el.classList.add('completa'); document.body.style.overflow = 'hidden'; m.invalidateSize(); }
-      const etiqueta = () => { const v = el.classList.contains('completa'); a.textContent = v ? '✕' : '⤢'; a.title = v ? 'Salir de pantalla completa' : 'Mapa a pantalla completa'; a.setAttribute('aria-label', a.title);
+      const etiqueta = () => { const v = el.classList.contains('completa'); a.innerHTML = v ? ICO_SALIR : ICO_COMPLETA; a.title = v ? 'Salir de pantalla completa' : 'Mapa a pantalla completa'; a.setAttribute('aria-label', a.title);
         if (!rueda) { if (v) m.scrollWheelZoom.enable(); else m.scrollWheelZoom.disable(); } };
       L.DomEvent.on(a, 'click', e => { L.DomEvent.preventDefault(e); const v = !el.classList.contains('completa'); completaEn = v ? location.hash : null; el.classList.toggle('completa', v); document.body.style.overflow = v ? 'hidden' : ''; etiqueta(); setTimeout(() => { if (mapaActual === m) m.invalidateSize(); }, 50); });
       m.on('resize', etiqueta); etiqueta();
@@ -126,7 +145,7 @@
   // Botones de la izquierda (bajo el +/- y la pantalla completa), en un mismo bloque: lista de [título, icono, acción]
   function botones(m, lista) {
     const C = L.Control.extend({ options: { position: 'topleft' }, onAdd() {
-      const c = L.DomUtil.create('div', 'leaflet-bar ubic');
+      const c = L.DomUtil.create('div', 'leaflet-bar ctl ubic');
       lista.forEach(([t, svg, accion]) => {
         const a = L.DomUtil.create('a', '', c); a.href = '#'; a.setAttribute('role', 'button'); a.title = t; a.setAttribute('aria-label', t); a.innerHTML = svg;
         L.DomEvent.on(a, 'click', e => { L.DomEvent.preventDefault(e); accion(); });
@@ -151,6 +170,8 @@
   function mapaBase(el, o) {
     G.destruirMapa();
     const m = L.map(el, { scrollWheelZoom: o.rueda !== false }); mapaActual = m;
+    // + y − con el mismo trazo que el resto de iconos
+    m.zoomControl._zoomInButton.innerHTML = ICO_MAS; m.zoomControl._zoomOutButton.innerHTML = ICO_MENOS;
     // Fondo elegido: se recuerda en este navegador (por defecto, Aérea). Las líneas del Catastro son negras: sobre imagen se pintan en blanco
     const fondos = crearFondos(); let fondo = leerLS('gea.panel.fondo'); if (!fondos[fondo]) fondo = 'Aérea';
     fondos[fondo].addTo(m);

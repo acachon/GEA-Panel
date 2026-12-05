@@ -76,7 +76,6 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 @media (max-width:900px){#nav{flex:1 1 100%;flex-direction:row;flex-wrap:wrap;align-items:center}#nav .finca,#nav .pie,#nav .sp{display:none}#main{padding:16px}}
 /* Controles del mapa (iguales que en la pestaña Supervisor de la app) */
 .mapa.completa{position:fixed!important;inset:0;height:auto;z-index:2500;border:0;border-radius:0}
-.leaflet-container .completo a{display:flex;align-items:center;justify-content:center;font:700 20px var(--display,inherit)}
 /* Capa del Catastro: líneas blancas sobre imagen aérea o satélite */
 .cat-lineas{filter:invert(1) drop-shadow(0 0 1px rgba(0,0,0,.6))}
 .mapa.fondo-mapa .cat-lineas{filter:none}
@@ -338,22 +337,14 @@ details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height
 .barra.fija .campo.buscar{flex:1 1 140px;min-width:0}
 .barra.fija .campo.buscar input{min-width:0;width:100%}
 /* Selección con polígono en los mapas: botón activo, aviso y, mientras se dibuja, los marcadores no reciben clics */
-.leaflet-container .lazo a{display:flex;align-items:center;justify-content:center;color:var(--olivo)}
-.leaflet-container .lazo a.on{background:var(--lima);color:#10261a}
 .lazo-on .leaflet-container,.mapa.lazo-on{cursor:crosshair}
 .lazo-on .leaflet-marker-icon,.lazo-on .leaflet-interactive{pointer-events:none!important}
-.lazoaviso{background:rgba(16,38,26,.88);color:#fff;font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:8px;max-width:300px;line-height:1.35}
-.lazoaviso[hidden]{display:none}
 /* Menú de la izquierda (escritorio): ocupa todo el alto y queda fijo al bajar; abajo, Configuración, los datos que se ven y la hora de actualización */
 @media (min-width:901px){
   #app{flex-wrap:nowrap;align-items:flex-start}
   #nav{position:sticky;top:0;height:100vh;height:100dvh;box-sizing:border-box;overflow-y:auto;z-index:1150;scrollbar-width:thin}
   #nav .sp{border-bottom:1px solid rgba(255,255,255,.14);margin:0 4px 6px}
 }
-/* Botón de selección poligonal: del tamaño del selector de capas */
-.leaflet-container .lazo a{width:36px;height:36px}
-.leaflet-touch .leaflet-container .lazo a,.leaflet-touch.leaflet-container .lazo a{width:44px;height:44px}
-.leaflet-container .lazo a svg{width:24px;height:24px}
 /* Estadísticas (Labores e Incidencias): barras en una cuarta parte del ancho y la tabla en el resto; en la tabla, la primera columna
    (labor, tipo u operario) queda fija al desplazarse en horizontal */
 .estbar{flex:1 1 0;min-width:190px;display:flex;flex-direction:column;gap:8px}
@@ -480,3 +471,30 @@ details.card.pleg.sec > summary h2{font-size:16px}
 details.card.pleg.sec > summary .arbolb{margin-left:auto}
 details.card.pleg.sec > summary:has(.arbolb)::after{margin-left:8px}
 details.card.pleg.sec:not([open]) .arbolb{display:none}
+/* Controles de todos los mapas, con el mismo estilo: botones blancos de 40 px (44 px en pantallas táctiles), esquinas redondeadas,
+   sombra suave e iconos verdes de trazo; el activo (polígono), en lima. El selector de capas usa el mismo botón con su icono */
+.mapa .leaflet-bar{border:0;border-radius:10px;box-shadow:0 1px 5px rgba(0,0,0,.35);overflow:hidden}
+.mapa .leaflet-bar a,.mapa .leaflet-control-layers-toggle{width:40px;height:40px;line-height:40px;display:flex;align-items:center;justify-content:center;background-color:#fff;color:var(--olivo);border-bottom:1px solid #e4e7dd}
+.mapa .leaflet-bar a:last-child{border-bottom:0}
+.mapa .leaflet-bar a:hover{background-color:#f0f5e4;color:var(--olivo)}
+.mapa .leaflet-bar a svg{width:20px;height:20px}
+.mapa .leaflet-control-zoom a{font:700 22px/1 var(--display,inherit)}
+.mapa .leaflet-bar a.on{background:var(--lima);color:#10261a}
+.mapa .leaflet-control-layers{border:0;border-radius:10px;box-shadow:0 1px 5px rgba(0,0,0,.35)}
+.mapa .leaflet-control-layers-toggle{border:0;border-radius:10px;background-size:22px 22px;background-position:center;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f4d2a' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M12 3l9 5-9 5-9-5z'/%3E%3Cpath d='M3 13l9 5 9-5'/%3E%3C/svg%3E")}
+.leaflet-touch .mapa .leaflet-bar a,.mapa.leaflet-touch .leaflet-bar a,.leaflet-touch .mapa .leaflet-control-layers-toggle,.mapa.leaflet-touch .leaflet-control-layers-toggle{width:44px;height:44px;line-height:44px}
+.mapa .leaflet-control-zoom,.mapa .ctl{margin-top:8px}
+/* Selección con polígono: panel arriba y centrado sobre el mapa, entre los controles; en el móvil, compacto (solo iconos) */
+.lazopanel{position:absolute;z-index:1000;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px 10px;max-width:calc(100% - 130px);box-sizing:border-box;background:rgba(16,38,26,.9);color:#fff;font-size:13px;font-weight:600;padding:6px 6px 6px 12px;border-radius:10px;line-height:1.3;white-space:nowrap;box-shadow:0 1px 5px rgba(0,0,0,.35)}
+.lazopanel[hidden]{display:none}
+.lazopanel .lzm{display:flex;align-items:center;gap:4px;overflow:hidden;text-overflow:ellipsis}
+.lazopanel .lzm b{font-size:15px}
+.lazopanel .lzc svg{display:block;width:18px;height:18px;color:var(--lima)}
+.lazopanel .lzb{display:flex;gap:4px;flex:none}
+.lazopanel button{display:inline-flex;align-items:center;gap:5px;border:0;border-radius:8px;min-height:34px;min-width:34px;justify-content:center;padding:0 9px;font:inherit;font-weight:700;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
+.lazopanel button svg{flex:none}
+.lazopanel button.pri{background:var(--lima);color:#10261a}
+.lazopanel button:disabled{opacity:.4;cursor:default}
+@media (max-width:700px){.lazopanel .lzt,.lazopanel .lzl{display:none}.lazopanel button{padding:0;width:36px;min-height:36px}.lazopanel{gap:6px;padding:5px 5px 5px 10px}}
+.lazopanel span:empty{display:none}
