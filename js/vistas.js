@@ -1288,7 +1288,7 @@
   G.vistas = {
     personal: { t: 'Control jornadas', f: personal, post: mapaJor },
     pjornadas: { t: 'Panel de jornadas', f: panelJornadas, post: mapaPJ },
-    panel: { t: 'Panel', f: () => S().ini === 'inc' ? incidencias() : labores(), post: () => (S().ini === 'inc' ? miniMapa : mapaLab)() },
+    panel: { t: 'Panel', f: () => ({ inc: incidencias, jor: panelJornadas }[S().ini] || labores)(), post: () => ({ inc: miniMapa, jor: mapaPJ }[S().ini] || mapaLab)() },
     config: { t: 'Configuración', f: config, sinDatos: true }
   };
 

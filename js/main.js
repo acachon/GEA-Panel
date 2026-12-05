@@ -31,11 +31,11 @@
   const ve = () => S.vista;
   // Pestañas con fila propia de filtros (y en ella el botón Actualizar)
   const conFiltros = () => S.vista === 'panel' || S.vista === 'pjornadas';
-  const enJor = () => S.vista === 'pjornadas';
+  const enJor = () => S.vista === 'pjornadas' || (S.vista === 'panel' && S.ini === 'jor');
   // ¿Se están viendo incidencias en el Panel?
   const enInc = () => S.vista === 'panel' && S.ini === 'inc';
   // Selector de «Panel»: debajo del título, a la izquierda (ver .cabini en panel.css)
-  const selIni = () => S.vista !== 'panel' ? '' : '<div class="seg selini" role="group" aria-label="Qué ver">' + [['lab', 'Labores'], ['inc', 'Incidencias']].map(([k, t]) => '<button type="button" data-ini="' + k + '" class="' + (S.ini === k ? 'on' : '') + '" aria-pressed="' + (S.ini === k) + '">' + t + '</button>').join('') + '</div>';
+  const selIni = () => S.vista !== 'panel' ? '' : '<div class="seg selini" role="group" aria-label="Qué ver">' + [['lab', 'Labores'], ['inc', 'Incidencias'], ['jor', 'Jornadas']].map(([k, t]) => '<button type="button" data-ini="' + k + '" class="' + (S.ini === k ? 'on' : '') + '" aria-pressed="' + (S.ini === k) + '">' + t + '</button>').join('') + '</div>';
   function cabecera(v) {
     if (S.vista === 'config') return '<div class="cab"><div><h1>' + v.t + '</h1></div></div>';
     const p = G.periodo(), D = S.data, seguidos = esSeguido(p);
@@ -44,7 +44,7 @@
     const txtDias = p.length === 1 ? p[0].split('-').reverse().join('/') : seguidos ? ddmm(p[0]) + ' – ' + ddmm(p[p.length - 1]) : p.length + ' días';
     const opts = (lista, sel, vacio) => '<option value="">' + vacio + '</option>' + lista.map(x => '<option value="' + esc(x[0]) + '"' + (x[0] === sel ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join('');
     const ini = S.vista === 'panel' || S.vista === 'pjornadas';
-    return '<div class="cab' + (ini ? ' cabini' : ' cabjor') + '"><div class="barra ctit"><h1>' + (S.vista === 'panel' ? 'Panel de ' + (S.ini === 'inc' ? 'Incidencias' : 'Labores') : v.t) + '</h1></div>' + selIni()
+    return '<div class="cab' + (ini ? ' cabini' : ' cabjor') + '"><div class="barra ctit"><h1>' + (S.vista === 'panel' ? 'Panel de ' + ({ inc: 'Incidencias', jor: 'Jornadas' }[S.ini] || 'Labores') : v.t) + '</h1></div>' + selIni()
       + '<div class="barra cper"><div class="seg">' + seg('hoy', 'Hoy') + seg('ayer', 'Ayer') + seg('7d', '7 <span class="dl">días</span>') + seg('30d', '30 <span class="dl">días</span>') + '</div>'
       // Calendario: solo el icono (los días que se ven ya salen en el menú de la izquierda; aquí, en el globo)
       + '<div class="calw"><button type="button" class="ico calico" id="bCal" aria-haspopup="dialog" aria-expanded="' + !!S.cal + '" title="Elegir rango de fechas (ahora: ' + txtDias + ')" aria-label="Elegir rango de fechas · ahora ' + txtDias + '">' + ICO_CAL + '</button>' + (S.cal ? htmlCal() : '') + '</div>'
