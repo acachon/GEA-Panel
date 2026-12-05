@@ -547,26 +547,61 @@ details.card.pleg.sec:not([open]) .arbolb{display:none}
   .pl2 .pmapa .mapa{flex:1 1 0;height:auto;min-height:0}
   .pl2 .pmapa .mapa.completa{flex:none}
   .pl2 .pder{min-height:0}
-  .pl2 .pest{flex:none}
+  .pl2 .pest{flex:none;min-width:0}
   .pl2 .pest details.card{padding:10px 12px}
-  .pl2 .pest details:is([data-pleg="lres"],[data-pleg="ires"]) > .plegc{max-height:calc(56vh - 90px);margin-top:4px}
-  .pl2 .pest .estcab{margin:0;padding:0 0 4px}
+  .pl2 .pest details:is([data-pleg="lres"],[data-pleg="ires"]) > .plegc{max-height:none;overflow:visible;margin-top:4px}
+  .pl2 .pest .estcab{position:static;margin:0;padding:0 0 6px}
   .pl2 .pest .estcab > .esttab{justify-content:flex-end}
   .pl2 .pest .estcab h3{display:none}
-  .pl2 .pest .estscroll{overflow:visible}
-  .pl2 .pest .estscroll .t tfoot td{position:sticky;bottom:0;background:#fff;z-index:2}
-  .pl2 .pest .bar.apil{height:6px}
-  .pl2 .pest .tdbar .barlab .bl{gap:2px}
-  .pl2 .pest .estscroll .t td.tdbar{padding:2px 4px 2px 0}
   .pl2 .plis .lista .it{padding-top:6px;padding-bottom:6px}
   .pl2 .plis{flex:1 1 0;min-height:0;overflow:hidden}
   .pl2 .plis details.card{margin:0;padding:10px 12px}
-  /* La tabla de Estadísticas, en media pantalla: compacta, sin iconos en las barras y con las celdas en dos líneas si hace falta */
-  .pl2 .pest .estscroll .t .tdbar{width:22%;min-width:92px}
-  .pl2 .pest .tdbar .barlab img,.pl2 .pest .tdbar .barlab .avop{display:none}
-  .pl2 .pest .tdbar .barlab{padding:0 2px}
-  .pl2 .pest .tdbar .barlab .bn{font-size:11px}
-  .pl2 .pest .estscroll .t th:not(.tdbar){font-size:9.5px;padding:4px 1px;overflow-wrap:anywhere}
-  .pl2 .pest .estscroll .t td:not(.tdbar){font-size:11px;padding:3px 1px;white-space:normal}
-  .pl2 .pest .estscroll .tdlab img{width:18px;height:18px}
+  /* La tabla de Estadísticas, con la misma letra que el listado: si no cabe, se desplaza en los dos sentidos, con la fila de títulos,
+     la primera columna y los totales siempre a la vista. Con el listado plegado, ocupa todo el alto */
+  .pl2 .pest .estscroll{overflow:auto;max-height:calc(56vh - 150px);min-height:120px;overscroll-behavior:contain}
+  .pl2 .pder:has(.plis details.lis:not([open])) .pest .estscroll{max-height:calc(100vh - 300px)}
+  .pl2 .pest .estscroll .t{width:max-content;min-width:100%}
+  .pl2 .pest .estscroll .t .tdbar{width:auto;min-width:210px;padding:4px 8px 4px 0}
+  .pl2 .pest .estscroll .t th:not(.tdbar){font-size:13px;line-height:1.3;white-space:nowrap;overflow-wrap:normal;padding:6px 8px}
+  .pl2 .pest .estscroll .t td:not(.tdbar){font-size:15px;white-space:nowrap;padding:6px 8px}
+  .pl2 .pest .estscroll .t th.tdbar{font-size:13px}
+  .pl2 .pest .tdbar .barlab img,.pl2 .pest .tdbar .barlab .avop{display:inline-flex;width:28px;height:28px}
+  .pl2 .pest .tdbar .barlab .bn{font-size:15px;flex-wrap:wrap;gap:0 8px}
+  .pl2 .pest .tdbar .barlab .num{font-size:13px}
+  .pl2 .pest .estscroll .tdlab img{width:22px;height:22px}
+  .pl2 .pest .estscroll .t thead th{position:sticky;top:0;z-index:2;background:#fff}
+  .pl2 .pest .estscroll .t thead th.tdbar{left:0;z-index:3}
+  .pl2 .pest .estscroll .t tfoot td{position:sticky;bottom:0;background:#fff;z-index:2}
+  .pl2 .pest .estscroll .t tfoot td.tdbar{left:0;z-index:3}
 }
+/* «Inicio»: en las cabeceras de Estadísticas y del listado, el botón de descargar (CSV) y el de plegar, del mismo aspecto */
+.pl2 details.card > summary{display:flex;align-items:center;gap:10px}
+.pl2 .pest details.card > summary h2{font-size:16px;margin-right:auto}
+.pl2 details.card > summary::after{content:'';flex:none;width:40px;height:40px;box-sizing:border-box;margin:0;transform:none;border:1px solid var(--borde);border-radius:10px;
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%2316642f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 15l6-6 6 6'/%3E%3C/svg%3E") center no-repeat}
+.pl2 details.card:not([open]) > summary::after{transform:rotate(180deg)}
+/* «Inicio»: cabecera del mapa (título, pantalla completa y plegar), mapa plegado y secciones a pantalla completa */
+.pl2 .mcab{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex:none}
+.pl2 .mcab h2{font-size:16px;margin:0 auto 0 0}
+.pl2 .pmapa .leaflet-control.completo{display:none}
+.pl2.sinmapa .mcab{margin:0}
+.pl2.sinmapa .bpm svg{transform:rotate(180deg)}
+@media (max-width:900px),(max-height:559px){
+  .pl2 .bpm svg{transform:rotate(90deg)}
+  .pl2.sinmapa .bpm svg{transform:rotate(-90deg)}
+}
+@media (min-width:901px) and (min-height:560px){
+  .pl2.sinmapa{grid-template-columns:58px minmax(0,1fr)}
+  .pl2.sinmapa .pmapa{padding:8px;align-items:center}
+  .pl2.sinmapa .mcab{flex-direction:column;gap:8px}
+  .pl2.sinmapa .mcab .bpm{order:-1}
+  .pl2.sinmapa .mcab h2{margin:4px 0 0;writing-mode:vertical-rl;transform:rotate(180deg)}
+}
+.pl2 > .pmapa.grande,.pl2 .pder > .grande{position:fixed;inset:0;z-index:2400;margin:0;box-sizing:border-box;border-radius:0;background:var(--fondo);overflow:auto}
+.pl2 > .pmapa.grande{padding:12px;background:#fff;overflow:hidden}
+.pl2 > .pmapa.grande .mapa{flex:1 1 0;height:auto;min-height:0}
+.pl2 .pder > .grande{padding:12px}
+.pl2 .pder > .grande details.card{margin:0;min-height:100%;box-sizing:border-box}
+.pl2 .pder > .pest.grande details > .plegc{max-height:none;overflow:visible}
+.pl2 .pder > .pest.grande .estscroll{overflow:auto;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px)}
+.pl2 .pder > .plis.grande .lista.larga{overflow:auto}

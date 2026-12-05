@@ -125,7 +125,7 @@
       const rueda = m.options.scrollWheelZoom;
       if (completaEn === location.hash) { el.classList.add('completa'); document.body.style.overflow = 'hidden'; m.invalidateSize(); }
       const etiqueta = () => { const v = el.classList.contains('completa'); a.innerHTML = v ? ICO_SALIR : ICO_COMPLETA; a.title = v ? 'Salir de pantalla completa' : 'Mapa a pantalla completa'; a.setAttribute('aria-label', a.title);
-        if (!rueda) { if (v) m.scrollWheelZoom.enable(); else m.scrollWheelZoom.disable(); } };
+        if (!rueda) { if (v || el.closest('.grande')) m.scrollWheelZoom.enable(); else m.scrollWheelZoom.disable(); } };
       L.DomEvent.on(a, 'click', e => { L.DomEvent.preventDefault(e); const v = !el.classList.contains('completa'); completaEn = v ? location.hash : null; el.classList.toggle('completa', v); document.body.style.overflow = v ? 'hidden' : ''; etiqueta(); setTimeout(() => { if (mapaActual === m) m.invalidateSize(); }, 50); });
       m.on('resize', etiqueta); etiqueta();
       L.DomEvent.disableClickPropagation(c); return c; } });
@@ -556,9 +556,48 @@
       + '</div></details>';
   }
 
-  // Disposición de «Inicio» (Labores o Incidencias): mapa en toda la mitad izquierda; a la derecha, Estadísticas arriba y el listado debajo
-  const enInicio = (barra, leyenda, est, lista) => barra + '<div class="pl2"><div class="card pmapa"><div id="mapa" class="mapa" aria-label="Mapa de lo listado"></div>' + leyenda + '</div>'
-    + '<div class="pder"><div class="pest">' + est + '</div><div class="plis">' + lista + '</div></div></div>';
+  // Disposición de «Inicio» (Labores o Incidencias): mapa en toda la mitad izquierda; a la derecha, Estadísticas arriba y el listado debajo.
+  // Las tres secciones se pliegan y se pueden poner a pantalla completa; con el mapa plegado, Estadísticas y listado ocupan todo el ancho
+  const NOM_GR = { mapa: 'Mapa', est: 'Estadísticas', lis: 'Listado' };
+  const rotuloGr = (k, v) => v ? 'Salir de pantalla completa' : NOM_GR[k] + ' a pantalla completa';
+  const botonGr = k => { const v = S().grande === k, t = rotuloGr(k, v); return '<button type="button" class="ico" data-gr="' + k + '" title="' + t + '" aria-label="' + t + '">' + (v ? ICO_SALIR : ICO_COMPLETA) + '</button>'; };
+  const clGr = k => S().grande === k ? ' grande' : '';
+  const ICO_LADO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+  const enInicio = (barra, leyenda, est, lista) => {
+    const sin = !!(S().plegadas || {}).pmapa, t = sin ? 'Desplegar el mapa' : 'Plegar el mapa';
+    return barra + '<div class="pl2' + (sin ? ' sinmapa' : '') + '"><div class="card pmapa' + clGr('mapa') + '"><div class="mcab"><h2>Mapa</h2>' + botonGr('mapa')
+      + '<button type="button" class="ico bpm" data-pmapa title="' + t + '" aria-label="' + t + '" aria-expanded="' + !sin + '">' + ICO_LADO + '</button></div>'
+      + (sin ? '' : '<div id="mapa" class="mapa" aria-label="Mapa de lo listado"></div>' + leyenda) + '</div>'
+      // La cabecera de Estadísticas lleva, como la del listado, los botones de descargar en CSV y de pantalla completa
+      + '<div class="pder"><div class="pest' + clGr('est') + '">' + est.replace('<h2>Estadísticas</h2></summary>', '<h2>Estadísticas</h2><button type="button" class="ico" id="bCsvEst" title="Descargar la tabla de Estadísticas (CSV para Excel)" aria-label="Descargar la tabla de Estadísticas en CSV">' + ICO_EXP + '</button>' + botonGr('est') + '</summary>')
+      + '</div><div class="plis' + clGr('lis') + '">' + lista.replace('</summary>', botonGr('lis') + '</summary>') + '</div></div></div>';
+  };
+  // Pone a pantalla completa la sección elegida (S.grande) sin repintar: el mapa conserva su encuadre y las tablas, su desplazamiento
+  G.aplicarGrande = () => {
+    const g = S().grande;
+    [['mapa', '.pl2 .pmapa'], ['est', '.pl2 .pest'], ['lis', '.pl2 .plis']].forEach(([k, q]) => {
+      const x = document.querySelector(q); if (!x) return;
+      x.classList.toggle('grande', g === k);
+      const b = x.querySelector('[data-gr]'); if (b) { b.innerHTML = g === k ? ICO_SALIR : ICO_COMPLETA; b.title = rotuloGr(k, g === k); b.setAttribute('aria-label', b.title); }
+    });
+    if (!document.querySelector('.pl2')) return;
+    document.body.style.overflow = g ? 'hidden' : '';
+    const m = mapaActual; if (!m || !document.querySelector('.pl2 .pmapa #mapa')) return;
+    setTimeout(() => { if (mapaActual !== m) return; m.invalidateSize(); if (!m.options.scrollWheelZoom) { if (g === 'mapa') m.scrollWheelZoom.enable(); else m.scrollWheelZoom.disable(); } }, 90);
+  };
+
+  // Exportar a Excel (CSV) la tabla de Estadísticas tal como se ve: mismas filas, columnas, orden y valores, con la fila de totales
+  G.exportarEst = () => {
+    const t = document.querySelector('.pest .estscroll table'); if (!t) return;
+    const cel = v => { let x = String(v).replace(/[▲▼]/g, '').replace(/ · por (nombre|fecha)/, '').trim(); if (x === '—') x = ''; if (/^[=+\-@]/.test(x) && !/^-?\d/.test(x)) x = "'" + x; return /[";\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+    // La columna de las barras no se exporta: el nombre de cada fila está en la columna oculta de al lado
+    const filas = Array.from(t.rows).map(tr => Array.from(tr.cells).filter(c => !c.classList.contains('tdbar'))
+      .map(c => cel(c.tagName === 'TH' && /^c:/.test(c.dataset.sord || c.dataset.isord || '') ? c.title.replace('Ordenar por ', '') : c.textContent)).join(';'));
+    const p = G.periodo(), a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + filas.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'estadisticas_' + (t.closest('[data-pleg="ires"]') ? 'incidencias' : 'labores') + '_' + p[0] + (p.length > 1 ? '_' + p[p.length - 1] : '') + '.csv';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
 
   // panel: la disposición de «Inicio» (mismos datos, filtros y selección)
   function incidencias(panel) {

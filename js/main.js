@@ -153,7 +153,7 @@
     if (hueco) {
       const d = hueco.querySelector('details.lis'), li = d && d.querySelector('.lista.larga'); if (!li) return;
       li.style.height = li.style.maxHeight = li.style.minHeight = '';
-      if (!d.open || !matchMedia('(min-width:901px) and (min-height:560px)').matches) return;
+      if (!d.open || !(hueco.classList.contains('grande') || matchMedia('(min-width:901px) and (min-height:560px)').matches)) return;
       const alto = Math.max(80, hueco.getBoundingClientRect().bottom - li.getBoundingClientRect().top - parseFloat(getComputedStyle(d).paddingBottom) - 2) + 'px';
       li.style.height = li.style.maxHeight = alto; li.style.minHeight = '0';
       return;
@@ -213,6 +213,7 @@
     medirCab();
     $('#main').classList.toggle('cargando', S.cargando && !!S.data);
     if (hayMapa && document.getElementById('mapa') && window.L) v.post();
+    G.aplicarGrande();
     ['#chkTodas', '#chkTodasL'].forEach(x => { const ct = $(x); if (ct) ct.indeterminate = ct.dataset.ind === '1'; });
     G.carrusel();
     alinearEst();
@@ -272,7 +273,16 @@
     render();
   }
 
-  function ruta() { const v = (location.hash || '#inicio').slice(1); S.vista = G.vistas[v] ? v : 'inicio'; render(); }
+  function ruta() { const v = (location.hash || '#inicio').slice(1); S.vista = G.vistas[v] ? v : 'inicio'; S.grande = null; render(); }
+  function ponerGrande(k) {
+    S.grande = k;
+    if (k === 'mapa' && S.plegadas.pmapa) { S.plegadas.pmapa = false; return render(); }
+    const d = k && k !== 'mapa' && $(k === 'est' ? '.pl2 .pest details' : '.pl2 .plis details');
+    if (d && !d.open) d.open = true; // el evento «toggle» recuerda que ya no está plegada
+    G.aplicarGrande(); igualarListado();
+  }
+  // Escape quita la pantalla completa de una sección (si no está sirviendo para cerrar otra cosa: filtros, calendario…)
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.grande && !G.filtroAbierto && !S.cal) ponerGrande(null); }, true);
   window.addEventListener('hashchange', ruta);
 
   document.addEventListener('click', e => {
@@ -288,7 +298,7 @@
       return;
     }
     if (S.cal && !e.target.closest('.cal')) { S.cal = null; pintarCal(); }
-    const t = e.target.closest('[data-modo],[data-inc],[data-ir],[data-demo],[data-adj],[data-carr],[data-est],[data-lab],[data-flab],[data-fcel],[data-svis],[data-sval],[data-femp],[data-sord],[data-ftipo],[data-fcei],[data-isvis],[data-isval],[data-isord],[data-ini],#bSeg,#bAct,#bProbar,#bCsv,#bCsvL'); if (!t) return;
+    const t = e.target.closest('[data-modo],[data-inc],[data-ir],[data-demo],[data-adj],[data-carr],[data-est],[data-lab],[data-flab],[data-fcel],[data-svis],[data-sval],[data-femp],[data-sord],[data-ftipo],[data-fcei],[data-isvis],[data-isval],[data-isord],[data-ini],[data-gr],[data-pmapa],#bCsvEst,#bSeg,#bAct,#bProbar,#bCsv,#bCsvL'); if (!t) return;
     if (t.dataset.modo) { S.modo = t.dataset.modo; cargar(false); }
     else if (t.dataset.ini) { S.ini = t.dataset.ini; S.incMsg = null; render(); }
     else if (t.dataset.est) {
@@ -319,6 +329,10 @@
     else if (t.dataset.isval) { S.isval = t.dataset.isval; render(); }
     else if (t.dataset.isord) { const k = t.dataset.isord, o = S.isord || { k: 'n', dir: -1 }; S.isord = { k, dir: o.k === k ? -o.dir : -1 }; render(); }
     else if (t.id === 'bCsvL') G.exportarLab();
+    else if (t.id === 'bCsvEst') G.exportarEst();
+    // «Inicio»: pantalla completa de una sección (otra pulsación la quita; si estaba plegada, se despliega) y plegado del mapa
+    else if (t.dataset.gr) ponerGrande(S.grande === t.dataset.gr ? null : t.dataset.gr);
+    else if ('pmapa' in t.dataset) { S.plegadas.pmapa = !S.plegadas.pmapa; if (S.plegadas.pmapa && S.grande === 'mapa') S.grande = null; render(); }
     else if (t.dataset.ir) { S.emp = t.dataset.emp || ''; }
     else if (t.dataset.demo) { S.cfg.demo = true; guardarCfg(S.cfg); cargar(true); }
     // Actualizar: vuelve a leer los datos y deja filtros, búsquedas, ordenaciones y selectores (también los del mapa) como al abrir el panel
@@ -331,6 +345,8 @@
     const d = e.target; if (!d.dataset || !d.dataset.pleg) return;
     const k = d.dataset.pleg, plegada = !d.open; if (!!S.plegadas[k] === plegada) return;
     S.plegadas[k] = plegada;
+    // Plegar una sección que está a pantalla completa la devuelve a su sitio
+    if (plegada && ((S.grande === 'est' && (k === 'lres' || k === 'ires')) || (S.grande === 'lis' && (k === 'llis' || k === 'ilis')))) { S.grande = null; G.aplicarGrande(); }
     if (((k === 'mapa' || k === 'lmapa') && !plegada) || k === 'llis' || k === 'ilis') render(); // el mapa se vuelve a pintar con su nuevo tamaño (al plegar el listado ocupa todo el ancho)
     if ((k === 'lres' || k === 'ires') && !plegada) alinearEst();
   }, true);
