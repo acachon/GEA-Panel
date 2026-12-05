@@ -556,7 +556,12 @@
       + '</div></details>';
   }
 
-  function incidencias() {
+  // Disposición de «Inicio» (Labores o Incidencias): mapa en toda la mitad izquierda; a la derecha, Estadísticas arriba y el listado debajo
+  const enInicio = (barra, leyenda, est, lista) => barra + '<div class="pl2"><div class="card pmapa"><div id="mapa" class="mapa" aria-label="Mapa de lo listado"></div>' + leyenda + '</div>'
+    + '<div class="pder"><div class="pest">' + est + '</div><div class="plis">' + lista + '</div></div></div>';
+
+  // panel: la disposición de «Inicio» (mismos datos, filtros y selección)
+  function incidencias(panel) {
     const s = S(), D = s.data;
     const tipos = Array.from(new Set(D.inc.map(i => i.tipo))).sort((a, b) => a.localeCompare(b, 'es'));
     const l = G.incFiltradas(), sels = G.incSeleccionadas(), sel = sels[0], multi = sels.length > 1, enSel = new Set(sels.map(i => i.id));
@@ -576,7 +581,10 @@
       + (l.length > 1 ? '<input type="checkbox" class="selc" id="chkTodas" title="Seleccionar todas" aria-label="Seleccionar todas las incidencias"' + (todas ? ' checked' : '') + ' data-ind="' + (multi && !todas ? 1 : 0) + '">' : '')
       + '<h2>Listado Incidencias</h2><span class="chip c-gr num" aria-label="' + l.length + ' incidencias">' + l.length + '</span><span style="flex:1"></span>'
       + '<button type="button" class="ico" id="bCsv"' + (l.length ? '' : ' disabled') + ' title="' + (sels.length > 1 ? 'Exportar a Excel las ' + sels.length + ' incidencias seleccionadas' : 'Exportar a Excel la incidencia seleccionada') + ', con su seguimiento" aria-label="Exportar a Excel las incidencias seleccionadas">' + ICO_EXP + '</button></summary><div class="plegc">' + cuerpo + '</div></details>';
-    if (!l.length) return barra + msg + estH + '<div class="fila">' + ficha(vacio(D.inc.length ? 'Ninguna incidencia cumple los filtros.' : 'No hay incidencias en el periodo.')) + '</div>';
+    // Leyenda del mapa (la común): color de cada tipo del listado y qué indica el borde del triángulo
+    const leyInc = G.leyendaMapa({ tipos: Array.from(new Set(l.map(i => i.tipo))).sort((a, b) => a.localeCompare(b, 'es')), estados: true });
+    if (!l.length) { const nada = ficha(vacio(D.inc.length ? 'Ninguna incidencia cumple los filtros.' : 'No hay incidencias en el periodo.'));
+      return panel ? enInicio(barra + msg, leyInc, estH, nada) : barra + msg + estH + '<div class="fila">' + nada + '</div>'; }
 
     // Tipo: el icono de la app de registro con su nombre corto debajo, siempre del mismo ancho (nombre completo al pasar el ratón)
     // El número (con el color del tipo) es el mismo que lleva su triángulo en el mapa
@@ -587,6 +595,7 @@
       + '<span class="mini">' + (G.apuntes(i) ? '<i title="' + G.apuntes(i) + (G.apuntes(i) > 1 ? ' apuntes' : ' apunte') + ' de seguimiento" aria-label="Con seguimiento">' + ICO_SEG + '</i>' : '') + '</span>'
       // Fecha de la incidencia en una caja del color de su estado (ámbar pendiente, verde resuelta)
       + '<span class="chip num ' + (i.estado === 'Resuelta' ? 'c-ok' : 'c-av') + '" title="' + esc(i.estado || 'Pendiente') + '">' + G.diaCorto(i.dia) + '</span></div>';
+    if (panel) return enInicio(barra + msg, leyInc, estH, ficha('<div class="lista larga">' + l.map(item).join('') + '</div>'));
     // Adjuntos de la selección (de todas si hay varias): miniatura de las fotos (si Drive la da) e icono para vídeos y audios;
     // con varias, delante del icono va el número de su incidencia en el listado. Al pulsar se abren en el visor.
     const va = G.adjsSeleccion(), todosAdj = sels.flatMap(i => (i.adjuntos || []).map(a => ({ a, i, n: l.indexOf(i) + 1 })));
@@ -652,7 +661,7 @@
   const ICO_GMAPS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
   function miniMapa() {
     const el = document.getElementById('mapa'), l = G.incFiltradas(), sels = G.incSeleccionadas().filter(i => i.lat != null), sel = sels[0];
-    if (!el || !sel) return;
+    if (!el || (!sel && !el.closest('.pl2'))) return; // en «Inicio» el mapa se ve siempre
     const enSel = new Set(sels.map(i => i.id));
     G.destruirMapa();
     if (el.closest("details:not([open])")) return; // Sección «Mapa» plegada: se pinta al desplegarla
@@ -668,12 +677,12 @@
         .bindTooltip((k + 1) + '. ' + esc(i.tipo) + ' · ' + esc(i.nombre) + ' · ' + G.diaCorto(i.dia))
         .on('click', e => { const o = e.originalEvent || {}; G.elegirInc(i.id, o.ctrlKey || o.metaKey || o.shiftKey); }).addTo(m);
     });
-    if (sels.length === 1 && sel.precision && sel.precision <= 200) L.circle([sel.lat, sel.lon], { radius: sel.precision, color: G.colorTipo(sel.tipo), weight: 1, fillOpacity: .15, interactive: false }).addTo(m);
+    if (sels.length === 1 && sel && sel.precision && sel.precision <= 200) L.circle([sel.lat, sel.lon], { radius: sel.precision, color: G.colorTipo(sel.tipo), weight: 1, fillOpacity: .15, interactive: false }).addTo(m);
     sels.forEach(i => {
       const k = l.indexOf(i) + 1;
       L.marker([i.lat, i.lon], { zIndexOffset: 1000, icon: triangulo(i, k, true) }).bindTooltip(k + '. ' + esc(i.tipo) + ' · ' + esc(i.nombre)).addTo(m);
     });
-    encuadrar(m, sels.map(i => [i.lat, i.lon]));
+    if (!encuadrar(m, sels.map(i => [i.lat, i.lon])) && !encuadrar(m, l.filter(i => i.lat != null).map(i => [i.lat, i.lon]))) m.setView(BASE, 15);
     setTimeout(() => { if (mapaActual === m) m.invalidateSize(); }, 80);
   }
 
@@ -754,7 +763,7 @@
   // Icono de la labor con su nombre corto debajo (como el tipo en Incidencias)
   const icoLab = L => '<span class="tipoico" title="' + esc(L.n) + '"><img alt="" src="' + G.iconoLabor(L) + '"><b>' + esc(G.laborCorta(L)) + '</b></span>';
 
-  // panel: la disposición de la pestaña «Labores 2» (mismos datos, filtros y selección)
+  // panel: la disposición de «Inicio» (mismos datos, filtros y selección)
   function labores(panel) {
     const s = S(), D = s.data, pl = s.plegadas || {};
     const plegable = (k, titulo, cuerpo, clase) => '<details class="pleg' + (clase ? ' ' + clase : '') + '" data-pleg="' + k + '"' + (pl[k] ? '' : ' open') + '><summary><h2>' + titulo + '</h2></summary><div class="plegc">' + cuerpo + '</div></details>';
@@ -853,10 +862,8 @@
       + '<h2>Listado Labores</h2><span class="chip c-gr num" aria-label="' + l.length + ' registros">' + l.length + '</span><span style="flex:1"></span>'
       + '<button type="button" class="ico" id="bCsvL"' + (l.length ? '' : ' disabled') + ' title="' + (multi ? 'Exportar a Excel los ' + sels.length + ' registros seleccionados' : 'Exportar a Excel el registro seleccionado') + '" aria-label="Exportar a Excel los registros seleccionados">' + ICO_EXP + '</button></summary><div class="plegc">' + cuerpo + '</div></details>';
     if (!D.acts.some(a => !a.L.jornada && !a.L.pausa)) return vacio('No hay labores registradas en el periodo.');
-    // «Labores 2»: mapa en toda la mitad izquierda; a la derecha, Estadísticas arriba y el listado debajo, todo a la vista
     const leyenda = G.leyendaMapa({ labores: Array.from(new Map(l.map(a => [a.L.k, a.L])).values()), pins: true });
-    const enPanel = lista => barra + '<div class="pl2"><div class="card pmapa"><div id="mapa" class="mapa" aria-label="Recorridos de las labores"></div>' + leyenda + '</div>'
-      + '<div class="pder"><div class="pest">' + resumenH + '</div><div class="plis">' + ficha(lista) + '</div></div></div>';
+    const enPanel = lista => enInicio(barra, leyenda, resumenH, ficha(lista));
     if (!l.length) return panel ? enPanel(vacio('Ningún registro cumple los filtros.')) : barra + resumenH + '<div class="fila">' + ficha(vacio('Ningún registro cumple los filtros.')) + '</div>';
 
     // Fila: casilla, número (con el color de la labor, el mismo que su recorrido en el mapa), icono de la labor, operario y horario,
@@ -963,7 +970,7 @@
     personal: { t: 'Jornales', f: personal },
     incidencias: { t: 'Incidencias', f: incidencias, post: miniMapa },
     labores: { t: 'Labores', f: () => labores(), post: mapaLab },
-    labores2: { t: 'Labores 2', f: () => labores(true), post: mapaLab },
+    inicio: { t: 'Inicio', f: () => S().ini === 'inc' ? incidencias(true) : labores(true), post: () => (S().ini === 'inc' ? miniMapa : mapaLab)() },
     config: { t: 'Configuración', f: config, sinDatos: true }
   };
 

@@ -532,7 +532,7 @@ details.card.pleg.sec:not([open]) .arbolb{display:none}
 .seg .segsel.on{background:var(--olivo)}
 .seg .segsel.on select{color:#fff}
 .seg .segsel.on select option{color:var(--tinta);background:#fff}
-/* «Labores 2»: arriba, título, fechas y filtros; debajo, el mapa en la mitad izquierda y, a la derecha, Estadísticas y el listado.
+/* «Inicio» (Labores o Incidencias): arriba, título, fechas y filtros; debajo, el mapa en la mitad izquierda y, a la derecha, Estadísticas y el listado.
    En escritorio todo cabe en la pantalla; en pantallas estrechas o muy bajas va una cosa debajo de otra */
 .pl2{display:flex;flex-direction:column;gap:12px;min-width:0}
 .pl2 .pmapa{display:flex;flex-direction:column;min-width:0}
@@ -549,7 +549,7 @@ details.card.pleg.sec:not([open]) .arbolb{display:none}
   .pl2 .pder{min-height:0}
   .pl2 .pest{flex:none}
   .pl2 .pest details.card{padding:10px 12px}
-  .pl2 .pest details[data-pleg="lres"] > .plegc{max-height:calc(56vh - 90px);margin-top:4px}
+  .pl2 .pest details:is([data-pleg="lres"],[data-pleg="ires"]) > .plegc{max-height:calc(56vh - 90px);margin-top:4px}
   .pl2 .pest .estcab{margin:0;padding:0 0 4px}
   .pl2 .pest .estcab > .esttab{justify-content:flex-end}
   .pl2 .pest .estcab h3{display:none}
