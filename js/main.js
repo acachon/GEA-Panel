@@ -41,8 +41,8 @@
       // Calendario: solo el icono (los días que se ven ya salen en el menú de la izquierda; aquí, en el globo)
       + '<div class="calw"><button type="button" class="ico calico" id="bCal" aria-haspopup="dialog" aria-expanded="' + !!S.cal + '" title="Elegir rango de fechas (ahora: ' + txtDias + ')" aria-label="Elegir rango de fechas · ahora ' + txtDias + '">' + ICO_CAL + '</button>' + (S.cal ? htmlCal() : '') + '</div>'
       + (D ? (ve() === 'incidencias' || ve() === 'labores' ? '' : '<label class="campo"><span>Empleado</span><select id="fEmp">' + opts(D.empleados.map(e => [e, e]), S.emp, 'Todos') + '</select></label>'
-        // Personal con varios días: KPI (con todos los empleados, el de la tabla y la línea de la gráfica; con uno, el de la línea) que muestra la matriz empleados × fecha, a la derecha del selector de Empleado
-        + (S.vista === 'personal' && p.length > 1 ? '<label class="campo"><span>KPI</span><select id="fKpi">' + G.KPIS_PERSONAL.map(k => '<option value="' + k.k + '"' + (k.k === S.kpi ? ' selected' : '') + '>' + k.n + '</option>').join('') + '</select></label>' : ''))
+        // Jornales: KPI de la gráfica (y, con varios días y todos los empleados, de la matriz empleados × fecha), a la derecha del selector de Empleado
+        + (S.vista === 'personal' ?'<label class="campo"><span>KPI</span><select id="fKpi">' + G.KPIS_PERSONAL.map(k => '<option value="' + k.k + '"' + (k.k === S.kpi ? ' selected' : '') + '>' + k.n + '</option>').join('') + '</select></label>' : ''))
         : '')
       // En Incidencias y Labores, Actualizar va en la fila de filtros (a la derecha de la lupa), porque también los restablece
       + (D && (D.acts.length || D.inc.length) && (ve() === 'incidencias' || ve() === 'labores') ? '' : G.botonAct()) + '</div></div>';
