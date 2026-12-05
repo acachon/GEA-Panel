@@ -330,7 +330,7 @@ details.pleg.lis > .plegc{margin-top:0}
 .estsel{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 /* Estadísticas de Labores: como mucho media pantalla; si hay más labores o jornaleros, se desplaza por dentro (barras y tabla a la vez,
    para que sigan alineadas) y en la otra mitad se ven el listado y el mapa */
-details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height:calc(50vh - 40px);overflow-y:auto;overscroll-behavior:contain}
+details:is([data-pleg="lres"],[data-pleg="jres"]) > .plegc,details[data-pleg="ires"] > .plegc{max-height:calc(50vh - 40px);overflow-y:auto;overscroll-behavior:contain}
 /* Listado de Labores plegado: su cabecera ocupa una línea y la ficha con el mapa, todo el ancho */
 .fila > details.pleg.lis:not([open]){flex:1 1 100% !important}
 /* Barra fija con cuatro filtros: la caja de Buscar puede estrecharse para que todo quepa en una línea */
@@ -419,35 +419,35 @@ details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height
 /* Estadísticas de Incidencias y Labores en escritorio: la tabla ocupa todo el ancho sin desplazarse en horizontal. La barra va dentro de la
    primera columna (en lugar de repetir el nombre al lado) y las cabeceras son compactas y pueden ocupar dos líneas */
 @media (min-width:901px){
-  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .fila > .estbar,:is(details[data-pleg="ires"],details[data-pleg="lres"]) .estcab > h3.estbar{display:none}
-  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .estscroll .t{width:100%}
-  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .estscroll .t .tdnom{display:none}
-  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .estscroll .t .tdbar{display:table-cell;width:26%;min-width:170px;white-space:normal;padding:3px 6px 3px 0}
-  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .estscroll .t th:not(.tdbar){white-space:normal;text-transform:none;letter-spacing:0;font-size:11.5px;line-height:1.25;padding:6px 3px;vertical-align:bottom}
-  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .estscroll .t td:not(.tdbar){padding:6px 3px}
-  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .estscroll .t th.ord .fl{width:8px;margin-left:1px}
-  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .estscroll .tdlab{flex-direction:column;align-items:flex-end;gap:2px}
-  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .estscroll .tdlab img{width:22px;height:22px}
-  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .tdbar .barlab{padding:2px 4px;gap:8px}
-  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .tdbar .barlab img,:is(details[data-pleg="ires"],details[data-pleg="lres"]) .tdbar .barlab .avop{width:28px;height:28px}
-  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .tdbar .barlab .bn{flex-wrap:wrap;gap:0 6px;font-size:12px}
-  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .tdbar .barlab .num{white-space:nowrap}
+  :is(details[data-pleg="ires"],details:is([data-pleg="lres"],[data-pleg="jres"])) .fila > .estbar,:is(details[data-pleg="ires"],details:is([data-pleg="lres"],[data-pleg="jres"])) .estcab > h3.estbar{display:none}
+  :is(details[data-pleg="ires"],details:is([data-pleg="lres"],[data-pleg="jres"])) .estscroll .t{width:100%}
+  :is(details[data-pleg="ires"],details:is([data-pleg="lres"],[data-pleg="jres"])) .estscroll .t .tdnom{display:none}
+  :is(details[data-pleg="ires"],details:is([data-pleg="lres"],[data-pleg="jres"])) .estscroll .t .tdbar{display:table-cell;width:26%;min-width:170px;white-space:normal;padding:3px 6px 3px 0}
+  :is(details[data-pleg="ires"],details:is([data-pleg="lres"],[data-pleg="jres"])) .estscroll .t th:not(.tdbar){white-space:normal;text-transform:none;letter-spacing:0;font-size:11.5px;line-height:1.25;padding:6px 3px;vertical-align:bottom}
+  :is(details[data-pleg="ires"],details:is([data-pleg="lres"],[data-pleg="jres"])) .estscroll .t td:not(.tdbar){padding:6px 3px}
+  :is(details[data-pleg="ires"],details:is([data-pleg="lres"],[data-pleg="jres"])) .estscroll .t th.ord .fl{width:8px;margin-left:1px}
+  :is(details[data-pleg="ires"],details:is([data-pleg="lres"],[data-pleg="jres"])) .estscroll .tdlab{flex-direction:column;align-items:flex-end;gap:2px}
+  :is(details[data-pleg="ires"],details:is([data-pleg="lres"],[data-pleg="jres"])) .estscroll .tdlab img{width:22px;height:22px}
+  :is(details[data-pleg="ires"],details:is([data-pleg="lres"],[data-pleg="jres"])) .tdbar .barlab{padding:2px 4px;gap:8px}
+  :is(details[data-pleg="ires"],details:is([data-pleg="lres"],[data-pleg="jres"])) .tdbar .barlab img,:is(details[data-pleg="ires"],details:is([data-pleg="lres"],[data-pleg="jres"])) .tdbar .barlab .avop{width:28px;height:28px}
+  :is(details[data-pleg="ires"],details:is([data-pleg="lres"],[data-pleg="jres"])) .tdbar .barlab .bn{flex-wrap:wrap;gap:0 6px;font-size:12px}
+  :is(details[data-pleg="ires"],details:is([data-pleg="lres"],[data-pleg="jres"])) .tdbar .barlab .num{white-space:nowrap}
 }
 /* Ventana de escritorio estrecha: sin iconos en las barras y letra algo menor, para que siga cabiendo */
 @media (min-width:901px) and (max-width:1100px){
-  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .estscroll .t .tdbar{min-width:120px}
-  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .tdbar .barlab img,:is(details[data-pleg="ires"],details[data-pleg="lres"]) .tdbar .barlab .avop{display:none}
-  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .estscroll .t th:not(.tdbar){font-size:10px;padding:6px 1px}
-  :is(details[data-pleg="ires"],details[data-pleg="lres"]) .estscroll .t td:not(.tdbar){font-size:12.5px;padding:6px 2px}
+  :is(details[data-pleg="ires"],details:is([data-pleg="lres"],[data-pleg="jres"])) .estscroll .t .tdbar{min-width:120px}
+  :is(details[data-pleg="ires"],details:is([data-pleg="lres"],[data-pleg="jres"])) .tdbar .barlab img,:is(details[data-pleg="ires"],details:is([data-pleg="lres"],[data-pleg="jres"])) .tdbar .barlab .avop{display:none}
+  :is(details[data-pleg="ires"],details:is([data-pleg="lres"],[data-pleg="jres"])) .estscroll .t th:not(.tdbar){font-size:10px;padding:6px 1px}
+  :is(details[data-pleg="ires"],details:is([data-pleg="lres"],[data-pleg="jres"])) .estscroll .t td:not(.tdbar){font-size:12.5px;padding:6px 2px}
   /* Labores lleva unidades en las celdas y más columnas por operario: algo más apretada */
-  details[data-pleg="lres"] .estscroll .t .tdbar{min-width:100px}
-  details[data-pleg="lres"] .estscroll .t th:not(.tdbar){font-size:9.5px;overflow-wrap:anywhere}
-  details[data-pleg="lres"] .estscroll .t td:not(.tdbar){font-size:11px;padding:6px 1px}
+  details:is([data-pleg="lres"],[data-pleg="jres"]) .estscroll .t .tdbar{min-width:100px}
+  details:is([data-pleg="lres"],[data-pleg="jres"]) .estscroll .t th:not(.tdbar){font-size:9.5px;overflow-wrap:anywhere}
+  details:is([data-pleg="lres"],[data-pleg="jres"]) .estscroll .t td:not(.tdbar){font-size:11px;padding:6px 1px}
 }
 /* Estadísticas en el móvil: la ficha ocupa unas tres cuartas partes de la pantalla y es la tabla la que se desplaza (en vertical y en
    horizontal), así sus dos barras de desplazamiento se ven siempre; la cabecera de la tabla y la primera columna quedan fijas */
 @media (max-width:900px){
-  details[data-pleg="lres"] > .plegc,details[data-pleg="ires"] > .plegc{max-height:none;overflow:visible}
+  details:is([data-pleg="lres"],[data-pleg="jres"]) > .plegc,details[data-pleg="ires"] > .plegc{max-height:none;overflow:visible}
   .estscroll{max-height:calc(70vh - 150px);max-height:calc(70dvh - 150px);min-height:160px;overflow:auto;overscroll-behavior:contain}
   .estscroll .t thead th{position:sticky;top:0;z-index:2;background:#fff}
   .estscroll .t thead th.tdbar{left:0;z-index:3}
@@ -550,7 +550,7 @@ details.card.pleg.sec:not([open]) .arbolb{display:none}
   .pl2 .pder{min-height:0}
   .pl2 .pest{flex:none;min-width:0}
   .pl2 .pest details.card{padding:10px 12px}
-  .pl2 .pest details:is([data-pleg="lres"],[data-pleg="ires"]) > .plegc{max-height:none;overflow:visible;margin-top:4px}
+  .pl2 .pest details:is(:is([data-pleg="lres"],[data-pleg="jres"]),[data-pleg="ires"]) > .plegc{max-height:none;overflow:visible;margin-top:4px}
   .pl2 .pest .estcab{position:static;margin:0;padding:0 0 6px}
   .pl2 .pest .estcab > .esttab{justify-content:flex-end}
   .pl2 .pest .estcab h3{display:none}
@@ -679,3 +679,33 @@ details.card.pleg.sec:not([open]) .arbolb{display:none}
 .leyenda .bordes svg{display:inline-block}
 /* Móvil estrecho: para que las tres entradas sigan cabiendo, los nombres largos van en dos líneas */
 @media (max-width:480px){#nav .menu{overflow:hidden}#nav .menu a.item{flex:1 1 auto;min-width:0;justify-content:center;white-space:normal;text-align:center;line-height:1.15;padding:3px 6px;font-size:13.5px}}
+/* «Panel de jornadas» */
+.somb{border-radius:4px;padding:0 3px}
+.somb.hret{background:#fce3c2}.somb.hfue{background:#e4f1bd}
+td[data-jcel]{cursor:pointer}
+.jtit{display:none;margin:0 0 6px}
+.jgraf{overflow:auto}
+.jextra{display:flex;justify-content:flex-end;margin-bottom:6px}
+.barra.fija.bjor > label.campo,.barra.fija.bjor > .filtrw{flex:0 1 180px;width:180px}
+@media (min-width:901px) and (min-height:560px){
+  .pl2 .jtit{display:block}
+  .pl2 .jgraf{max-height:calc(56vh - 130px);min-height:150px}
+}
+@media (max-width:600px){
+  .estcab .seg.svis{flex-wrap:nowrap}
+  .estcab .seg.svis button{padding-left:7px;padding-right:7px}
+  .barra.fija.bjor > label.campo,.barra.fija.bjor > .filtrw{flex:1 1 0;width:auto}
+  .barra.fija.bjor > label.campo > span{display:none}
+}
+@media (max-width:480px){#nav .menu{overflow-x:auto}#nav .menu a.item{min-width:min-content;font-size:12.5px;padding:3px 4px}}
+/* «Panel de jornadas»: que el listado conserve alto bajo las Estadísticas, y que en el móvil se lean los dos selectores */
+@media (min-width:901px) and (min-height:560px){
+  .pl2 .pder:has(.plis details.lis[open]) .pest:not(.grande) .estscroll:has(table),.pl2 .pder:has(.plis details.lis[open]) .pest:not(.grande) .jgraf{max-height:calc(50vh - 165px);min-height:110px}
+}
+@media (max-width:600px){
+  .barra.fija.bjor > label.campo{flex:1 1 0;padding:0 4px}
+  .barra.fija.bjor > label.campo select{font-size:13px}
+  .barra.fija.bjor > .filtrw{flex:0 0 auto}
+  .barra.fija.bjor > .filtrw > .filtrb{padding:0 8px}
+  .barra.fija.bjor .filtrb .flecha{display:none}
+}

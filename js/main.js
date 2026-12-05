@@ -7,8 +7,8 @@
   const guardarCfg = c => { try { localStorage.setItem(CLAVE_LS, JSON.stringify(c)); } catch (e) { /* sin almacenamiento: queda solo en memoria */ } };
 
   // Filtros, búsquedas, ordenaciones y selectores con su valor por defecto (el botón Actualizar los devuelve a estos valores)
-  const porDefectoVista = () => ({ emp: '', lab: '', tipo: '', est: '', q: '', lq: '', orden: 'fecha', lorden: 'fecha', svis: 'lab', sval: 'v', skpi: 'min', isvis: 'tipo', isval: 'v', iskpi: 'n', isord: { k: 'n', dir: -1 }, sord: { k: 'min', dir: -1 }, kpi: 'dur' });
-  const S = G.state = Object.assign({ vista: 'panel', ini: 'lab', modo: 'hoy', dia: hoy(), dias: [], cal: null, incSels: [], incAncla: null, labSels: [], labAncla: null }, porDefectoVista(), { plegadas: {}, incMsg: null, borrador: null, guardando: false, data: null, cargando: false, error: null, actualizado: null, cfg: leerCfg() });
+  const porDefectoVista = () => ({ emp: '', lab: '', tipo: '', est: '', q: '', lq: '', orden: 'fecha', lorden: 'fecha', svis: 'lab', sval: 'v', skpi: 'min', isvis: 'tipo', isval: 'v', iskpi: 'n', isord: { k: 'n', dir: -1 }, sord: { k: 'min', dir: -1 }, kpi: 'dur', jq: '', jorden: 'fecha', jest: '', jvis: 'res', jord: { k: 'dur', dir: -1 } });
+  const S = G.state = Object.assign({ vista: 'panel', ini: 'lab', modo: 'hoy', dia: hoy(), dias: [], cal: null, incSels: [], incAncla: null, labSels: [], labAncla: null, jorSels: [], jorAncla: null }, porDefectoVista(), { plegadas: {}, incMsg: null, borrador: null, guardando: false, data: null, cargando: false, error: null, actualizado: null, cfg: leerCfg() });
   const MAX_DIAS = 92; // días que se pueden elegir a la vez en el calendario
   const ultimos = n => { const h = hoy(); return Array.from({ length: n }, (_, i) => G.addDays(h, i - n + 1)); };
   G.periodo = () => {
@@ -30,7 +30,8 @@
 
   const ve = () => S.vista;
   // Pestañas con fila propia de filtros (y en ella el botón Actualizar)
-  const conFiltros = () => S.vista === 'panel';
+  const conFiltros = () => S.vista === 'panel' || S.vista === 'pjornadas';
+  const enJor = () => S.vista === 'pjornadas';
   // ¿Se están viendo incidencias en el Panel?
   const enInc = () => S.vista === 'panel' && S.ini === 'inc';
   // Selector de «Panel»: debajo del título, a la izquierda (ver .cabini en panel.css)
@@ -42,8 +43,8 @@
     const ddmm = k => k.split('-').reverse().slice(0, 2).join('/');
     const txtDias = p.length === 1 ? p[0].split('-').reverse().join('/') : seguidos ? ddmm(p[0]) + ' – ' + ddmm(p[p.length - 1]) : p.length + ' días';
     const opts = (lista, sel, vacio) => '<option value="">' + vacio + '</option>' + lista.map(x => '<option value="' + esc(x[0]) + '"' + (x[0] === sel ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join('');
-    const ini = S.vista === 'panel';
-    return '<div class="cab' + (ini ? ' cabini' : ' cabjor') + '"><div class="barra ctit"><h1>' + (ini ? 'Panel de ' + (S.ini === 'inc' ? 'Incidencias' : 'Labores') : v.t) + '</h1></div>' + selIni()
+    const ini = S.vista === 'panel' || S.vista === 'pjornadas';
+    return '<div class="cab' + (ini ? ' cabini' : ' cabjor') + '"><div class="barra ctit"><h1>' + (S.vista === 'panel' ? 'Panel de ' + (S.ini === 'inc' ? 'Incidencias' : 'Labores') : v.t) + '</h1></div>' + selIni()
       + '<div class="barra cper"><div class="seg">' + seg('hoy', 'Hoy') + seg('ayer', 'Ayer') + seg('7d', '7 <span class="dl">días</span>') + seg('30d', '30 <span class="dl">días</span>') + '</div>'
       // Calendario: solo el icono (los días que se ven ya salen en el menú de la izquierda; aquí, en el globo)
       + '<div class="calw"><button type="button" class="ico calico" id="bCal" aria-haspopup="dialog" aria-expanded="' + !!S.cal + '" title="Elegir rango de fechas (ahora: ' + txtDias + ')" aria-label="Elegir rango de fechas · ahora ' + txtDias + '">' + ICO_CAL + '</button>' + (S.cal ? htmlCal() : '') + '</div>'
@@ -215,7 +216,7 @@
     $('#main').classList.toggle('cargando', S.cargando && !!S.data);
     if (hayMapa && document.getElementById('mapa') && window.L) v.post();
     G.aplicarGrande();
-    ['#chkTodas', '#chkTodasL'].forEach(x => { const ct = $(x); if (ct) ct.indeterminate = ct.dataset.ind === '1'; });
+    ['#chkTodas', '#chkTodasL', '#chkTodasJ'].forEach(x => { const ct = $(x); if (ct) ct.indeterminate = ct.dataset.ind === '1'; });
     G.carrusel();
     alinearEst();
     vigilarFicha();
@@ -239,6 +240,8 @@
   };
   G.elegirInc = elegir(() => G.incFiltradas(), () => G.incSeleccionadas(), 'incSels', 'incAncla');
   G.elegirLab = elegir(() => G.labFiltradas(), () => G.labSeleccionadas(), 'labSels', 'labAncla');
+  G.elegirJor = elegir(() => G.jorIds(), () => G.jorElegidas(), 'jorSels', 'jorAncla');
+  const elegirTodasJor = filtro => { S.jorSels = filtro ? G.jorIds().map(j => j.id) : []; S.jorAncla = null; };
 
   // Seguimiento («Actualizar») de una o varias incidencias: a cada una se le añade el comentario, firmado con fecha y usuario,
   // y el estado elegido pasa a ser el suyo. El servicio guarda una incidencia por llamada: se envían una tras otra.
@@ -308,7 +311,7 @@
       return;
     }
     if (S.cal && !e.target.closest('.cal')) { S.cal = null; pintarCal(); }
-    const t = e.target.closest('[data-modo],[data-inc],[data-ir],[data-demo],[data-adj],[data-carr],[data-est],[data-lab],[data-flab],[data-fcel],[data-svis],[data-sval],[data-femp],[data-sord],[data-ftipo],[data-fcei],[data-isvis],[data-isval],[data-isord],[data-ini],[data-gr],[data-pmapa],#bCsvEst,#bSeg,#bAct,#bProbar,#bCsv,#bCsvL'); if (!t) return;
+    const t = e.target.closest('[data-modo],[data-inc],[data-ir],[data-demo],[data-adj],[data-carr],[data-est],[data-lab],[data-flab],[data-fcel],[data-svis],[data-sval],[data-femp],[data-sord],[data-ftipo],[data-fcei],[data-isvis],[data-isval],[data-isord],[data-ini],[data-gr],[data-pmapa],[data-jor],[data-jvis],[data-jord],[data-jcel],#bCsvJ,#bCsvEst,#bSeg,#bAct,#bProbar,#bCsv,#bCsvL'); if (!t) return;
     if (t.dataset.modo) { S.modo = t.dataset.modo; cargar(false); }
     else if (t.dataset.ini) { S.ini = t.dataset.ini; S.incMsg = null; render(); }
     else if (t.dataset.est) {
@@ -330,7 +333,7 @@
     else if (t.dataset.sval) { S.sval = t.dataset.sval; render(); }
     // Ordenar la tabla de Estadísticas por una columna: la primera vez, de mayor a menor; otra vez, al revés
     else if (t.dataset.sord) { const k = t.dataset.sord, o = S.sord || { k: 'min', dir: -1 }; S.sord = { k, dir: o.k === k ? -o.dir : -1 }; render(); }
-    else if (t.dataset.femp) { S.emp = S.emp === t.dataset.femp ? '' : t.dataset.femp; if (enInc()) elegirTodasInc(S.emp); else elegirTodosLab(S.emp); render(); }
+    else if (t.dataset.femp) { S.emp = S.emp === t.dataset.femp ? '' : t.dataset.femp; if (enJor()) elegirTodasJor(S.emp); else if (enInc()) elegirTodasInc(S.emp); else elegirTodosLab(S.emp); render(); }
     else if (t.dataset.fcel) { const [emp, lab] = t.dataset.fcel.split('|'), igual = S.emp === emp && S.lab === lab; S.emp = igual ? '' : emp; S.lab = igual ? '' : lab; render(); }
     // Estadísticas de Incidencias: barra de un tipo, celda operario|tipo, selectores Tipos/Operarios y Número/%, y orden por columna
     else if (t.dataset.ftipo) { S.tipo = S.tipo === t.dataset.ftipo ? '' : t.dataset.ftipo; S.incMsg = null; elegirTodasInc(S.tipo); render(); }
@@ -338,6 +341,11 @@
     else if (t.dataset.isvis) { S.isvis = t.dataset.isvis; render(); }
     else if (t.dataset.isval) { S.isval = t.dataset.isval; render(); }
     else if (t.dataset.isord) { const k = t.dataset.isord, o = S.isord || { k: 'n', dir: -1 }; S.isord = { k, dir: o.k === k ? -o.dir : -1 }; render(); }
+    else if (t.dataset.jor) G.elegirJor(t.dataset.jor, e.target.classList.contains('selc') || e.ctrlKey || e.metaKey, e.shiftKey);
+    else if (t.dataset.jcel) G.elegirJor(t.dataset.jcel, e.ctrlKey || e.metaKey, false);
+    else if (t.dataset.jvis) { S.jvis = t.dataset.jvis; render(); }
+    else if (t.dataset.jord) { const k = t.dataset.jord, o = S.jord; S.jord = { k, dir: o.k === k ? -o.dir : -1 }; render(); }
+    else if (t.id === 'bCsvJ') G.exportarJor();
     else if (t.id === 'bCsvL') G.exportarLab();
     else if (t.id === 'bCsvEst') G.exportarEst();
     // «Panel»: pantalla completa de una sección (otra pulsación la quita) y plegado del mapa.
@@ -357,12 +365,12 @@
     const k = d.dataset.pleg, plegada = !d.open; if (!!S.plegadas[k] === plegada) return;
     S.plegadas[k] = plegada;
     // Plegar una sección que está a pantalla completa la devuelve a su sitio
-    if (plegada && ((S.grande === 'est' && (k === 'lres' || k === 'ires')) || (S.grande === 'lis' && (k === 'llis' || k === 'ilis')))) { S.grande = S.replegar = null; G.aplicarGrande(); }
-    if (((k === 'mapa' || k === 'lmapa') && !plegada) || (k === 'pjmapa' && !plegada) || k === 'llis' || k === 'ilis') render(); // el mapa se vuelve a pintar con su nuevo tamaño (al plegar el listado ocupa todo el ancho)
+    if (plegada && ((S.grande === 'est' && (k === 'lres' || k === 'ires' || k === 'jres')) || (S.grande === 'lis' && (k === 'llis' || k === 'ilis' || k === 'jlis')))) { S.grande = S.replegar = null; G.aplicarGrande(); }
+    if (((k === 'mapa' || k === 'lmapa') && !plegada) || (k === 'pjmapa' && !plegada) || k === 'llis' || k === 'ilis' || k === 'jlis') render(); // el mapa se vuelve a pintar con su nuevo tamaño (al plegar el listado ocupa todo el ancho)
     if ((k === 'lres' || k === 'ires') && !plegada) alinearEst();
   }, true);
   // Mayús+clic en el listado elige un tramo: que no seleccione además el texto de las filas
-  document.addEventListener('mousedown', e => { if (e.shiftKey && e.target.closest('.it[data-inc],.it[data-lab]')) e.preventDefault(); });
+  document.addEventListener('mousedown', e => { if (e.shiftKey && e.target.closest('.it[data-inc],.it[data-lab],.it[data-jor]')) e.preventDefault(); });
   document.addEventListener('change', e => {
     const t = e.target;
     if (t.id === 'fEmp') { S.emp = t.value; render(); }
@@ -380,6 +388,9 @@
       if (t.value === 'operario') S.isvis = 'emp'; else if (t.value === 'tipo') S.isvis = 'tipo';
       render();
     }
+    else if (t.id === 'fJOrden') { S.jorden = t.value; render(); }
+    else if (t.id === 'fJEst') { S.jest = t.value; render(); }
+    else if (t.id === 'chkTodasJ') { elegirTodasJor(t.checked); render(); }
     else if (t.id === 'fLOrden') {
       // Igual que en Incidencias: la tabla de Estadísticas se ordena con el mismo criterio que el listado
       S.lorden = t.value;
@@ -393,7 +404,7 @@
   });
   // Filtrar: el botón abre o cierra la lista de criterios; se cierra al pulsar fuera o con Escape. «Quitar filtros» deja todos en «Todos»
   const abrirFiltro = v => { G.filtroAbierto = v; const p = $('.filtrp'), b = $('#bFiltrar'); if (p) p.hidden = !v; if (b) b.setAttribute('aria-expanded', v); };
-  const CAMPO_FILTRO = { fEmp: 'emp', fLab: 'lab', fTipo: 'tipo', fEst: 'est' };
+  const CAMPO_FILTRO = { fEmp: 'emp', fLab: 'lab', fTipo: 'tipo', fEst: 'est', fJEst: 'jest' };
   document.addEventListener('click', e => {
     if (e.target.closest('#bFiltrar')) return abrirFiltro(!G.filtroAbierto);
     if (e.target.closest('[data-filtrq]')) { document.querySelectorAll('.filtrp select').forEach(s => { S[CAMPO_FILTRO[s.id]] = ''; }); S.incMsg = null; return render(); }
@@ -407,18 +418,18 @@
     const id = b.dataset.lupa, n = $('#' + id); G.lupaAbierta[id] = true; b.parentNode.classList.add('abierto'); if (n) n.focus();
   });
   document.addEventListener('focusout', e => {
-    const t = e.target; if (t.id !== 'fBuscar' && t.id !== 'fBuscarL') return;
+    const t = e.target; if (!/^fBuscar[LJ]?$/.test(t.id)) return;
     // tras repintar mientras se escribe, la caja nueva vuelve a tener el foco: entonces sigue abierta
     setTimeout(() => { const n = $('#' + t.id); if (!n || n === document.activeElement || n.value) return; G.lupaAbierta[t.id] = false; n.parentNode.classList.remove('abierto'); }, 0);
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && (e.target.id === 'fBuscar' || e.target.id === 'fBuscarL') && !e.target.value) e.target.blur(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && /^fBuscar[LJ]?$/.test(e.target.id) && !e.target.value) e.target.blur(); });
   // Buscar en Incidencias: filtra mientras se escribe sin perder el cursor; la nota se guarda como borrador
   let tBuscar = null;
   document.addEventListener('input', e => {
     const t = e.target;
     if (t.id === 'incNota' || t.id === 'incEstado') S.borrador = { id: t.dataset.id, t: $('#incNota').value, est: $('#incEstado').value };
-    if (t.id !== 'fBuscar' && t.id !== 'fBuscarL') return;
-    const idB = t.id; S[idB === 'fBuscarL' ? 'lq' : 'q'] = t.value; clearTimeout(tBuscar);
+    if (!/^fBuscar[LJ]?$/.test(t.id)) return;
+    const idB = t.id; S[{ fBuscar: 'q', fBuscarL: 'lq', fBuscarJ: 'jq' }[idB]] = t.value; clearTimeout(tBuscar);
     tBuscar = setTimeout(() => {
       const pos = t.selectionStart; render();
       const n = $('#' + idB); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (err) { /* sin cursor */ } }
@@ -442,6 +453,6 @@
 
   // Refresco automático cada 2 minutos mientras se mira el día en curso
   // (no mientras se escribe una nota o una búsqueda, ni con el visor de adjuntos o el calendario abiertos)
-  setInterval(() => { if (!document.hidden && S.vista !== 'config' && !S.guardando && !S.cal && !document.querySelector('.visor') && !(document.activeElement && /^(incNota|fBuscar|fBuscarL)$/.test(document.activeElement.id)) && conectado() && G.periodo().includes(hoy())) cargar(false, true); }, 120000);
+  setInterval(() => { if (!document.hidden && S.vista !== 'config' && !S.guardando && !S.cal && !document.querySelector('.visor') && !(document.activeElement && /^(incNota|fBuscar|fBuscarL|fBuscarJ)$/.test(document.activeElement.id)) && conectado() && G.periodo().includes(hoy())) cargar(false, true); }, 120000);
   ruta(); cargar(false);
 })();

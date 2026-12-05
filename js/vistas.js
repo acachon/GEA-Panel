@@ -237,7 +237,10 @@
 
   /* ---------- Jornales ---------- */
   // Sección plegable de Jornales (tarjeta entera): se recuerda si está plegada en S.plegadas. extra = botones a la derecha del título
-  const secc = (k, titulo, cuerpo, extra) => '<details class="card pleg sec" data-pleg="' + k + '"' + ((S().plegadas || {})[k] ? '' : ' open') + ' style="min-width:0"><summary><h2>' + titulo + '</h2>' + (extra || '') + '</summary><div class="plegc">' + cuerpo + '</div></details>';
+  // sinSeccion(fn): las mismas tablas y gráficas sin su tarjeta plegable (para las Estadísticas del «Panel de jornadas»)
+  let suelta = false;
+  const sinSeccion = fn => { suelta = true; try { return fn(); } finally { suelta = false; } };
+  const secc = (k, titulo, cuerpo, extra) => suelta ? (extra ? '<div class="jextra">' + extra + '</div>' : '') + cuerpo : '<details class="card pleg sec" data-pleg="' + k + '"' + ((S().plegadas || {})[k] ? '' : ' open') + ' style="min-width:0"><summary><h2>' + titulo + '</h2>' + (extra || '') + '</summary><div class="plegc">' + cuerpo + '</div></details>';
   const cabKpis = () => G.KPIS_PERSONAL.map(K => '<th class="r" title="' + esc(K.d) + '">' + K.n + '</th>').join('');
   // Sombreado de Inicio, Fin y Duración según el horario de Configuración, con el mismo criterio que la gráfica:
   // naranja = empieza con retraso (hora de inicio + margen); verde lima = empieza antes de la hora de inicio o acaba después de la de fin.
@@ -296,12 +299,7 @@
     const filas = emps.map(e => ({ e, m: J.filter(j => j.emp === e) }));
     const tot = l => K.tot ? K.tot(l) : '—';
     const celda = j => j ? celdaKpi(K, j) : '<td class="r">—</td>';
-    // Gráfica con la media de todos los empleados de cada día (inicio, fin y duración medios)
-    const medDias = dias.map(d => {
-      const l = J.filter(j => j.dia === d); if (!l.length) return null;
-      const base = new Date(d + 'T00:00:00').getTime(), trab = media(l, j => j.trab);
-      return { dia: d, n: l.length, ini: base + media(l, j => minDia(j.ini)) * 60000, fin: base + media(l, j => minDia(j.fin)) * 60000, trab, jornal: trab >= (s.cfg.jornalH || 5) * 60 };
-    }).filter(Boolean);
+    const medDias = mediasDia(J, dias);
     return '<div style="display:flex;flex-direction:column;gap:16px;min-width:0">' + (s.kpi === 'todos' ? resumenKpis(J) : secc('ptab', K.n + ' por empleado y día', '<div class="nwscroll"><table class="t nw"><thead><tr><th>Empleado</th><th class="r">Total</th><th class="r" title="Media por jornada trabajada">Media</th>' + dias.map(d => '<th class="r">' + G.diaCorto(d) + '</th>').join('') + '</tr></thead><tbody>'
       + filas.map(r => '<tr><td><b>' + esc(r.e) + '</b></td><td class="r"><b>' + tot(r.m) + '</b></td><td class="r"><b>' + K.med(r.m) + '</b></td>' + dias.map(d => celda(r.m.find(x => x.dia === d))).join('') + '</tr>').join('')
       + '</tbody><tfoot><tr><td>' + (K.tot ? 'Total' : 'Media') + '</td><td class="r">' + tot(J) + '</td><td class="r">' + K.med(J) + '</td>' + dias.map(d => { const m = J.filter(j => j.dia === d); return '<td class="r">' + (m.length ? (K.tot ? K.tot(m) : K.med(m)) : '—') + '</td>'; }).join('') + '</tr></tfoot></table></div>' + (['ini', 'fin', 'dur'].includes(K.k) ? leySombra : '')))
@@ -379,6 +377,12 @@
     if (!encuadrar(m, b)) m.setView(BASE, 15);
     setTimeout(() => { if (mapaActual === m) m.invalidateSize(); }, 80);
   }
+  // Una «jornada» por día con la media de los empleados (inicio, fin y duración medios), para la gráfica
+  const mediasDia = (J, dias) => dias.map(d => {
+    const l = J.filter(j => j.dia === d); if (!l.length) return null;
+    const base = new Date(d + 'T00:00:00').getTime(), trab = media(l, j => j.trab);
+    return { dia: d, n: l.length, ini: base + media(l, j => minDia(j.ini)) * 60000, fin: base + media(l, j => minDia(j.fin)) * 60000, trab, jornal: trab >= (S().cfg.jornalH || 5) * 60 };
+  }).filter(Boolean);
   // Segunda tabla de Personal: columnas = todos los KPI; filas = meses › semanas (de lunes a domingo, partidas por el mes) › días, plegables.
   // Cada fila agrupa las jornadas de su periodo: el Total del KPI (o la Media si no tiene total, p. ej. Inicio y Fin).
   // Un día con una sola jornada muestra su valor tal cual. Lo desplegado se recuerda en G.kpiAbiertos (por defecto, los meses abiertos)
@@ -686,13 +690,13 @@
   // Exportar a Excel (CSV) la tabla de Estadísticas tal como se ve: mismas filas, columnas, orden y valores, con la fila de totales
   G.exportarEst = () => {
     const t = document.querySelector('.pest .estscroll table'); if (!t) return;
-    const cel = v => { let x = String(v).replace(/[▲▼]/g, '').replace(/ · por (nombre|fecha)/, '').trim(); if (x === '—') x = ''; if (/^[=+\-@]/.test(x) && !/^-?\d/.test(x)) x = "'" + x; return /[";\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+    const cel = v => { let x = String(v).replace(/[▲▼▸▾]/g, '').replace(/ · por (nombre|fecha)/, '').trim(); if (x === '—') x = ''; if (/^[=+\-@]/.test(x) && !/^-?\d/.test(x)) x = "'" + x; return /[";\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
     // La columna de las barras no se exporta: el nombre de cada fila está en la columna oculta de al lado
     const filas = Array.from(t.rows).map(tr => Array.from(tr.cells).filter(c => !c.classList.contains('tdbar'))
       .map(c => cel(c.tagName === 'TH' && /^c:/.test(c.dataset.sord || c.dataset.isord || '') ? c.title.replace('Ordenar por ', '') : c.textContent)).join(';'));
     const p = G.periodo(), a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + filas.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-    a.download = 'estadisticas_' + (t.closest('[data-pleg="ires"]') ? 'incidencias' : 'labores') + '_' + p[0] + (p.length > 1 ? '_' + p[p.length - 1] : '') + '.csv';
+    a.download = 'estadisticas_' + (t.closest('[data-pleg="ires"]') ? 'incidencias' : t.closest('[data-pleg="jres"]') ? 'jornadas' : 'labores') + '_' + p[0] + (p.length > 1 ? '_' + p[p.length - 1] : '') + '.csv';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
 
@@ -1091,6 +1095,170 @@
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
 
+  /* ---------- Panel de jornadas: la misma información que «Control jornadas» con la disposición y el manejo del «Panel de gestión»
+     (mapa a la izquierda con la ficha de lo elegido; a la derecha, Estadísticas y el listado) ---------- */
+  const ORDENES_JOR = { fecha: 'Fecha', operario: 'Operario', ini: 'Inicio', fin: 'Fin', dur: 'Duración', km: 'Distancia', ha: 'Superficie', extra: 'Extra' };
+  const ESTADOS_JOR = { jornal: 'Llega a jornal', corta: 'Incompleta', retraso: 'Con retraso', fuera: 'Fuera de horario', curso: 'En curso' };
+  const idJ = j => j.emp + '|' + j.dia;
+  const cumple = (j, e) => !e || (e === 'jornal' ? j.jornal : e === 'corta' ? !j.jornal && !enCursoJ(j) : e === 'curso' ? enCursoJ(j)
+    : e === 'retraso' ? (sombra('ini', j) || [])[0] === 'hret' : (sombra('ini', j) || [])[0] === 'hfue' || !!sombra('fin', j));
+  G.jorFiltradas = () => {
+    const s = S(), q = normal(s.jq).trim();
+    const l = G.jornadas(s.data, s.cfg, { emp: s.emp }).filter(j => cumple(j, s.jest) && (!q || normal([j.emp, G.diaLargo(j.dia), labsDe(j).map(nomLab).join(' ')].join(' ')).includes(q)));
+    const cmp = { operario: (a, b) => a.emp.localeCompare(b.emp, 'es'), ini: (a, b) => minDia(a.ini) - minDia(b.ini), fin: (a, b) => minDia(b.fin) - minDia(a.fin),
+      dur: (a, b) => b.trab - a.trab, km: (a, b) => b.km - a.km, ha: (a, b) => b.ha - a.ha, extra: (a, b) => b.extra - a.extra }[s.jorden];
+    // La más reciente primero; con otro criterio, dentro de cada grupo también la más reciente
+    return l.sort((a, b) => (cmp ? cmp(a, b) : 0) || b.dia.localeCompare(a.dia) || a.emp.localeCompare(b.emp, 'es'));
+  };
+  G.jorSeleccionadas = () => { const l = G.jorFiltradas(), q = S().jorSels || []; const v = l.filter(j => q.includes(idJ(j))); return v.length ? v : l.slice(0, 1); };
+  G.jorIds = () => G.jorFiltradas().map(j => ({ id: idJ(j) }));
+  G.jorElegidas = () => G.jorSeleccionadas().map(j => ({ id: idJ(j) }));
+
+  const conSombra = (k, j, texto) => { const x = sombra(k, j); return x ? '<span class="somb ' + x[0] + '" title="' + esc(x[1]) + '">' + texto + '</span>' : texto; };
+  const horarioJ = j => conSombra('ini', j, G.hhmm(j.ini)) + ' – ' + (enCursoJ(j) ? '--' : conSombra('fin', j, G.hhmm(j.fin)));
+  const chipJ = j => enCursoJ(j) ? '<span class="chip c-ok">En curso</span>' : j.jornal ? '<span class="chip c-ok">Jornal</span>' : '<span class="chip c-av">Incompleto</span>';
+
+  // Estadísticas: Resumen (un operario por fila, con todos los indicadores), Por día, Periodo (mes › semana › día) y Gráfica
+  function estadisticasJor(s, J) {
+    const pl = s.plegadas || {}, vis = ['res', 'dia', 'per', 'gra'].includes(s.jvis) ? s.jvis : 'res';
+    const K = G.KPIS_PERSONAL.find(k => k.k === s.kpi) || G.KPIS_PERSONAL.find(k => k.k === 'dur');
+    const dias = G.periodo(), C = J.slice().sort((a, b) => a.dia.localeCompare(b.dia) || a.emp.localeCompare(b.emp, 'es'));
+    const emps = Array.from(new Set(C.map(j => j.emp))).sort((a, b) => a.localeCompare(b, 'es'));
+    const celdaJ = (k, j) => j ? celdaKpi(k, j).replace('<td ', '<td data-jcel="' + esc(idJ(j)) + '" ') : '<td class="r">—</td>';
+    let titulo, cuerpo;
+    if (vis === 'res') {
+      const valor = (k, l) => k.tot ? suma(l, k.num) : media(l, k.num);
+      const ord = s.jord || { k: 'dur', dir: -1 };
+      const filas = emps.map(e => ({ e, m: C.filter(j => j.emp === e) }));
+      const OK = G.KPIS_PERSONAL.find(k => k.k === ord.k);
+      filas.sort((a, b) => (OK ? valor(OK, a.m) - valor(OK, b.m) : a.e.localeCompare(b.e, 'es')) * ord.dir || a.e.localeCompare(b.e, 'es'));
+      const total = filas.reduce((t, r) => t + valor(K, r.m), 0) || 1, max = Math.max(1e-9, ...filas.map(r => valor(K, r.m)));
+      const texto = l => K.tot ? K.tot(l) : K.med(l);
+      const barra = r => {
+        const v = valor(K, r.m), on = s.emp === r.e, ancho = Math.max(1.5, v / (K.tot ? total : max) * 100);
+        return '<button type="button" class="barlab' + (on ? ' on' : '') + '" data-femp="' + esc(r.e) + '" aria-label="' + (on ? 'Quitar el filtro de ' : 'Ver solo ') + esc(r.e) + '"><span class="avop" aria-hidden="true">' + esc(G.inicial(r.e)) + '</span>'
+          + '<span class="bl"><span class="bn"><b>' + esc(r.e) + '</b><span class="num">' + (K.tot ? G.fmtNum(v / total * 100, 0) + ' % · ' : '') + texto(r.m) + '</span></span>'
+          + '<span class="bar apil"><i style="width:' + (v ? ancho : 0) + '%"><span class="sg" style="flex:1 1 0;background:' + G.colorEmp(s.data.empleados, r.e) + '"></span></i></span></span></button>';
+      };
+      const th = k => { const on = ord.k === k.k; return '<th class="r ord' + (on ? ' on' : '') + '" data-jord="' + k.k + '" title="Ordenar por ' + esc(k.n.toLowerCase()) + '">' + k.n + '<i class="fl">' + (on ? (ord.dir < 0 ? '▼' : '▲') : '') + '</i></th>'; };
+      const celdas = (l, una) => G.KPIS_PERSONAL.map(k => una && l.length === 1 ? celdaJ(k, l[0]) : '<td class="r"' + (k.tot ? '' : ' title="Media por jornada"') + '>' + (k.tot ? k.tot(l) : k.med(l)) + '</td>').join('');
+      titulo = 'Resumen por operario · ' + K.n.toLowerCase();
+      cuerpo = '<div class="estscroll"><table class="t"><thead><tr><th class="tdbar">Operario · ' + K.n.toLowerCase() + '</th><th class="tdnom">Operario</th>' + G.KPIS_PERSONAL.map(th).join('') + '</tr></thead><tbody>'
+        + filas.map(r => '<tr><td class="tdbar">' + barra(r) + '</td><td class="tdnom"><b>' + esc(r.e) + '</b></td>' + celdas(r.m, true) + '</tr>').join('')
+        + '</tbody><tfoot><tr><td class="tdbar">Total</td><td class="tdnom">Total</td>' + celdas(C, false) + '</tr></tfoot></table></div>' + leySombra;
+    } else if (vis === 'dia') {
+      const cabD = '<th class="r">Total</th><th class="r" title="Media por jornada trabajada">Media</th>' + dias.map(d => '<th class="r">' + G.diaCorto(d) + '</th>').join('');
+      if (emps.length === 1) {
+        titulo = emps[0] + ' · KPI por día';
+        cuerpo = '<div class="estscroll"><table class="t nw"><thead><tr><th>KPI</th>' + cabD + '</tr></thead><tbody>'
+          + G.KPIS_PERSONAL.map(k => '<tr><td><b>' + k.n + '</b></td><td class="r"><b>' + (k.tot ? k.tot(C) : '—') + '</b></td><td class="r"><b>' + k.med(C) + '</b></td>' + dias.map(d => celdaJ(k, C.find(j => j.dia === d))).join('') + '</tr>').join('')
+          + '</tbody></table></div>' + leySombra;
+      } else {
+        const tot = l => K.tot ? K.tot(l) : '—';
+        titulo = K.n + ' por empleado y día';
+        cuerpo = '<div class="estscroll"><table class="t nw"><thead><tr><th>Empleado</th>' + cabD + '</tr></thead><tbody>'
+          + emps.map(e => { const m = C.filter(j => j.emp === e); return '<tr><td><b>' + esc(e) + '</b></td><td class="r"><b>' + tot(m) + '</b></td><td class="r"><b>' + K.med(m) + '</b></td>' + dias.map(d => celdaJ(K, m.find(j => j.dia === d))).join('') + '</tr>'; }).join('')
+          + '</tbody><tfoot><tr><td>' + (K.tot ? 'Total' : 'Media') + '</td><td class="r">' + tot(C) + '</td><td class="r">' + K.med(C) + '</td>' + dias.map(d => { const m = C.filter(j => j.dia === d); return '<td class="r">' + (m.length ? (K.tot ? K.tot(m) : K.med(m)) : '—') + '</td>'; }).join('') + '</tr></tfoot></table></div>'
+          + (['ini', 'fin', 'dur'].includes(K.k) ? leySombra : '');
+      }
+    } else if (vis === 'per') {
+      titulo = 'KPI por ' + (dias.length === 1 ? 'día' : 'mes, semana y día') + ' · ' + (emps.length === 1 ? emps[0] : 'todos los listados');
+      cuerpo = '<div class="estscroll">' + sinSeccion(() => arbolKpi(C, '', dias.length === 1)) + '</div>';
+    } else {
+      const uno = emps.length === 1;
+      titulo = 'Horario y ' + K.n.toLowerCase() + (dias.length === 1 ? ' por operario' : uno ? ' por día · ' + emps[0] : ' por día · media de los empleados');
+      cuerpo = '<div class="jgraf">' + sinSeccion(() => dias.length === 1 ? velas(C, dias, '', K, null, true) : uno ? velas(C, dias, '', K)
+        : velas(mediasDia(C, dias), dias, '', K, dias.map(d => { const l = C.filter(j => j.dia === d); return l.length ? media(l, K.num) : null; }))) + '</div>';
+    }
+    const selVis = '<div class="seg svis" role="group" aria-label="Ver">' + [['res', 'Resumen'], ['dia', 'Por día'], ['per', 'Periodo'], ['gra', 'Gráfica']].map(([k, t]) => '<button type="button" data-jvis="' + k + '" class="' + (vis === k ? 'on' : '') + '" aria-pressed="' + (vis === k) + '">' + t + '</button>').join('') + '</div>';
+    return '<details class="pleg card" data-pleg="jres"' + (pl.jres ? '' : ' open') + '><summary><h2>Estadísticas</h2></summary><div class="plegc"><div class="estcab"><div class="esttab"><h3 class="lbl">' + esc(titulo) + '</h3><span class="estsel">' + selVis + '</span></div></div>'
+      + '<div class="sub jtit">' + esc(titulo) + '</div>' + cuerpo + '</div></details>';
+  }
+
+  function panelJornadas() {
+    const s = S(), D = s.data, pl = s.plegadas || {};
+    const op = (v, t, a) => '<option value="' + esc(v) + '"' + (v === a ? ' selected' : '') + '>' + esc(t) + '</option>';
+    const barra = '<div class="barra fija bjor">'
+      + '<label class="campo"><span>Ordenar</span><select id="fJOrden" aria-label="Ordenar">' + Object.keys(ORDENES_JOR).map(k => op(k, ORDENES_JOR[k], s.jorden)).join('') + '</select></label>'
+      + '<label class="campo"><span>KPI</span><select id="fKpi" aria-label="KPI">' + op('todos', 'Todos', s.kpi) + G.KPIS_PERSONAL.map(k => op(k.k, k.n, s.kpi)).join('') + '</select></label>'
+      + filtrar([['Operario', 'fEmp', op('', 'Todos', s.emp) + D.empleados.map(e => op(e, e, s.emp)).join(''), s.emp],
+        ['Jornada', 'fJEst', op('', 'Todas', s.jest) + Object.keys(ESTADOS_JOR).map(k => op(k, ESTADOS_JOR[k], s.jest)).join(''), s.jest]])
+      + buscador('fBuscarJ', s.jq, 'Operario, día, labor…') + G.botonAct() + '</div>';
+    if (!G.jornadas(D, s.cfg, {}).length) return vacio('No hay jornadas en el periodo elegido.');
+    const l = G.jorFiltradas(), sels = G.jorSeleccionadas(), sel = sels[0], multi = sels.length > 1, enSel = new Set(sels.map(idJ));
+    const todas = l.length > 1 && sels.length === l.length;
+    const lista = cuerpo => '<details class="pleg card lis" data-pleg="jlis" style="flex:1.2 1 440px;min-width:0"' + (pl.jlis ? '' : ' open') + '><summary class="lcab">'
+      + (l.length > 1 ? '<input type="checkbox" class="selc" id="chkTodasJ" title="Seleccionar todas" aria-label="Seleccionar todas las jornadas"' + (todas ? ' checked' : '') + ' data-ind="' + (multi && !todas ? 1 : 0) + '">' : '')
+      + '<h2>Listado Jornadas</h2><span class="chip c-gr num" aria-label="' + l.length + ' jornadas">' + l.length + '</span><span style="flex:1"></span>'
+      + '<button type="button" class="ico" id="bCsvJ"' + (l.length ? '' : ' disabled') + ' title="Exportar a Excel las jornadas seleccionadas" aria-label="Exportar a Excel las jornadas seleccionadas">' + ICO_EXP + '</button></summary><div class="plegc">' + cuerpo + '</div></details>';
+    const enPanel = (cont, est, cab) => disposicion(barra, leyendaMarcas(l), est, lista(cont), cab);
+    if (!l.length) return enPanel(vacio('Ninguna jornada cumple los filtros.'), '');
+    const item = (j, k) => '<div class="it clic' + (enSel.has(idJ(j)) ? ' sel' : '') + '" data-jor="' + esc(idJ(j)) + '"><input type="checkbox" class="selc" aria-label="Seleccionar la jornada ' + (k + 1) + '"' + (enSel.has(idJ(j)) ? ' checked' : '') + '>'
+      + '<span class="nro num" style="background:' + G.colorEmp(D.empleados, j.emp) + '">' + (k + 1) + '</span>'
+      + '<div class="itx" style="flex:1;min-width:0"><div style="font-weight:700">' + esc(j.emp) + ' ' + chipJ(j) + '</div><div class="sub num">'
+      + [G.fmtNum(j.km, 2) + ' km', G.fmtNum(j.ha, 2) + ' ha', labsDe(j).length + (labsDe(j).length === 1 ? ' labor' : ' labores')].concat(j.incid ? [j.incid + ' incid.'] : []).map(t => '<span class="nw">' + t + '</span>').join(' · ') + '</div></div>'
+      + '<span class="lfh num" title="Fecha y horario inicio–fin"><b>' + G.diaCorto(j.dia) + '</b><span>' + horarioJ(j) + '</span></span>'
+      + '<span class="chip c-gr num" title="Duración">' + conSombra('dur', j, G.fmtMin(j.trab)) + '</span></div>';
+    // Ficha de lo elegido, encima del mapa: con varias jornadas, Inicio y Fin son la media y el resto, la suma
+    const uno = fn => new Set(sels.map(fn)).size === 1;
+    const dato = (t, v) => '<div><span class="sub">' + t + '</span><br><b class="num">' + v + '</b></div>';
+    const cabFicha = '<div><div class="barra" style="gap:8px"><span class="lbl">Jornada</span>' + (multi ? '' : chipJ(sel)) + '</div>'
+      + '<h2 style="font-size:20px;margin-top:6px">' + (multi ? sels.length + ' jornadas seleccionadas' : esc(sel.emp) + ' · ' + G.diaLargo(sel.dia)) + '</h2></div>'
+      + '<div class="datos">' + dato('Operario', uno(j => j.emp) ? esc(sel.emp) : new Set(sels.map(j => j.emp)).size + ' operarios') + dato('Fecha', uno(j => j.dia) ? G.diaCorto(sel.dia) : 'Varias')
+      + G.KPIS_PERSONAL.map(k => dato(multi && !k.tot ? k.n + ' (media)' : k.k === 'jornal' && !multi ? 'Jornal' : k.n, multi ? (k.tot ? k.tot(sels) : k.med(sels))
+        : k.k === 'jornal' ? (sel.jornal ? 'Sí' : 'No') : k.k === 'lab' ? esc(labsDe(sel).map(nomLab).join(', ') || '—') : conSombra(k.k, sel, k.ver(sel)))).join('') + '</div>';
+    return enPanel('<div class="lista larga">' + l.map(item).join('') + '</div>', estadisticasJor(s, l), cabFicha);
+  }
+
+  const leyendaMarcas = J => {
+    const V = marcasVistas(), muestra = (c, t) => '<span><i class="muestra" style="background:' + c + '"></i>' + t + '</span>';
+    return '<div class="leyenda">' + muestra(COL_MARCA.ok, 'En horario') + muestra(COL_MARCA.aviso, 'Retraso o fuera de horario') + muestra(COL_MARCA.corta, 'Duración inferior')
+      + (V.includes('fin') && J.some(enCursoJ) ? muestra(COL_MARCA.curso, 'En curso') : '')
+      + '<span class="bordes">' + (V.includes('ini') ? formaMarca(true, '#8b9488', '', 15) + 'Inicio ' : '') + (V.includes('fin') ? formaMarca(false, '#8b9488', '', 13) + 'Fin' : '') + '</span></div>';
+  };
+  // Mapa: las jornadas elegidas, con sus marcas grandes y la línea que une inicio y fin; las demás del listado, una marca pequeña y
+  // atenuada (clic: elegir solo esa; Ctrl/Mayús+clic: sumarla). El KPI «Inicio» o «Fin» deja solo esas marcas
+  function mapaPJ() {
+    const el = document.getElementById('mapa'); if (!el) return;
+    G.destruirMapa();
+    const D = S().data, l = G.jorFiltradas(), sels = G.jorSeleccionadas(), enSel = new Set(sels.map(idJ)), V = marcasVistas();
+    const puntos = lj => lj.flatMap(j => { const x = extremos(D, j); return x ? V.map(k => x[k]) : []; });
+    const m = mapaBase(el, { rueda: false, titTodo: 'Ver en el mapa todo lo listado', puntos: () => puntos(G.jorFiltradas()), seleccion: () => puntos(sels),
+      lazo: poli => { const ids = G.jorFiltradas().filter(j => puntos([j]).some(p => dentro(p, poli))).map(idJ); if (ids.length) { S().jorSels = ids; S().jorAncla = null; G.render(); } return ids.length; } });
+    l.forEach((j, i) => {
+      const x = extremos(D, j); if (!x) return;
+      const n = i + 1, elegida = enSel.has(idJ(j)), curso = enCursoJ(j);
+      const globo = (que, hora, nota) => '<b>' + n + '. ' + que + ' · ' + esc(j.emp) + '</b><br>' + G.diaCorto(j.dia) + ' · ' + hora + '<br><span style="color:#5b6c5f">Duración:</span> ' + G.fmtMin(j.trab) + (nota ? '<br>' + nota : '');
+      const pin = (k, z) => {
+        const ini = k === 'ini', e = estadoMarca(j, k), w = elegida ? (ini ? 36 : 30) : (ini ? 26 : 22), h = ini ? Math.round(w * 32 / 36) : w;
+        L.marker(x[k], { zIndexOffset: (elegida ? 900 : 0) + z, opacity: elegida ? 1 : .6, icon: L.divIcon({ className: 'mk', html: formaMarca(ini, e.c, n, w), iconSize: [w, h], iconAnchor: [w / 2, ini ? Math.round(h * 2 / 3) : h / 2] }) })
+          .bindTooltip(globo(ini ? 'Inicio' : curso ? 'Última posición' : 'Fin', G.hhmm(ini ? j.ini : j.fin), e.t))
+          .on('click', ev => { const o = ev.originalEvent || {}; G.elegirJor(idJ(j), o.ctrlKey || o.metaKey || o.shiftKey); }).addTo(m);
+      };
+      if (!elegida) { pin(V[0], 0); return; }
+      if (V.length > 1) {
+        L.polyline([x.ini, x.fin], { color: '#fff', weight: 6, opacity: .8, interactive: false }).addTo(m);
+        L.polyline([x.ini, x.fin], { color: G.colorEmp(D.empleados, j.emp), weight: 3, dashArray: '4 7', interactive: false }).addTo(m);
+      }
+      if (V.includes('fin')) pin('fin', 0);
+      if (V.includes('ini')) pin('ini', 100);
+    });
+    if (!encuadrar(m, puntos(sels))) m.setView(BASE, 15);
+    setTimeout(() => { if (mapaActual === m) m.invalidateSize(); }, 80);
+  }
+
+  G.exportarJor = () => {
+    const todas = G.jorFiltradas(), l = G.jorSeleccionadas(), p = G.periodo();
+    const cel = v => { let t = String(v == null ? '' : v); if (/^[=+\-@]/.test(t) && !/^-?\d/.test(t)) t = "'" + t; return /[";\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+    const dec = n => Number(n || 0).toFixed(2).replace('.', ',');
+    const cab = ['Nº', 'Fecha', 'Operario', 'Inicio', 'Fin', 'Duración (min)', 'Duración', 'Pausas (min)', 'Distancia (km)', 'Superficie (ha)', 'Labores', 'Incidencias', 'Jornal', 'Extra (min)', 'En curso'];
+    const filas = l.map(j => [todas.findIndex(x => idJ(x) === idJ(j)) + 1, j.dia.split('-').reverse().join('/'), j.emp, G.hhmm(j.ini), G.hhmm(j.fin), Math.round(j.trab), G.fmtMin(j.trab), Math.round(j.pausa), dec(j.km), dec(j.ha),
+      labsDe(j).map(nomLab).join(', '), j.incid, j.jornal ? 'Sí' : 'No', Math.round(j.extra), enCursoJ(j) ? 'Sí' : 'No']);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + [cab].concat(filas).map(f => f.map(cel).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'jornadas_' + p[0] + (p.length > 1 ? '_' + p[p.length - 1] : '') + '.csv';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
   /* ---------- Configuración ---------- */
   function config() {
     const c = S().cfg;
@@ -1107,6 +1275,7 @@
 
   G.vistas = {
     personal: { t: 'Control jornadas', f: personal, post: mapaJor },
+    pjornadas: { t: 'Panel de jornadas', f: panelJornadas, post: mapaPJ },
     panel: { t: 'Panel', f: () => S().ini === 'inc' ? incidencias() : labores(), post: () => (S().ini === 'inc' ? miniMapa : mapaLab)() },
     config: { t: 'Configuración', f: config, sinDatos: true }
   };
