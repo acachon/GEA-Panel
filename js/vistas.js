@@ -137,51 +137,34 @@
   const avisoMapa = (m, t) => L.popup().setLatLng(m.getCenter()).setContent(t).openOn(m);
   // «Ver todo»: encuadra todo lo que da puntos() en ese momento (en Incidencias y Labores, todo lo listado, elegido o no)
   const botonVerTodo = (m, t, puntos) => [t, ICO_TODO, () => { if (!encuadrar(m, puntos())) avisoMapa(m, 'No hay nada con ubicación.'); }];
-  // Mapa de Incidencias y de Labores: fondo recordado, capas, pantalla completa, «Ver todo lo listado» y selección con polígono
-  function mapaListado(el, puntos, alElegir) {
-    const m = L.map(el, { scrollWheelZoom: false }); mapaActual = m;
-    const fondos = crearFondos();
-    let fondo = 'Aérea'; try { fondo = localStorage.getItem('gea.panel.fondo') || fondo; } catch (e) { /* sin almacenamiento */ }
-    (fondos[fondo] || fondos['Aérea']).addTo(m);
-    L.control.layers(fondos, null, { position: 'topright' }).addTo(m); pantallaCompleta(m, el);
-    botones(m, [botonVerTodo(m, 'Ver en el mapa todo lo listado', puntos)]);
-    lazo(m, el, alElegir);
-    return m;
-  }
-  function pintarMapa(el, D, f, capas) {
+  /* Base común de todos los mapas del panel (Inicio, Incidencias y Labores): mismos fondos (recordados), mismas capas del Catastro
+     (parcelas y cultivos, recordadas), pantalla completa, «Ir a mi ubicación», «Ver todo» y, si se pide, selección con polígono.
+     o = { puntos: () => [[lat, lon]…] para «Ver todo», titTodo, lazo: función que elige lo que cae en el polígono, rueda: zoom con la rueda } */
+  const leerLS = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const guardarLS = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } };
+  const ATR_CAT = '© <a href="https://www.sedecatastro.gob.es/" target="_blank" rel="noopener">Dirección General del Catastro</a>';
+  // Catastro: parcelas (con su referencia) y cultivos (subparcelas: cada recinto de cultivo dentro de la parcela, con su clave), sobre el fondo
+  const crearCatastro = () => [
+    ['Catastro (parcelas)', 'gea.panel.catastro', L.tileLayer.wms('https://ovc.catastro.meh.es/cartografia/INSPIRE/spadgcwms.aspx', { layers: 'CP.CadastralParcel', format: 'image/png', transparent: true, version: '1.1.1', minZoom: 13, maxZoom: 21, className: 'cat-lineas', attribution: ATR_CAT })],
+    ['Catastro (cultivos)', 'gea.panel.cultivos', L.tileLayer.wms('https://ovc.catastro.meh.es/Cartografia/WMS/ServidorWMS.aspx', { layers: 'SUBPARCE,TXTSUBPARCE', format: 'image/png', transparent: true, version: '1.1.1', minZoom: 14, maxZoom: 21, className: 'cat-lineas', attribution: ATR_CAT })]
+  ];
+  function mapaBase(el, o) {
     G.destruirMapa();
-    const m = L.map(el); mapaActual = m;
-    const { 'Aérea': aerea, 'Satélite': sat, 'Mapa': osm } = crearFondos();
-    const control = (pos, clase, crear) => {
-      const C = L.Control.extend({ options: { position: pos }, onAdd() { const c = L.DomUtil.create('div', clase); crear(c); L.DomEvent.disableClickPropagation(c); return c; } });
-      new C().addTo(m);
-    };
+    const m = L.map(el, { scrollWheelZoom: o.rueda !== false }); mapaActual = m;
+    // Fondo elegido: se recuerda en este navegador (por defecto, Aérea). Las líneas del Catastro son negras: sobre imagen se pintan en blanco
+    const fondos = crearFondos(); let fondo = leerLS('gea.panel.fondo'); if (!fondos[fondo]) fondo = 'Aérea';
+    fondos[fondo].addTo(m);
+    const tinta = n => el.classList.toggle('fondo-mapa', n === 'Mapa'); tinta(fondo);
+    const cat = crearCatastro(), sobre = {};
+    cat.forEach(([n, k, capa]) => { sobre[n] = capa; if (leerLS(k) === '1') capa.addTo(m); });
+    L.control.layers(fondos, sobre, { position: 'topright' }).addTo(m);
+    m.on('baselayerchange', e => { tinta(e.name); guardarLS('gea.panel.fondo', e.name); });
+    const marcar = (capa, v) => { const c = cat.find(x => x[2] === capa); if (c) guardarLS(c[1], v ? '1' : '0'); };
+    m.on('overlayadd', e => marcar(e.layer, true)); m.on('overlayremove', e => marcar(e.layer, false));
     pantallaCompleta(m, el);
     document.body.style.overflow = el.classList.contains('completa') ? 'hidden' : '';
-    // Fondo elegido: se recuerda en este navegador (por defecto, Aérea)
-    const fondos = { 'Aérea': aerea, 'Satélite': sat, 'Mapa': osm };
-    let fondo = 'Aérea'; try { fondo = localStorage.getItem('gea.panel.fondo') || fondo; } catch (e) { /* sin almacenamiento */ }
-    (fondos[fondo] || aerea).addTo(m);
-    // Catastro: parcelas (con su referencia) de la Dirección General del Catastro (WMS INSPIRE), como capa que se superpone al fondo
-    const catastro = L.tileLayer.wms('https://ovc.catastro.meh.es/cartografia/INSPIRE/spadgcwms.aspx', { layers: 'CP.CadastralParcel', format: 'image/png', transparent: true, version: '1.1.1', minZoom: 13, maxZoom: 21, className: 'cat-lineas',
-      attribution: '© <a href="https://www.sedecatastro.gob.es/" target="_blank" rel="noopener">Dirección General del Catastro</a>' });
-    let conCatastro = false; try { conCatastro = localStorage.getItem('gea.panel.catastro') === '1'; } catch (e) { /* sin almacenamiento */ }
-    if (conCatastro) catastro.addTo(m);
-    // Las líneas del Catastro son negras: sobre imagen aérea se pintan en blanco (en el mapa de calles, se dejan negras)
-    const tinta = n => el.classList.toggle('fondo-mapa', n === 'Mapa'); tinta(fondos[fondo] ? fondo : 'Aérea');
-    // Cultivos: subparcelas del Catastro (cada recinto de cultivo o aprovechamiento dentro de la parcela, con su clave de cultivo)
-    const cultivos = L.tileLayer.wms('https://ovc.catastro.meh.es/Cartografia/WMS/ServidorWMS.aspx', { layers: 'SUBPARCE,TXTSUBPARCE', format: 'image/png', transparent: true, version: '1.1.1', minZoom: 14, maxZoom: 21, className: 'cat-lineas',
-      attribution: '© <a href="https://www.sedecatastro.gob.es/" target="_blank" rel="noopener">Dirección General del Catastro</a>' });
-    let conCultivos = false; try { conCultivos = localStorage.getItem('gea.panel.cultivos') === '1'; } catch (e) { /* sin almacenamiento */ }
-    if (conCultivos) cultivos.addTo(m);
-    L.control.layers(fondos, { 'Catastro (parcelas)': catastro, 'Catastro (cultivos)': cultivos }, { position: 'topright' }).addTo(m);
-    m.on('baselayerchange', e => { tinta(e.name); try { localStorage.setItem('gea.panel.fondo', e.name); } catch (e2) { /* sin almacenamiento */ } });
-    const marca = (clave, v) => { try { localStorage.setItem(clave, v ? '1' : '0'); } catch (e) { /* sin almacenamiento */ } };
-    const claveDe = l => l === catastro ? 'gea.panel.catastro' : l === cultivos ? 'gea.panel.cultivos' : null;
-    m.on('overlayadd', e => { const k = claveDe(e.layer); if (k) marca(k, true); }); m.on('overlayremove', e => { const k = claveDe(e.layer); if (k) marca(k, false); });
-    const b = [], quien = a => (!f.emp || a.nombre === f.emp);
+    // Ir a mi ubicación (punto azul) y Ver todo
     const yo = L.layerGroup().addTo(m), aviso = t => avisoMapa(m, t);
-    // Ir a mi ubicación (punto azul) y Ver todo (encuadra recorridos, posiciones e incidencias dibujados)
     botones(m, [['Ir a mi ubicación actual', ICO_YO, () => {
       if (!('geolocation' in navigator)) { aviso('Este navegador no puede dar tu ubicación.'); return; }
       navigator.geolocation.getCurrentPosition(p => {
@@ -190,44 +173,66 @@
         L.circleMarker(pos, { radius: 8, color: '#fff', weight: 2, fillColor: '#1a73e8', fillOpacity: 1 }).bindTooltip('Estás aquí (±' + Math.round(p.coords.accuracy) + ' m)').addTo(yo);
         m.setView(pos, Math.max(m.getZoom(), 17));
       }, () => aviso('No se ha podido obtener tu ubicación.'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
-    }], botonVerTodo(m, 'Ver todo lo marcado en el mapa', () => b)]);
-    // Recorrido / Área (como en la pestaña Supervisor de la app): el recorrido son las líneas GPS y el área, el polígono más pequeño que contiene los puntos de cada actividad
+    }], botonVerTodo(m, o.titTodo || 'Ver todo lo marcado en el mapa', o.puntos)]);
+    if (o.lazo) lazo(m, el, o.lazo);
+    return m;
+  }
+  // Recorrido / Área (abajo a la izquierda, igual en todos los mapas): grupos = [[capa, () => visible]…]
+  function controlVista(m, grupos) {
+    const aplicar = () => grupos.forEach(([g, v]) => { if (v()) g.addTo(m); else m.removeLayer(g); });
+    const C = L.Control.extend({ options: { position: 'bottomleft' }, onAdd() {
+      const c = L.DomUtil.create('div', 'vistamapa');
+      [['recorrido', 'Recorrido'], ['area', 'Área']].forEach(([k, t]) => {
+        const bt = L.DomUtil.create('button', '', c); bt.type = 'button'; bt.textContent = t; bt.setAttribute('aria-pressed', verMapa[k]);
+        L.DomEvent.on(bt, 'click', e => { L.DomEvent.stop(e); verMapa[k] = !verMapa[k]; bt.setAttribute('aria-pressed', verMapa[k]); aplicar(); });
+      });
+      L.DomEvent.disableClickPropagation(c); return c; } });
+    new C().addTo(m); aplicar();
+  }
+  // Dibujo común: recorrido de una labor (línea de su color con borde blanco) y su área (polígono más pequeño que contiene sus puntos)
+  const trazo = (ll, c, tip, g) => { L.polyline(ll, { color: '#fff', weight: 9, opacity: .85, interactive: false }).addTo(g);
+    const p = L.polyline(ll, { color: c, weight: 5, opacity: 1 }); if (tip) p.bindTooltip(tip, { sticky: true }); return p.addTo(g); };
+  const areaDe = (ll, c, tip, g) => { const h = envolvente(ll); if (h.length < 3) return;
+    const p = L.polygon(h, { color: c, weight: 3, opacity: 1, fillColor: c, fillOpacity: .45 }); if (tip) p.bindTooltip(tip, { sticky: true }); p.addTo(g); };
+  // Leyenda bajo cualquier mapa (mismo formato en todas las pestañas): labores (línea de su color), tipos de incidencia (triángulo de su color),
+  // última posición y, a la derecha, inicio/fin de los recorridos o el borde de las incidencias pendientes/resueltas
+  G.leyendaMapa = o => '<div class="leyenda">'
+    + (o.labores || []).map(L => '<span><i class="lin" style="background:' + L.c + '"></i>' + esc(L.n) + '</span>').join('')
+    + (o.tipos || []).map(t => '<span>' + triSvg(G.colorTipo(t), '#fff', 14) + esc(t) + '</span>').join('')
+    + (o.posicion ? '<span><i class="pin" style="background:#4b5563"></i>Última posición</span>' : '')
+    + (o.pins || o.estados ? '<span class="bordes">' + (o.pins ? '<i class="pin ini"></i>Inicio <i class="pin fin"></i>Fin' : '') + (o.pins && o.estados ? ' · ' : '')
+      + (o.estados ? triSvg('#e4e7dd', '#fff', 14) + 'Pendiente ' + triSvg('#e4e7dd', '#111', 14) + 'Resuelta' : '') + '</span>' : '') + '</div>';
+  // Datos que dibuja el mapa de Inicio (también sirven para su leyenda)
+  const datosInicio = (D, f) => ({
+    acts: D.acts.filter(a => (!f.emp || a.nombre === f.emp) && !a.L.jornada && !a.L.pausa && (!f.lab || a.L.k === f.lab) && (D.pts.get(a.id) || []).length),
+    inc: D.inc.filter(i => i.lat != null && i.lon != null && (!f.emp || i.nombre === f.emp))
+  });
+  // Mapa de Inicio: recorridos y áreas de las labores, última posición de cada empleado e incidencias (con el mismo triángulo que en Incidencias)
+  function pintarMapa(el, D, f) {
+    if (!el) return;
+    const b = [], X = datosInicio(D, f);
+    const m = mapaBase(el, { puntos: () => b });
     const pol = L.layerGroup(), lin = L.layerGroup();
-    const aplicarVista = () => { [[pol, verMapa.area], [lin, verMapa.recorrido]].forEach(([g, v]) => { if (v) g.addTo(m); else m.removeLayer(g); }); };
-    control('bottomleft', 'vistamapa', c => [['recorrido', 'Recorrido'], ['area', 'Área']].forEach(([k, t]) => {
-      const bt = L.DomUtil.create('button', '', c); bt.type = 'button'; bt.textContent = t; bt.setAttribute('aria-pressed', verMapa[k]);
-      L.DomEvent.on(bt, 'click', e => { L.DomEvent.stop(e); verMapa[k] = !verMapa[k]; bt.setAttribute('aria-pressed', verMapa[k]); aplicarVista(); });
-    }));
-    aplicarVista();
-    D.acts.filter(a => quien(a) && (!f.lab || a.L.k === f.lab) && !(f.lab && a.L.jornada)).forEach(a => {
-      const l = (D.pts.get(a.id) || []).map(p => [p.lat, p.lon]); if (!l.length) return;
-      if (!a.L.jornada && !a.L.pausa) { const h = envolvente(l); if (h.length >= 3) L.polygon(h, { color: a.L.c, weight: 3, opacity: 1, fillColor: a.L.c, fillOpacity: .5, interactive: false }).addTo(pol); }
-      b.push(...l);
-      if (a.L.jornada ? !capas.jornada : !capas.recorridos) return;
-      L.polyline(l, { color: a.L.jornada ? '#ffffff' : a.L.c, weight: a.L.jornada ? 2 : 5, opacity: a.L.jornada ? .7 : .95, dashArray: a.L.jornada ? '2 7' : null })
-        .bindTooltip(esc(a.nombre) + ' · ' + esc(a.actividad) + ' · ' + G.hhmm(a.t)).addTo(lin);
+    X.acts.forEach(a => {
+      const l = D.pts.get(a.id).map(p => [p.lat, p.lon]), tip = esc(a.nombre) + ' · ' + esc(a.L.n) + ' · ' + G.hhmm(a.t);
+      areaDe(l, a.L.c, tip, pol); trazo(l, a.L.c, tip, lin); b.push(...l);
     });
-    if (capas.posicion) {
-      D.empleados.filter(e => !f.emp || e === f.emp).forEach(e => {
-        let u = null; D.acts.forEach(a => { if (a.nombre !== e || a.dia !== f.dia) return; const l = D.pts.get(a.id); if (l && l.length && (!u || l[l.length - 1].t > u.t)) u = l[l.length - 1]; });
-        if (!u) return;
-        const c = G.colorEmp(D.empleados, e);
-        L.marker([u.lat, u.lon], { icon: L.divIcon({ className: 'mk', html: '<div class="p" style="background:' + c + '">' + esc(G.inicial(e)) + '</div>', iconSize: [30, 30], iconAnchor: [15, 15] }) })
-          .bindTooltip(esc(e) + ' · ' + G.hhmm(u.t), { direction: 'top', offset: [0, -14] }).addTo(m);
-        b.push([u.lat, u.lon]);
-      });
-    }
-    if (capas.incidencias) {
-      D.inc.filter(i => i.lat != null && i.lon != null && (!f.emp || i.nombre === f.emp)).forEach(i => {
-        L.marker([i.lat, i.lon], { icon: L.divIcon({ className: 'mk', html: '<div class="i"></div>', iconSize: [26, 24], iconAnchor: [13, 22] }) })
-          .bindPopup('<b>' + esc(i.tipo) + '</b><br>' + esc(i.comentario) + '<br><span style="color:#5b6c5f">' + esc(i.nombre) + ' · ' + G.diaCorto(i.dia) + ' ' + G.hhmm(i.t) + '</span>').addTo(m);
-        b.push([i.lat, i.lon]);
-      });
-    }
+    controlVista(m, [[pol, () => verMapa.area], [lin, () => verMapa.recorrido]]);
+    D.empleados.filter(e => !f.emp || e === f.emp).forEach(e => {
+      let u = null; D.acts.forEach(a => { if (a.nombre !== e || a.dia !== f.dia) return; const l = D.pts.get(a.id); if (l && l.length && (!u || l[l.length - 1].t > u.t)) u = l[l.length - 1]; });
+      if (!u) return;
+      L.marker([u.lat, u.lon], { zIndexOffset: 800, icon: L.divIcon({ className: 'mk', html: '<div class="p" style="background:' + G.colorEmp(D.empleados, e) + '">' + esc(G.inicial(e)) + '</div>', iconSize: [30, 30], iconAnchor: [15, 15] }) })
+        .bindTooltip(esc(e) + ' · ' + G.hhmm(u.t), { direction: 'top', offset: [0, -14] }).addTo(m);
+      b.push([u.lat, u.lon]);
+    });
+    X.inc.forEach(i => {
+      L.marker([i.lat, i.lon], { zIndexOffset: 900, icon: triangulo(i, '', false) })
+        .bindPopup('<b>' + esc(i.tipo) + '</b><br>' + esc(i.comentario) + '<br><span style="color:#5b6c5f">' + esc(i.nombre) + ' · ' + G.diaCorto(i.dia) + ' ' + G.hhmm(i.t) + ' · ' + esc(i.estado) + '</span>').addTo(m);
+      b.push([i.lat, i.lon]);
+    });
     if (!encuadrar(m, b)) m.setView(BASE, 15);
     setTimeout(() => { if (mapaActual === m) m.invalidateSize(); }, 80);
   }
-  const capasPor = { recorridos: true, jornada: false, posicion: true, incidencias: true };
   const refDia = () => { const d = G.periodo(); return d[d.length - 1]; };
 
   /* ---------- Piezas comunes ---------- */
@@ -256,7 +261,8 @@
       ? kpi('En jornada ahora', est.filter(e => e.enCurso).length + ' <span style="font-size:16px;color:#5b6c5f">de ' + est.length + '</span>', est.filter(e => e.enCurso && !e.pausa && !e.sinSenal).length + ' activos · ' + est.filter(e => e.pausa).length + ' en pausa · ' + est.filter(e => e.sinSenal).length + ' sin señal')
       : kpi('Empleados con jornada', new Set(J.map(j => j.emp)).size, J.length + ' jornadas en el periodo');
     const labs = horasPorLabor(D, f), maxL = labs.length ? labs[0].min : 1;
-    const dias = G.periodo();
+    const dias = G.periodo(), X = datosInicio(D, f);
+    const leyInicio = G.leyendaMapa({ labores: Array.from(new Map(X.acts.map(a => [a.L.k, a.L])).values()), tipos: Array.from(new Set(X.inc.map(i => i.tipo))).sort((a, b) => a.localeCompare(b, 'es')), posicion: true, estados: X.inc.length > 0 });
     const porDia = dias.map(d => ({ d, n: J.filter(j => j.dia === d && j.jornal).length, ex: J.filter(j => j.dia === d).reduce((a, j) => a + j.extra, 0) })), maxN = Math.max(1, ...porDia.map(x => x.n));
     return '<div class="kpis">' + k1
       + kpi('Horas trabajadas', G.fmtMin(trab), J.length ? 'Media ' + G.fmtMin(trab / J.length) + ' por jornada' : 'Sin jornadas')
@@ -265,7 +271,7 @@
       + kpi('Incidencias', incs.length, incs.length ? incs.filter(i => i.estado !== 'Resuelta').length + ' pendientes · ' + incs.filter(i => i.estado === 'Resuelta').length + ' resueltas' : 'Ninguna en el periodo')
       + kpi('Jornales', jornales, 'Con ' + (s.cfg.jornalH) + ' h o más · ' + G.fmtMin(extra) + ' extra')
       + '</div>'
-      + '<div class="fila"><div class="card" style="flex:2 1 560px;min-width:0;display:flex;flex-direction:column;gap:10px"><div><h2>Posición y recorridos</h2></div><div id="mapa" class="mapa"></div></div>'
+      + '<div class="fila"><div class="card" style="flex:2 1 560px;min-width:0;display:flex;flex-direction:column;gap:10px"><div><h2>Posición y recorridos</h2></div><div id="mapa" class="mapa"></div>' + leyInicio + '</div>'
       + '<div style="flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:16px"><div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Personal · ' + G.diaCorto(dia) + '</h2><a href="#personal">Ver jornales →</a></div><div class="lista">'
       + (est.length ? est.map(e => '<div class="it"><span class="av" style="background:' + G.colorEmp(D.empleados, e.emp) + '">' + esc(G.inicial(e.emp)) + '</span><div style="flex:1;min-width:0"><div style="font-weight:700">' + esc(e.emp) + '</div><div class="sub">' + esc(e.act.actividad) + ' · desde ' + G.hhmm(e.desde) + (e.ult ? ' · último punto ' + G.hhmm(e.ult.t) : ' · sin puntos GPS') + '</div></div>' + chipEstado(e) + '</div>').join('') : vacio('Nadie ha registrado actividad este día.'))
       + '</div></div><div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Incidencias recientes</h2><a href="#incidencias">Ver todas →</a></div><div class="lista">'
@@ -655,9 +661,8 @@
       + plegable('adj', 'Adjuntos' + (todosAdj.length ? ' <span class="chip c-gr num">' + todosAdj.length + '</span>' : ''),
         todosAdj.length ? '<div class="carr"><button type="button" class="carrb" data-carr="-1" aria-label="Adjuntos anteriores" hidden>‹</button><div class="adjs">' + todosAdj.map(tesela).join('') + '</div><button type="button" class="carrb" data-carr="1" aria-label="Más adjuntos" hidden>›</button></div>' : '<span class="sub">Sin adjuntos.</span>')
       + plegable('mapa', 'Mapa', sels.some(i => i.lat != null) ? '<div id="mapa" class="mapa mini" aria-label="' + (multi ? 'Ubicación de las incidencias seleccionadas' : 'Ubicación de la incidencia') + '"></div>'
-        // Leyenda bajo el mapa: color de cada tipo del listado y qué indica el borde del triángulo
-        + '<div class="leyenda">' + Array.from(new Set(l.map(i => i.tipo))).sort((a, b) => a.localeCompare(b, 'es')).map(t => '<span>' + triSvg(G.colorTipo(t), '#fff', 14) + esc(t) + '</span>').join('')
-        + '<span class="bordes">' + triSvg('#e4e7dd', '#fff', 14) + 'Pendiente ' + triSvg('#e4e7dd', '#111', 14) + 'Resuelta</span></div>' : '<span class="sub">Sin posición GPS.</span>')
+        // Leyenda bajo el mapa (la común): color de cada tipo del listado y qué indica el borde del triángulo
+        + G.leyendaMapa({ tipos: Array.from(new Set(l.map(i => i.tipo))).sort((a, b) => a.localeCompare(b, 'es')), estados: true }) : '<span class="sub">Sin posición GPS.</span>')
       + seguimiento + '</div>';
     return barra + msg + estH + '<div class="fila">' + ficha('<div class="lista larga">' + l.map(item).join('') + '</div>') + detalle + '</div>';
   }
@@ -679,8 +684,8 @@
     G.destruirMapa();
     if (el.closest("details:not([open])")) return; // Sección «Mapa» plegada: se pinta al desplegarla
     // Ver todo: todas las incidencias listadas con ubicación. Polígono: elige las del listado cuya posición cae dentro
-    const m = mapaListado(el, () => G.incFiltradas().filter(i => i.lat != null).map(i => [i.lat, i.lon]),
-      poli => { const ids = G.incFiltradas().filter(i => i.lat != null && dentro([i.lat, i.lon], poli)).map(i => i.id); if (ids.length) { S().incSels = ids; S().incAncla = null; G.render(); } return ids.length; });
+    const m = mapaBase(el, { rueda: false, titTodo: 'Ver en el mapa todo lo listado', puntos: () => G.incFiltradas().filter(i => i.lat != null).map(i => [i.lat, i.lon]),
+      lazo: poli => { const ids = G.incFiltradas().filter(i => i.lat != null && dentro([i.lat, i.lon], poli)).map(i => i.id); if (ids.length) { S().incSels = ids; S().incAncla = null; G.render(); } return ids.length; } });
     // Cada incidencia con su número del listado (mismo orden y filtros)
     // Las elegidas, grandes y con borde lima; las demás, pequeñas y atenuadas (clic: elegir solo esa; Ctrl/Mayús+clic: sumarla)
     l.forEach((i, k) => {
@@ -878,8 +883,7 @@
     const trab = suma(a => a.trab), km = suma(a => a.km), ha = suma(a => a.ha), vel = trab ? km / (trab / 60) : 0;
     const dato = (t, v) => '<div><span class="sub">' + t + '</span><br><b class="num">' + v + '</b></div>';
     const conGps = sels.filter(a => (D.pts.get(a.id) || []).length);
-    const leyenda = Array.from(new Map(l.map(a => [a.L.k, a.L])).values()).map(L => '<span><i class="lin" style="background:' + L.c + '"></i>' + esc(L.n) + '</span>').join('')
-      + '<span class="bordes"><i class="pin ini"></i>Inicio <i class="pin fin"></i>Fin</span>';
+    const leyenda = G.leyendaMapa({ labores: Array.from(new Map(l.map(a => [a.L.k, a.L])).values()), pins: true });
     const detalle = '<div class="card" style="flex:1 1 400px;min-width:0;display:flex;flex-direction:column;gap:14px">'
       + '<div>' + (labC || estC ? '<div class="barra" style="gap:8px">' + (labC ? '<span class="lbl">' + esc(labC.n) + '</span>' : '') + (estC || '') + '</div>' : '')
       + '<div style="display:flex;align-items:center;gap:12px;margin-top:6px">' + (labC ? '<img class="icodet" alt="" src="' + G.iconoLabor(labC) + '">' : '')
@@ -888,7 +892,7 @@
       + '<div class="datos">' + dato('Operario', esc(nomC || 'Varios')) + dato('Fecha', diaC ? G.diaCorto(diaC) : 'Varias')
         + dato('Horario', multi ? 'Varios' : horario(sel)) + dato(multi ? 'Duración (suma)' : 'Duración', G.fmtMin(trab))
         + dato('Distancia', G.fmtNum(km, 2) + ' km') + dato('Superficie', G.fmtNum(ha, 2) + ' ha') + dato('Velocidad', vel ? G.fmtNum(vel, 1) + ' km/h' : '—') + '</div>'
-      + plegable('lmapa', 'Mapa', conGps.length ? '<div id="mapa" class="mapa mini" aria-label="Recorrido de ' + (multi ? 'los registros seleccionados' : 'la labor') + '"></div><div class="leyenda">' + leyenda + '</div>' : '<span class="sub">Sin puntos GPS.</span>')
+      + plegable('lmapa', 'Mapa', conGps.length ? '<div id="mapa" class="mapa mini" aria-label="Recorrido de ' + (multi ? 'los registros seleccionados' : 'la labor') + '"></div>' + leyenda : '<span class="sub">Sin puntos GPS.</span>')
       + '</div>';
     return barra + resumenH + '<div class="fila">' + ficha('<div class="lista larga">' + l.map(item).join('') + '</div>') + detalle + '</div>';
   }
@@ -902,26 +906,16 @@
     const D = S().data, l = G.labFiltradas(), sels = G.labSeleccionadas(), enSel = new Set(sels.map(a => a.id));
     const linea = a => (D.pts.get(a.id) || []).map(p => [p.lat, p.lon]);
     // Ver todo: los recorridos de todas las labores listadas. Polígono: elige las del listado con algún punto de su recorrido dentro (total o parcialmente)
-    const m = mapaListado(el, () => G.labFiltradas().flatMap(linea),
-      poli => { const ids = G.labFiltradas().filter(a => (S().data.pts.get(a.id) || []).some(p => dentro([p.lat, p.lon], poli))).map(a => a.id); if (ids.length) { S().labSels = ids; S().labAncla = null; G.render(); } return ids.length; });
+    const m = mapaBase(el, { rueda: false, titTodo: 'Ver en el mapa todo lo listado', puntos: () => G.labFiltradas().flatMap(linea),
+      lazo: poli => { const ids = G.labFiltradas().filter(a => (S().data.pts.get(a.id) || []).some(p => dentro([p.lat, p.lon], poli))).map(a => a.id); if (ids.length) { S().labSels = ids; S().labAncla = null; G.render(); } return ids.length; } });
     // Recorrido / Área (los mismos botones que en el mapa general): el recorrido son las líneas GPS con su inicio y fin;
     // el área, el polígono más pequeño que contiene los puntos de cada labor. Se puede ver uno, otro o ambos.
     const lin = L.layerGroup(), pol = L.layerGroup(), ini = L.layerGroup(); // ini: inicio de las elegidas (se oculta con solo «Área»)
-    const aplicarVista = () => { [[pol, verMapa.area], [lin, verMapa.recorrido], [ini, verMapa.recorrido || !verMapa.area]].forEach(([g, v]) => { if (v) g.addTo(m); else m.removeLayer(g); }); };
-    const VM = L.Control.extend({ options: { position: 'bottomleft' }, onAdd() {
-      const c = L.DomUtil.create('div', 'vistamapa');
-      [['recorrido', 'Recorrido'], ['area', 'Área']].forEach(([k, t]) => {
-        const bt = L.DomUtil.create('button', '', c); bt.type = 'button'; bt.textContent = t; bt.setAttribute('aria-pressed', verMapa[k]);
-        L.DomEvent.on(bt, 'click', e => { L.DomEvent.stop(e); verMapa[k] = !verMapa[k]; bt.setAttribute('aria-pressed', verMapa[k]); aplicarVista(); });
-      });
-      L.DomEvent.disableClickPropagation(c); return c; } });
-    new VM().addTo(m);
     // Globos al pasar el ratón: inicio → labor, operario y fecha; fin → labor, operario, duración y superficie; área → labor, operario, fecha y horario
     const globo = (k, que, filas) => '<b>' + k + '. ' + que + '</b>' + filas.map(([e, v]) => '<br><span style="color:#5b6c5f">' + e + ':</span> ' + v).join('');
     const tipIni = (a, k) => globo(k, 'Inicio', [['Labor', esc(a.L.n)], ['Operario', esc(a.nombre)], ['Fecha', G.diaCorto(a.dia)]]);
     const tipFin = (a, k) => globo(k, 'Fin', [['Labor', esc(a.L.n)], ['Operario', esc(a.nombre)], ['Duración', G.fmtMin(a.trab)], ['Superficie', G.fmtNum(a.ha || 0, 2) + ' ha']]);
     const tipArea = (a, k) => globo(k, 'Área', [['Labor', esc(a.L.n)], ['Operario', esc(a.nombre)], ['Fecha', G.diaCorto(a.dia)], ['Hora', horario(a)]]);
-    const area = (ll, c, t) => { const h = envolvente(ll); if (h.length >= 3) L.polygon(h, { color: c, weight: 3, opacity: 1, fillColor: c, fillOpacity: .45 }).bindTooltip(t, { sticky: true }).addTo(pol); };
     // Labores no seleccionadas: solo su punto de inicio, más pequeño y difuminado (como las incidencias no elegidas); un clic la selecciona
     l.forEach((a, k) => {
       if (enSel.has(a.id)) return; const ll = linea(a); if (!ll.length) return;
@@ -932,13 +926,12 @@
     const b = [];
     sels.forEach(a => {
       const ll = linea(a), k = l.indexOf(a) + 1; if (!ll.length) return; b.push(...ll);
-      area(ll, a.L.c, tipArea(a, k));
-      L.polyline(ll, { color: '#fff', weight: 9, opacity: .85, interactive: false }).addTo(lin);
-      L.polyline(ll, { color: a.L.c, weight: 5, opacity: 1 }).bindTooltip(k + '. ' + esc(a.nombre) + ' · ' + esc(a.L.n) + ' · ' + horario(a), { sticky: true }).addTo(lin);
+      areaDe(ll, a.L.c, tipArea(a, k), pol);
+      trazo(ll, a.L.c, k + '. ' + esc(a.nombre) + ' · ' + esc(a.L.n) + ' · ' + horario(a), lin);
       const pin = (p, cls, t) => L.marker(p, { zIndexOffset: 900, icon: L.divIcon({ className: 'mk', html: '<i class="pin grande ' + cls + '">' + k + '</i>', iconSize: [32, 32], iconAnchor: [16, 16] }) }).bindTooltip(t).addTo(cls === 'ini' ? ini : m); // el fin se ve siempre; el inicio, salvo con solo «Área» (para simplificar el mapa)
       pin(ll[0], 'ini', tipIni(a, k)); if (ll.length > 1) pin(ll[ll.length - 1], 'fin', tipFin(a, k));
     });
-    aplicarVista();
+    controlVista(m, [[pol, () => verMapa.area], [lin, () => verMapa.recorrido], [ini, () => verMapa.recorrido || !verMapa.area]]);
     if (!encuadrar(m, b)) m.setView(BASE, 15);
     setTimeout(() => { if (mapaActual === m) m.invalidateSize(); }, 80);
   }
@@ -973,15 +966,13 @@
   }
 
   G.vistas = {
-    resumen: { t: 'Inicio', f: resumen, post: () => pintarMapa(document.getElementById('mapa'), S().data, { emp: S().emp, lab: S().lab, dia: refDia() }, capasPor) },
+    resumen: { t: 'Inicio', f: resumen, post: () => pintarMapa(document.getElementById('mapa'), S().data, { emp: S().emp, lab: S().lab, dia: refDia() }) },
     personal: { t: 'Jornales', f: personal },
     incidencias: { t: 'Incidencias', f: incidencias, post: miniMapa },
     labores: { t: 'Labores', f: labores, post: mapaLab },
     config: { t: 'Configuración', f: config, sinDatos: true }
   };
-  G.repintarMapa = () => pintarMapa(document.getElementById('mapa'), S().data, { emp: S().emp, lab: S().lab, dia: refDia() }, capasPor);
-  G.capas = capasPor;
-  // Selectores del mapa como al abrir el panel (Recorrido y Área; capas del Resumen y del Mapa)
-  const CAPAS0 = Object.assign({}, capasPor);
-  G.mapaPorDefecto = () => { Object.assign(verMapa, { recorrido: true, area: true }); Object.assign(capasPor, CAPAS0); };
+
+  // Selectores del mapa como al abrir el panel (Recorrido y Área)
+  G.mapaPorDefecto = () => { Object.assign(verMapa, { recorrido: true, area: true }); };
 })(typeof window !== 'undefined' ? window : globalThis);
