@@ -672,3 +672,7 @@ details.card.pleg.sec:not([open]) .arbolb{display:none}
 .cab.cabjor > .cper > #bAct{margin-left:auto}
 /* Móvil: las tres entradas del menú («Panel de gestión», «Jornales», «Configuración») caben a la vez; por debajo de 360px se desplazan */
 @media (min-width:360px) and (max-width:600px){#nav .menu{padding-right:0;gap:2px;-webkit-mask-image:none;mask-image:none}#nav a.item{padding:0 8px;font-size:14px}}
+/* Jornales: sombreado de Inicio, Fin y Duración (mismos colores que la gráfica, aclarados) */
+.t tbody tr td.r.hret,.muestra.hret{background:#fce3c2}
+.t tbody tr td.r.hfue,.muestra.hfue{background:#e4f1bd}
+.leyenda .muestra{display:inline-block;width:14px;height:12px;border-radius:3px}

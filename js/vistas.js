@@ -239,8 +239,24 @@
   // Sección plegable de Jornales (tarjeta entera): se recuerda si está plegada en S.plegadas. extra = botones a la derecha del título
   const secc = (k, titulo, cuerpo, extra) => '<details class="card pleg sec" data-pleg="' + k + '"' + ((S().plegadas || {})[k] ? '' : ' open') + ' style="min-width:0"><summary><h2>' + titulo + '</h2>' + (extra || '') + '</summary><div class="plegc">' + cuerpo + '</div></details>';
   const cabKpis = () => G.KPIS_PERSONAL.map(K => '<th class="r" title="' + esc(K.d) + '">' + K.n + '</th>').join('');
+  // Sombreado de Inicio, Fin y Duración según el horario de Configuración, con el mismo criterio que la gráfica:
+  // naranja = empieza con retraso (hora de inicio + margen); verde lima = empieza antes de la hora de inicio o acaba después de la de fin.
+  // En Duración, si coinciden las dos cosas, manda el retraso. Se compara por minutos enteros, los que se ven en la celda
+  function sombra(k, j) {
+    if (k !== 'ini' && k !== 'fin' && k !== 'dur') return null;
+    const cfg = S().cfg, min = x => { const [a, b] = String(x).split(':').map(Number); return a * 60 + (b || 0); };
+    const hI = min(cfg.iniHora || '08:00'), hF = min(cfg.finHora || '17:00'), ini = Math.floor(minDia(j.ini)), fin = Math.floor(minDia(j.fin));
+    const tarde = ini > hI + (cfg.retrasoMin != null ? +cfg.retrasoMin : 30), antes = ini < hI, despues = fin > hF;
+    if (k !== 'fin' && tarde) return ['hret', 'Inicio con retraso'];
+    const motivos = [k !== 'fin' && antes ? 'empieza antes de la hora de inicio' : '', k !== 'ini' && despues ? 'acaba después de la hora de fin' : ''].filter(Boolean);
+    return motivos.length ? ['hfue', 'Fuera de horario: ' + motivos.join(' y ')] : null;
+  }
+  const leySombra = '<div class="leyenda"><span><i class="muestra hret"></i>Retraso</span><span><i class="muestra hfue"></i>Fuera de horario</span></div>';
   // Valor de un indicador en una jornada (en ámbar, la duración que no llega a jornal)
-  const celdaKpi = (K, j) => '<td class="r"' + (K.k === 'dur' && !j.jornal ? ' style="color:#7a4a00"' : '') + (K.titulo ? ' title="' + esc(K.titulo(j)) + '"' : '') + '>' + K.ver(j) + '</td>';
+  const celdaKpi = (K, j) => {
+    const s = sombra(K.k, j), tit = [K.titulo ? K.titulo(j) : '', s ? s[1] : ''].filter(Boolean).join(' · ');
+    return '<td class="r' + (s ? ' ' + s[0] : '') + '"' + (K.k === 'dur' && !j.jornal ? ' style="color:#7a4a00"' : '') + (tit ? ' title="' + esc(tit) + '"' : '') + '>' + K.ver(j) + '</td>';
+  };
   // KPI «Todos»: filas = empleados, columnas = todos los indicadores agregados en el periodo (el Total; Inicio y Fin, que no se suman, la Media)
   function resumenKpis(J) {
     const emps = Array.from(new Set(J.map(j => j.emp)));
@@ -259,7 +275,7 @@
       return '<div style="display:flex;flex-direction:column;gap:16px;min-width:0">' + secc('pdia','Jornadas · ' + G.diaLargo(dias[0]), '<div class="nwscroll"><table class="t nw"><thead><tr><th>Empleado</th>' + cabKpis() + '</tr></thead><tbody>'
         // Mismos indicadores, nombres y orden que en la tabla por fechas (G.KPIS_PERSONAL)
         + J.map(j => '<tr><td><b>' + esc(j.emp) + '</b></td>' + G.KPIS_PERSONAL.map(k => celdaKpi(k, j)).join('') + '</tr>').join('')
-        + '</tbody></table></div>')
+        + '</tbody></table></div>' + leySombra)
         + arbolKpi(J, 'KPI por día · ' + quien, true)
         + velas(J, dias, 'Horario y ' + K.n.toLowerCase() + ' por operario · ' + G.diaCorto(dias[0]), K, null, true) + seccionMapaJ(D, J) + '</div>';
     }
@@ -269,21 +285,17 @@
     if (s.emp) {
       const m = J.filter(j => j.emp === s.emp);
       const fila = k => '<tr><td><b>' + k.n + '</b></td><td class="r"><b>' + (k.tot ? k.tot(m) : '—') + '</b></td><td class="r"><b>' + k.med(m) + '</b></td>' + dias.map(d => {
-        const j = m.find(x => x.dia === d); if (!j) return '<td class="r">—</td>';
-        return '<td class="r"' + (k.k === 'dur' && !j.jornal ? ' style="color:#7a4a00"' : '') + (k.titulo ? ' title="' + esc(k.titulo(j)) + '"' : '') + '>' + k.ver(j) + '</td>';
+        const j = m.find(x => x.dia === d);
+        return j ? celdaKpi(k, j) : '<td class="r">—</td>';
       }).join('') + '</tr>';
       return '<div style="display:flex;flex-direction:column;gap:16px;min-width:0">' + (s.kpi === 'todos' ? resumenKpis(m) : secc('ptab', esc(s.emp) + ' · KPI por día', '<div class="nwscroll"><table class="t nw"><thead><tr><th>KPI</th><th class="r">Total</th><th class="r" title="Media por jornada trabajada">Media</th>' + dias.map(d => '<th class="r">' + G.diaCorto(d) + '</th>').join('') + '</tr></thead><tbody>'
-        + G.KPIS_PERSONAL.map(fila).join('') + '</tbody></table></div>'))
+        + G.KPIS_PERSONAL.map(fila).join('') + '</tbody></table></div>' + leySombra))
         + arbolKpi(m, esc(s.emp) + ' · KPI por mes, semana y día') + velas(m, dias, 'Horario y ' + K.n.toLowerCase() + ' por día', K) + seccionMapaJ(D, m) + '</div>';
     }
     const emps = Array.from(new Set(J.map(j => j.emp)));
     const filas = emps.map(e => ({ e, m: J.filter(j => j.emp === e) }));
     const tot = l => K.tot ? K.tot(l) : '—';
-    const celda = j => {
-      if (!j) return '<td class="r">—</td>';
-      const ambar = K.k === 'dur' && !j.jornal;
-      return '<td class="r"' + (ambar ? ' style="color:#7a4a00"' : '') + (K.titulo ? ' title="' + esc(K.titulo(j)) + '"' : '') + '>' + K.ver(j) + '</td>';
-    };
+    const celda = j => j ? celdaKpi(K, j) : '<td class="r">—</td>';
     // Gráfica con la media de todos los empleados de cada día (inicio, fin y duración medios)
     const medDias = dias.map(d => {
       const l = J.filter(j => j.dia === d); if (!l.length) return null;
@@ -292,7 +304,7 @@
     }).filter(Boolean);
     return '<div style="display:flex;flex-direction:column;gap:16px;min-width:0">' + (s.kpi === 'todos' ? resumenKpis(J) : secc('ptab', K.n + ' por empleado y día', '<div class="nwscroll"><table class="t nw"><thead><tr><th>Empleado</th><th class="r">Total</th><th class="r" title="Media por jornada trabajada">Media</th>' + dias.map(d => '<th class="r">' + G.diaCorto(d) + '</th>').join('') + '</tr></thead><tbody>'
       + filas.map(r => '<tr><td><b>' + esc(r.e) + '</b></td><td class="r"><b>' + tot(r.m) + '</b></td><td class="r"><b>' + K.med(r.m) + '</b></td>' + dias.map(d => celda(r.m.find(x => x.dia === d))).join('') + '</tr>').join('')
-      + '</tbody><tfoot><tr><td>' + (K.tot ? 'Total' : 'Media') + '</td><td class="r">' + tot(J) + '</td><td class="r">' + K.med(J) + '</td>' + dias.map(d => { const m = J.filter(j => j.dia === d); return '<td class="r">' + (m.length ? (K.tot ? K.tot(m) : K.med(m)) : '—') + '</td>'; }).join('') + '</tr></tfoot></table></div>'))
+      + '</tbody><tfoot><tr><td>' + (K.tot ? 'Total' : 'Media') + '</td><td class="r">' + tot(J) + '</td><td class="r">' + K.med(J) + '</td>' + dias.map(d => { const m = J.filter(j => j.dia === d); return '<td class="r">' + (m.length ? (K.tot ? K.tot(m) : K.med(m)) : '—') + '</td>'; }).join('') + '</tr></tfoot></table></div>' + (['ini', 'fin', 'dur'].includes(K.k) ? leySombra : '')))
       + arbolKpi(J, 'KPI por mes, semana y día · todos los empleados') + velas(medDias, dias, 'Horario y ' + K.n.toLowerCase() + ' por día · media de los empleados', K, dias.map(d => { const l = J.filter(j => j.dia === d); return l.length ? media(l, K.num) : null; })) + seccionMapaJ(D, J) + '</div>';
   }
   /* Cuarta sección de Jornales: dónde empezó y dónde acabó cada jornada de las que se ven.
@@ -382,7 +394,7 @@
     });
     // Un solo botón para desplegar o plegar todas las filas: «Desplegar todo» si queda alguna plegada; si no, «Plegar todo»
     const todo = Object.keys(claves).every(abierto);
-    return secc('parb', titulo, '<div class="nwscroll"><table class="t nw arbol"><thead><tr><th>Periodo</th>' + cabKpis() + '</tr></thead><tbody>' + filas + '</tbody></table></div>',
+    return secc('parb', titulo, '<div class="nwscroll"><table class="t nw arbol"><thead><tr><th>Periodo</th>' + cabKpis() + '</tr></thead><tbody>' + filas + '</tbody></table></div>' + (Object.values(porDia).some(l => l.length === 1) ? leySombra : ''),
       unDia ? '' : '<button type="button" class="calb arbolb" data-arbol="' + (todo ? '0' : '1') + '">' + (todo ? 'Plegar todo' : 'Desplegar todo') + '</button>');
   }
   // Desplegar o plegar una fila del árbol sin repintar la pantalla
