@@ -497,16 +497,18 @@
     let ord = s.isord || { k: 'n', dir: -1 }; if (!METR[ord.k] && !cols.some(c => c.k === ord.k)) ord = { k: 'n', dir: -1 };
     const val = r => METR[ord.k] ? r[ord.k] : valCol(r, ord.k);
     filas.sort((a, b) => (val(a) - val(b)) * ord.dir || b.n - a.n || es(a.nombre, b.nombre));
-    const mk = METR[ord.k] ? ord.k : KC, soloCol = METR[ord.k] ? null : ord.k.slice(2);
+    // La gráfica de barras sigue el selector «KPI | %»: cada barra mide el KPI elegido (si se ordena por la columna de un operario,
+    // o de un tipo o labor, solo esa parte); con «%», todas las barras llenas, repartidas en % de su fila
+    const mk = KC, soloCol = METR[ord.k] ? null : ord.k.slice(2), vb = r => soloCol ? valCol(r, ord.k) : r[KC];
     const uds = { n: ['incidencia', 'incidencias'], pend: ['pendiente', 'pendientes'], res: ['resuelta', 'resueltas'], adj: ['adjunto', 'adjuntos'], seg: ['apunte', 'apuntes'] };
     const fmtVal = (k, v) => v + ' ' + uds[k][v === 1 ? 0 : 1];
-    const total = filas.reduce((t, r) => t + val(r), 0) || 1;
+    const total = filas.reduce((t, r) => t + vb(r), 0) || 1;
     const pct = v => { const p = v / total * 100; return (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %'; };
     const nomKC = METR[KC].toLowerCase();
-    const nomCol = METR[ord.k] ? METR[ord.k].toLowerCase() : (porEmp ? nomKC + ' de tipo ' + esc(ord.k.slice(2)) : nomKC + ' de ' + esc(ord.k.slice(2)));
+    const nomCol = !soloCol ? nomKC : (porEmp ? nomKC + ' de tipo ' + esc(ord.k.slice(2)) : nomKC + ' de ' + esc(ord.k.slice(2)));
     const globo = (e, t, x) => esc(e) + ' · ' + esc(t) + '\n' + fmtVal('n', x.n) + ' (' + x.pend + ' pend., ' + x.res + (x.res === 1 ? ' resuelta)' : ' resueltas)') + (x.adj ? '\n' + fmtVal('adj', x.adj) : '') + (x.seg ? '\n' + fmtVal('seg', x.seg) + ' de seguimiento' : '');
     const barras = filas.map(r => {
-      const on = porEmp ? s.emp === r.id : s.tipo === r.id, v = val(r);
+      const on = porEmp ? s.emp === r.id : s.tipo === r.id, v = vb(r);
       let partes = porEmp ? tipos.filter(t => !soloCol || t === soloCol).map(t => ({ x: cruce(r.id, t), e: r.id, t }))
         : emps.filter(e => !soloCol || e === soloCol).map(e => ({ x: cruce(e, r.id), e, t: r.id }));
       partes = partes.filter(p => p.x[mk] > 0).sort((a, b) => b.x[mk] - a.x[mk]);
@@ -515,7 +517,7 @@
       return '<button type="button" class="barlab' + (on ? ' on' : '') + '" ' + (porEmp ? 'data-femp' : 'data-ftipo') + '="' + esc(r.id) + '" aria-label="' + (on ? 'Quitar el filtro de ' : 'Ver solo ') + esc(r.nombre) + '">'
         + (porEmp ? '<span class="avop" aria-hidden="true">' + esc(r.nombre.charAt(0).toUpperCase()) + '</span>' : '<img alt="" src="' + G.iconoTipo(r.id) + '">')
         + '<span class="bl"><span class="bn"><b>' + esc(porEmp ? r.nombre : G.tipoCorto(r.nombre)) + '</b><span class="num">' + pct(v) + ' · ' + fmtVal(mk, v) + '</span></span>'
-        + '<span class="bar apil"><i style="width:' + (v ? Math.max(1.5, v / total * 100) : 0) + '%">' + tramos + '</i></span></span></button>'; }); // una por fila: a la izquierda de la tabla y, en el móvil, en su primera columna
+        + '<span class="bar apil"><i style="width:' + (v ? (enPct ? 100 : Math.max(1.5, v / total * 100)) : 0) + '%">' + tramos + '</i></span></span></button>'; }); // una por fila: a la izquierda de la tabla y, en el móvil, en su primera columna
     const maxCel = Math.max(1, ...filas.flatMap(r => cols.map(c => valCol(r, c.k))));
     const calor = (m, max) => m ? 'background:rgba(31,93,28,' + (0.08 + 0.55 * m / max).toFixed(2) + ');' + (m / max > .6 ? 'color:#fff;' : '') : '';
     const celda = (e, t, totFila) => { const m = cruce(e, t)[KC], on = s.emp === e && s.tipo === t, p = totFila ? m / totFila * 100 : 0;
@@ -771,19 +773,22 @@
     const val = r => METR[ord.k] ? r[ord.k] : valCol(r, ord.k);
     filas.sort((a, b) => (val(a) - val(b)) * ord.dir || b.min - a.min || a.nombre.localeCompare(b.nombre, 'es'));
     const fmtVal = (k, v) => k === 'km' ? G.fmtNum(v, 1) + ' km' : k === 'ha' ? G.fmtNum(v, 1) + ' ha' : k === 'n' ? v + (v === 1 ? ' registro' : ' registros') : hrs(v);
-    const total = filas.reduce((t, r) => t + val(r), 0) || 1;
-    const pct = v => { const p = v / total * 100; return (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %'; };
     const nomKC = METR[KC].toLowerCase();
-    const nomCol = METR[ord.k] ? METR[ord.k].toLowerCase() : (porEmp ? nomKC + ' en ' + esc(cols.find(c => c.k === ord.k).L.n) : nomKC + ' de ' + esc(ord.k.slice(2)));
     // Barras apiladas: cada barra (labor u operario) se reparte en tramos según la columna elegida. Por labor, un tramo por operario
     // en tonos del color de la labor; por operario, un tramo por labor con su color. Al pasar el ratón por un tramo, un globo con
     // el operario, la labor y lo dedicado. Al final de la barra, el % frente a las demás y el total de esa columna.
-    const mk = METR[ord.k] ? ord.k : KC, soloCol = METR[ord.k] ? null : ord.k.slice(2);
+    const enPct = s.sval === 'p';
+    // La gráfica de barras sigue el selector «KPI | %»: cada barra mide el KPI elegido (si se ordena por la columna de un operario,
+    // o de un tipo o labor, solo esa parte); con «%», todas las barras llenas, repartidas en % de su fila
+    const mk = KC, soloCol = METR[ord.k] ? null : ord.k.slice(2), vb = r => soloCol ? valCol(r, ord.k) : r[KC];
+    const nomCol = !soloCol ? nomKC : (porEmp ? nomKC + ' en ' + esc(cols.find(c => c.k === ord.k).L.n) : nomKC + ' de ' + esc(ord.k.slice(2)));
+    const total = filas.reduce((t, r) => t + vb(r), 0) || 1;
+    const pct = v => { const p = v / total * 100; return (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %'; };
     const tono = (hex, t) => { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return hex; const n = parseInt(m[1], 16);
       return 'rgb(' + [n >> 16, (n >> 8) & 255, n & 255].map(c => Math.round(c + (255 - c) * t)).join(',') + ')'; };
     const globo = (e, Ln, x) => esc(e) + ' · ' + esc(Ln) + '\nDuración: ' + hrs(x.min) + (mk !== 'min' ? '\n' + METR[mk] + ': ' + fmtVal(mk, x[mk]) : '');
     const barras = filas.map(r => {
-      const on = porEmp ? s.emp === r.id : s.lab === r.id, v = val(r);
+      const on = porEmp ? s.emp === r.id : s.lab === r.id, v = vb(r);
       let partes = porEmp
         ? labs.filter(y => !soloCol || y.L.k === soloCol).map(y => ({ x: seg(r.id, y.L.k), e: r.id, L: y.L }))
         : emps.filter(e => !soloCol || e === soloCol).map(e => ({ x: seg(e, r.id), e, L: r.L }));
@@ -793,9 +798,8 @@
       return '<button type="button" class="barlab' + (on ? ' on' : '') + '" ' + (porEmp ? 'data-femp' : 'data-flab') + '="' + esc(r.id) + '" aria-label="' + (on ? 'Quitar el filtro de ' : 'Ver solo ') + esc(r.nombre) + '">'
         + (porEmp ? '<span class="avop" aria-hidden="true">' + esc(r.nombre.charAt(0).toUpperCase()) + '</span>' : '<img alt="" src="' + G.iconoLabor(r.L) + '">')
         + '<span class="bl"><span class="bn"><b>' + esc(r.nombre) + '</b><span class="num">' + pct(v) + ' · ' + fmtVal(mk, v) + '</span></span>'
-        + '<span class="bar apil"><i style="width:' + (v ? Math.max(1.5, v / total * 100) : 0) + '%">' + tramos + '</i></span></span></button>'; }); // una por fila: a la izquierda de la tabla y, en el móvil, en su primera columna
+        + '<span class="bar apil"><i style="width:' + (v ? (enPct ? 100 : Math.max(1.5, v / total * 100)) : 0) + '%">' + tramos + '</i></span></span></button>'; }); // una por fila: a la izquierda de la tabla y, en el móvil, en su primera columna
     // Celdas operario × labor: el KPI elegido en valor absoluto («KPI») o en % del total de su fila para ese KPI («%»); el color de fondo sigue la misma medida
-    const enPct = s.sval === 'p';
     const maxCel = Math.max(1e-9, ...labs.flatMap(x => emps.map(e => seg(e, x.L.k)[KC])));
     const fmtCel = v => KC === 'n' ? String(v) : fmtVal(KC, v);
     const calor = (m, max) => m ? 'background:rgba(31,93,28,' + (0.08 + 0.55 * m / max).toFixed(2) + ');' + (m / max > .6 ? 'color:#fff;' : '') : '';
