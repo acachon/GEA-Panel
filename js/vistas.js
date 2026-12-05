@@ -614,12 +614,12 @@
       + (multi ? '<div><span class="sub">Fecha</span><br><b class="num">' + (diaC ? G.diaCorto(diaC) : 'Varias') + '</b></div>'
         : '<div><span class="sub">Fecha y hora</span><br><b class="num">' + G.diaCorto(sel.dia) + ' · ' + G.hhmm(sel.t) + '</b></div>'
         + (sel.fechaEstado && !isNaN(new Date(sel.fechaEstado)) ? '<div><span class="sub">' + (res ? 'Resuelta' : 'Último cambio') + '</span><br><b class="num">' + G.diaCorto(G.dayKey(new Date(sel.fechaEstado))) + ' · ' + G.hhmm(new Date(sel.fechaEstado).getTime()) + '</b></div>' : '')) + '</div>'
-      // Adjuntos en carrusel (una fila que se desliza, con ‹ › si no caben), encima del mapa
-      + plegable('adj', 'Adjuntos' + (todosAdj.length ? ' <span class="chip c-gr num">' + todosAdj.length + '</span>' : ''),
-        todosAdj.length ? '<div class="carr"><button type="button" class="carrb" data-carr="-1" aria-label="Adjuntos anteriores" hidden>‹</button><div class="adjs">' + todosAdj.map(tesela).join('') + '</div><button type="button" class="carrb" data-carr="1" aria-label="Más adjuntos" hidden>›</button></div>' : '<span class="sub">Sin adjuntos.</span>')
       + plegable('mapa', 'Mapa', sels.some(i => i.lat != null) ? '<div id="mapa" class="mapa mini" aria-label="' + (multi ? 'Ubicación de las incidencias seleccionadas' : 'Ubicación de la incidencia') + '"></div>'
         // Leyenda bajo el mapa (la común): color de cada tipo del listado y qué indica el borde del triángulo
         + G.leyendaMapa({ tipos: Array.from(new Set(l.map(i => i.tipo))).sort((a, b) => a.localeCompare(b, 'es')), estados: true }) : '<span class="sub">Sin posición GPS.</span>')
+      // Adjuntos en carrusel (una fila que se desliza, con ‹ › si no caben), debajo del mapa (el mapa va primero, como en Labores)
+      + plegable('adj', 'Adjuntos' + (todosAdj.length ? ' <span class="chip c-gr num">' + todosAdj.length + '</span>' : ''),
+        todosAdj.length ? '<div class="carr"><button type="button" class="carrb" data-carr="-1" aria-label="Adjuntos anteriores" hidden>‹</button><div class="adjs">' + todosAdj.map(tesela).join('') + '</div><button type="button" class="carrb" data-carr="1" aria-label="Más adjuntos" hidden>›</button></div>' : '<span class="sub">Sin adjuntos.</span>')
       + seguimiento + '</div>';
     return barra + msg + estH + '<div class="fila">' + ficha('<div class="lista larga">' + l.map(item).join('') + '</div>') + detalle + '</div>';
   }
