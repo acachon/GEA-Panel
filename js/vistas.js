@@ -1201,12 +1201,24 @@
       + '<span class="chip c-gr num" title="Duración">' + conSombra('dur', j, G.fmtMin(j.trab)) + '</span></div>';
     // Ficha de lo elegido, encima del mapa: con varias jornadas, Inicio y Fin son la media y el resto, la suma
     const uno = fn => new Set(sels.map(fn)).size === 1;
-    const dato = (t, v) => '<div><span class="sub">' + t + '</span><br><b class="num">' + v + '</b></div>';
+    // Para que todos los datos quepan en una fila, títulos y valores van abreviados (el nombre completo, al pasar el ratón)
+    const dato = (t, v, tit) => '<div title="' + esc(tit) + '"><span class="sub">' + t + '</span><br><b class="num">' + v + '</b></div>';
+    const CORTO = { ini: 'Inicio', fin: 'Fin', dur: 'Dur.', pausa: 'Pausa', km: 'Km', ha: 'Ha', lab: 'Lab.', inc: 'Inc.', jornal: 'Jor.', extra: 'Extra' };
+    const breve = m => G.fmtMin(m).replace(/ h (\d+) m$/, 'h$1').replace(/ m$/, 'm');
+    const valorCorto = k => {
+      if (k.k === 'ini' || k.k === 'fin') return multi ? k.med(sels) : conSombra(k.k, sel, G.hhmm(sel[k.k]));
+      if (k.k === 'dur') return multi ? breve(suma(sels, j => j.trab)) : conSombra('dur', sel, breve(sel.trab));
+      if (k.k === 'pausa' || k.k === 'extra') { const m = suma(sels, j => j[k.k]); return m ? breve(m) : '—'; }
+      if (k.k === 'km' || k.k === 'ha') return G.fmtNum(suma(sels, j => j[k.k]), 2);
+      if (k.k === 'jornal' && !multi) return sel.jornal ? 'Sí' : 'No';
+      return k.tot(sels);
+    };
+    const ayuda = k => (multi && !k.tot ? k.n + ' (media)' : k.n) + (k.k === 'lab' && !multi ? ': ' + (labsDe(sel).map(nomLab).join(', ') || 'sin labores') : '');
+    const nOpsJ = new Set(sels.map(j => j.emp)).size;
     const cabFicha = '<div><div class="barra" style="gap:8px"><span class="lbl">Jornada</span>' + (multi ? '' : chipJ(sel)) + '</div>'
       + '<h2 style="font-size:20px;margin-top:6px">' + (multi ? sels.length + ' jornadas seleccionadas' : esc(sel.emp) + ' · ' + G.diaLargo(sel.dia)) + '</h2></div>'
-      + '<div class="datos">' + dato('Operario', uno(j => j.emp) ? esc(sel.emp) : new Set(sels.map(j => j.emp)).size + ' operarios') + dato('Fecha', uno(j => j.dia) ? G.diaCorto(sel.dia) : 'Varias')
-      + G.KPIS_PERSONAL.map(k => dato(multi && !k.tot ? k.n + ' (media)' : k.k === 'jornal' && !multi ? 'Jornal' : k.n, multi ? (k.tot ? k.tot(sels) : k.med(sels))
-        : k.k === 'jornal' ? (sel.jornal ? 'Sí' : 'No') : k.k === 'lab' ? esc(labsDe(sel).map(nomLab).join(', ') || '—') : conSombra(k.k, sel, k.ver(sel)))).join('') + '</div>';
+      + '<div class="jdatos"><div class="datos">' + dato('Oper.', nOpsJ === 1 ? esc(sel.emp) : nOpsJ, nOpsJ === 1 ? 'Operario' : nOpsJ + ' operarios') + dato('Fecha', uno(j => j.dia) ? G.diaCorto(sel.dia) : 'Varias', 'Fecha')
+      + G.KPIS_PERSONAL.map(k => dato(CORTO[k.k] || k.n, valorCorto(k), ayuda(k))).join('') + '</div></div>';
     return enPanel('<div class="lista larga">' + l.map(item).join('') + '</div>', estadisticasJor(s, l), cabFicha);
   }
 
