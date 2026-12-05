@@ -5,7 +5,7 @@ actividades, incidencias y puntos GPS que envía la app GEA, y los muestra en do
 
 | Pantalla | Qué enseña |
 |---|---|
-| Panel | Selector Labores / Incidencias: mapa con la ficha de lo elegido, estadísticas y listado (en Incidencias, adjuntos y seguimiento) |
+| Panel de gestión | Selector Labores / Incidencias: mapa con la ficha de lo elegido, estadísticas y listado (en Incidencias, adjuntos y seguimiento) |
 | Jornales | Jornadas, horas trabajadas, jornales y horas extra por empleado y día; con el KPI «Todos», todos los indicadores de cada empleado agregados en el periodo |
 
 Es una web **estática** (HTML + JS, sin servidor ni compilación). Funciona en GitHub Pages.
