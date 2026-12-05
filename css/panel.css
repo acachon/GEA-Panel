@@ -676,3 +676,4 @@ details.card.pleg.sec:not([open]) .arbolb{display:none}
 .t tbody tr td.r.hret,.muestra.hret{background:#fce3c2}
 .t tbody tr td.r.hfue,.muestra.hfue{background:#e4f1bd}
 .leyenda .muestra{display:inline-block;width:14px;height:12px;border-radius:3px}
+.leyenda .bordes svg{display:inline-block}

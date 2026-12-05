@@ -323,12 +323,30 @@
     const porDia = emps.length === 1 && G.periodo().length > 1;
     return { emps, porDia, de: j => porDia ? G.parseDay(j.dia).getDate() : emps.indexOf(j.emp) + 1 };
   };
+  // Marcas del mapa: el inicio es siempre un triángulo y el fin un círculo; el color dice cómo fue (los mismos de la gráfica)
+  const COL_MARCA = { ok: '#2e9e3f', aviso: '#e07b00', corta: '#c0261c', curso: '#4b5563' };
+  function formaMarca(ini, color, n, ancho) {
+    const alto = ini ? Math.round(ancho * 32 / 36) : ancho;
+    return '<svg width="' + ancho + '" height="' + alto + '" viewBox="0 0 36 ' + (ini ? 32 : 36) + '" aria-hidden="true" style="display:block;overflow:visible;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))">'
+      + (ini ? '<path d="M18 2 L34.5 30 H1.5 Z"' : '<circle cx="18" cy="18" r="16"') + ' fill="' + color + '" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/>'
+      + (n === '' ? '' : '<text x="18" y="' + (ini ? 26 : 23) + '" text-anchor="middle" fill="#fff" font-size="' + (ini ? 13 : 15) + '" font-weight="800">' + n + '</text>') + '</svg>';
+  }
+  // Color de cada extremo: rojo si la jornada (ya cerrada) dura menos de lo establecido; naranja si el inicio va con retraso o fuera
+  // del horario, o el fin fuera del horario; verde si está bien. En curso, el fin es solo la última posición (gris)
+  function estadoMarca(j, k) {
+    const curso = enCursoJ(j);
+    if (curso && k === 'fin') return { c: COL_MARCA.curso, t: 'Jornada en curso' };
+    const s = sombra(k, j), motivos = [!curso && !j.jornal ? 'Duración inferior a la jornada' : '', s ? s[1] : ''].filter(Boolean);
+    return { c: !curso && !j.jornal ? COL_MARCA.corta : s ? COL_MARCA.aviso : COL_MARCA.ok, t: motivos.join(' · ') };
+  }
   function seccionMapaJ(D, J) {
     const C = claveMapaJ(J), sin = J.filter(j => !extremos(D, j)).length;
+    const muestra = (c, t) => '<span><i class="muestra" style="background:' + c + '"></i>' + t + '</span>';
     const ley = C.emps.map((e, i) => '<span><i class="lin" style="background:' + G.colorEmp(D.empleados, e) + '"></i>' + (C.porDia ? '' : '<b>' + (i + 1) + '</b> ') + esc(e) + '</span>').join('')
-      + (J.some(enCursoJ) ? '<span><i class="pin" style="background:#4b5563"></i>Última posición (en curso)</span>' : '')
-      + '<span class="bordes"><i class="pin ini"></i>Inicio <i class="pin fin"></i>Fin</span>';
-    return secc('pjmapa', 'Mapa · inicio y fin de jornada', '<div id="mapa" class="mapa" role="region" aria-label="Mapa con el inicio y el fin de cada jornada"></div><div class="leyenda">' + ley + '</div>'
+      + '<span class="bordes">' + formaMarca(true, '#8b9488', '', 15) + 'Inicio ' + formaMarca(false, '#8b9488', '', 13) + 'Fin</span>';
+    const colores = muestra(COL_MARCA.ok, 'En horario') + muestra(COL_MARCA.aviso, 'Retraso o fuera de horario') + muestra(COL_MARCA.corta, 'Duración inferior a la jornada')
+      + (J.some(enCursoJ) ? muestra(COL_MARCA.curso, 'Última posición (en curso)') : '');
+    return secc('pjmapa', 'Mapa · inicio y fin de jornada', '<div id="mapa" class="mapa" role="region" aria-label="Mapa con el inicio y el fin de cada jornada"></div><div class="leyenda">' + ley + '</div><div class="leyenda">' + colores + '</div>'
       + '<div class="sub" style="margin-top:6px">El número de cada marca es ' + (C.porDia ? 'el día del mes' : 'el del empleado en la leyenda') + '. La línea de puntos une el inicio y el fin de una misma jornada.'
       + (sin ? ' Sin posición GPS (no salen en el mapa): ' + sin + (sin === 1 ? ' jornada.' : ' jornadas.') : '') + '</div>');
   }
@@ -343,10 +361,14 @@
       const curso = enCursoJ(j), n = C.de(j); b.push(x.ini, x.fin);
       L.polyline([x.ini, x.fin], { color: '#fff', weight: 6, opacity: .8, interactive: false }).addTo(m);
       L.polyline([x.ini, x.fin], { color: G.colorEmp(D.empleados, j.emp), weight: 3, dashArray: '4 7', interactive: false }).addTo(m);
-      const globo = (que, hora) => '<b>' + que + ' · ' + esc(j.emp) + '</b><br>' + G.diaCorto(j.dia) + ' · ' + hora + '<br><span style="color:#5b6c5f">Duración:</span> ' + G.fmtMin(j.trab);
-      const pin = (p, cls, tip, z) => L.marker(p, { zIndexOffset: z, icon: L.divIcon({ className: 'mk', html: '<i class="pin grande ' + cls + '"' + (cls === 'fin' && curso ? ' style="background:#4b5563"' : '') + '>' + n + '</i>', iconSize: [32, 32], iconAnchor: [16, 16] }) }).bindTooltip(tip).addTo(m);
-      pin(x.fin, 'fin', globo(curso ? 'Última posición' : 'Fin', G.hhmm(j.fin)), 0);
-      pin(x.ini, 'ini', globo('Inicio', G.hhmm(j.ini)), 100);
+      const globo = (que, hora, nota) => '<b>' + que + ' · ' + esc(j.emp) + '</b><br>' + G.diaCorto(j.dia) + ' · ' + hora + '<br><span style="color:#5b6c5f">Duración:</span> ' + G.fmtMin(j.trab) + (nota ? '<br>' + nota : '');
+      const pin = (k, que, hora, z) => {
+        const ini = k === 'ini', e = estadoMarca(j, k), w = ini ? 36 : 30, h = ini ? 32 : 30;
+        // El triángulo se centra en su centro de gravedad (dos tercios de su alto)
+        L.marker(x[k], { zIndexOffset: z, icon: L.divIcon({ className: 'mk', html: formaMarca(ini, e.c, n, w), iconSize: [w, h], iconAnchor: [w / 2, ini ? 21 : h / 2] }) }).bindTooltip(globo(que, hora, e.t)).addTo(m);
+      };
+      pin('fin', curso ? 'Última posición' : 'Fin', G.hhmm(j.fin), 0);
+      pin('ini', 'Inicio', G.hhmm(j.ini), 100);
     });
     if (!encuadrar(m, b)) m.setView(BASE, 15);
     setTimeout(() => { if (mapaActual === m) m.invalidateSize(); }, 80);
