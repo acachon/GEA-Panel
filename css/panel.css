@@ -667,19 +667,15 @@ details.card.pleg.sec:not([open]) .arbolb{display:none}
   .pl2 .mficha .datos{gap:6px 8px}
   .pl2 .mficha .datos > div{white-space:nowrap}
 }
-/* Jornales: el título en su fila y, debajo, fechas y filtros, con Actualizar a la derecha */
-.cab.cabjor > .barra{flex:1 1 100%}
-.cab.cabjor > .cper > #bAct{margin-left:auto}
-/* Móvil: las tres entradas del menú («Panel de gestión», «Control jornadas», «Configuración») caben a la vez; por debajo de 360px se desplazan */
-@media (min-width:360px) and (max-width:600px){#nav .menu{padding-right:0;gap:2px;-webkit-mask-image:none;mask-image:none}#nav a.item{padding:0 8px;font-size:14px}}
-/* Jornales: sombreado de Inicio, Fin y Duración (mismos colores que la gráfica, aclarados) */
+/* Móvil: las dos entradas del menú caben a la vez */
+@media (max-width:600px){#nav .menu{padding-right:0;gap:2px;-webkit-mask-image:none;mask-image:none}#nav a.item{padding:0 8px;font-size:14px}}
+@media (max-width:359px){#nav a.item{padding:0 5px;font-size:12.5px}}
+/* Jornadas: sombreado de Inicio, Fin y Duración (mismos colores que la gráfica, aclarados) */
 .t tbody tr td.r.hret,.muestra.hret{background:#fce3c2}
 .t tbody tr td.r.hfue,.muestra.hfue{background:#e4f1bd}
 .leyenda .muestra{display:inline-block;width:14px;height:12px;border-radius:3px}
 .leyenda .bordes svg{display:inline-block}
-/* Móvil estrecho: para que las tres entradas sigan cabiendo, los nombres largos van en dos líneas */
-@media (max-width:480px){#nav .menu{overflow:hidden}#nav .menu a.item{flex:1 1 auto;min-width:0;justify-content:center;white-space:normal;text-align:center;line-height:1.15;padding:3px 6px;font-size:13.5px}}
-/* «Panel de jornadas» */
+/* «Panel», Jornadas */
 .somb{border-radius:4px;padding:0 3px}
 .somb.hret{background:#fce3c2}.somb.hfue{background:#e4f1bd}
 td[data-jcel]{cursor:pointer}
@@ -694,14 +690,11 @@ td[data-jcel]{cursor:pointer}
   .estcab .seg.svis{flex-wrap:nowrap}
   .estcab .seg.svis button{padding-left:7px;padding-right:7px}
 }
-@media (max-width:480px){#nav .menu{overflow-x:auto}#nav .menu a.item{min-width:min-content;font-size:12.5px;padding:3px 4px}}
-/* «Panel de jornadas»: que el listado conserve alto bajo las Estadísticas */
+/* «Panel», Jornadas: que el listado conserve alto bajo las Estadísticas */
 @media (min-width:901px) and (min-height:560px){
   .pl2 .pder:has(.plis details.lis[open]) .pest:not(.grande) .estscroll:has(table),.pl2 .pder:has(.plis details.lis[open]) .pest:not(.grande) .jgraf{max-height:calc(50vh - 165px);min-height:110px}
 }
-@media (max-width:600px){
-}
-/* «Panel de jornadas»: los datos de la ficha en una sola fila; la letra se ajusta al ancho de la ficha. En el móvil, en varias */
+/* «Panel», Jornadas: los datos de la ficha en una sola fila; la letra se ajusta al ancho de la ficha. En el móvil, en varias */
 .jdatos{container-type:inline-size;min-width:0}
 @media (min-width:601px){
   .pl2 .mficha .jdatos .datos{display:flex;flex-wrap:nowrap;justify-content:space-between;gap:4px 5px;overflow-x:auto;font-size:13px;font-size:clamp(10px,2.25cqw,15px)}
@@ -709,7 +702,16 @@ td[data-jcel]{cursor:pointer}
   .pl2 .mficha .jdatos .datos .sub,.pl2 .mficha .jdatos .datos b{font-size:1em}
   .pl2 .mficha .jdatos .somb{padding:0 1px}
 }
-/* «Panel» en el móvil: con tres opciones (Labores, Incidencias, Jornadas), el selector y las fechas van en filas separadas */
+/* «Panel»: en el móvil, Labores · Incidencias · Jornadas van abreviados para caber en la misma fila que las fechas y el calendario */
+.selini .nc{display:none}
 @media (max-width:600px){
-  .cab.cabini:has(> .selini){grid-template-areas:'tit tit' 'sel sel' 'per per'}
+  .selini .nl{display:none}
+  .selini .nc{display:inline}
+  .cab.cabini{gap:8px 4px}
+  .cabini .seg button{padding-left:5px;padding-right:5px;font-size:11.5px}
+}
+@media (max-width:400px){
+  .cabini .seg button{padding-left:3.5px;padding-right:3.5px;font-size:11px}
+  .cabini .dl::after{font-size:11px}
+  .cabini .cper{gap:3px}
 }

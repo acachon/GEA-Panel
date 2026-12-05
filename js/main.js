@@ -30,28 +30,22 @@
 
   const ve = () => S.vista;
   // Pestañas con fila propia de filtros (y en ella el botón Actualizar)
-  const conFiltros = () => S.vista === 'panel' || S.vista === 'pjornadas';
-  const enJor = () => S.vista === 'pjornadas' || (S.vista === 'panel' && S.ini === 'jor');
+  const conFiltros = () => S.vista === 'panel';
+  const enJor = () => S.vista === 'panel' && S.ini === 'jor';
   // ¿Se están viendo incidencias en el Panel?
   const enInc = () => S.vista === 'panel' && S.ini === 'inc';
   // Selector de «Panel»: debajo del título, a la izquierda (ver .cabini en panel.css)
-  const selIni = () => S.vista !== 'panel' ? '' : '<div class="seg selini" role="group" aria-label="Qué ver">' + [['lab', 'Labores'], ['inc', 'Incidencias'], ['jor', 'Jornadas']].map(([k, t]) => '<button type="button" data-ini="' + k + '" class="' + (S.ini === k ? 'on' : '') + '" aria-pressed="' + (S.ini === k) + '">' + t + '</button>').join('') + '</div>';
+  const selIni = () => S.vista !== 'panel' ? '' : '<div class="seg selini" role="group" aria-label="Qué ver">' + [['lab', 'Labores', 'Labor.'], ['inc', 'Incidencias', 'Incid.'], ['jor', 'Jornadas', 'Jorn.']].map(([k, t, c]) => '<button type="button" data-ini="' + k + '" class="' + (S.ini === k ? 'on' : '') + '" aria-pressed="' + (S.ini === k) + '" title="' + t + '" aria-label="' + t + '"><span class="nl">' + t + '</span><span class="nc">' + c + '</span></button>').join('') + '</div>';
   function cabecera(v) {
     if (S.vista === 'config') return '<div class="cab"><div><h1>' + v.t + '</h1></div></div>';
     const p = G.periodo(), D = S.data, seguidos = esSeguido(p);
     const seg = (m, t) => '<button data-modo="' + m + '" class="' + (S.modo === m ? 'on' : '') + '">' + t + '</button>';
     const ddmm = k => k.split('-').reverse().slice(0, 2).join('/');
     const txtDias = p.length === 1 ? p[0].split('-').reverse().join('/') : seguidos ? ddmm(p[0]) + ' – ' + ddmm(p[p.length - 1]) : p.length + ' días';
-    const opts = (lista, sel, vacio) => '<option value="">' + vacio + '</option>' + lista.map(x => '<option value="' + esc(x[0]) + '"' + (x[0] === sel ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join('');
-    const ini = S.vista === 'panel' || S.vista === 'pjornadas';
-    return '<div class="cab' + (ini ? ' cabini' : ' cabjor') + '"><div class="barra ctit"><h1>' + (S.vista === 'panel' ? 'Panel de ' + ({ inc: 'Incidencias', jor: 'Jornadas' }[S.ini] || 'Labores') : v.t) + '</h1></div>' + selIni()
+    return '<div class="cab cabini"><div class="barra ctit"><h1>' + (S.vista === 'panel' ? 'Panel de ' + ({ inc: 'Incidencias', jor: 'Jornadas' }[S.ini] || 'Labores') : v.t) + '</h1></div>' + selIni()
       + '<div class="barra cper"><div class="seg">' + seg('hoy', 'Hoy') + seg('ayer', 'Ayer') + seg('7d', '7 <span class="dl">días</span>') + seg('30d', '30 <span class="dl">días</span>') + '</div>'
       // Calendario: solo el icono (los días que se ven ya salen en el menú de la izquierda; aquí, en el globo)
       + '<div class="calw"><button type="button" class="ico calico" id="bCal" aria-haspopup="dialog" aria-expanded="' + !!S.cal + '" title="Elegir rango de fechas (ahora: ' + txtDias + ')" aria-label="Elegir rango de fechas · ahora ' + txtDias + '">' + ICO_CAL + '</button>' + (S.cal ? htmlCal() : '') + '</div>'
-      + (D ? (conFiltros() ? '' : '<label class="campo"><span>Empleado</span><select id="fEmp">' + opts(D.empleados.map(e => [e, e]), S.emp, 'Todos') + '</select></label>'
-        // Jornales: KPI de la gráfica (y, con varios días y todos los empleados, de la matriz empleados × fecha), a la derecha del selector de Empleado
-        + (S.vista === 'personal' ?'<label class="campo"><span>KPI</span><select id="fKpi"><option value="todos"' + (S.kpi === 'todos' ? ' selected' : '') + '>Todos</option>' + G.KPIS_PERSONAL.map(k => '<option value="' + k.k + '"' + (k.k === S.kpi ? ' selected' : '') + '>' + k.n + '</option>').join('') + '</select></label>' : ''))
-        : '')
       // En Incidencias y Labores, Actualizar va en la fila de filtros (a la derecha de la lupa), porque también los restablece
       + (D && (D.acts.length || D.inc.length) && conFiltros() ? '' : G.botonAct()) + '</div></div>';
   }
@@ -277,12 +271,13 @@
     render();
   }
 
-  // Los enlaces guardados a las antiguas pestañas (#incidencias, #labores, #inicio) abren el Panel, con Incidencias o Labores a la vista
+  // Los enlaces guardados a las antiguas pestañas (#incidencias, #labores, #personal, #pjornadas, #inicio) abren el Panel, con lo suyo a la vista
   function ruta() {
     if (S.replegar) { S.plegadas[S.replegar] = true; S.replegar = null; }
     const v = (location.hash || '#panel').slice(1); S.vista = G.vistas[v] ? v : 'panel'; S.grande = null;
     if (v === 'incidencias' || v === 'labores') S.ini = v === 'incidencias' ? 'inc' : 'lab';
-    if (['incidencias', 'labores', 'inicio'].includes(v)) history.replaceState(null, '', '#panel');
+    if (v === 'personal' || v === 'pjornadas') S.ini = 'jor';
+    if (['incidencias', 'labores', 'personal', 'pjornadas', 'inicio'].includes(v)) history.replaceState(null, '', '#panel');
     render();
   }
   // Es independiente de plegarla: si estaba plegada, se ve desplegada mientras está ampliada y, al salir, vuelve a quedar plegada
@@ -366,7 +361,7 @@
     S.plegadas[k] = plegada;
     // Plegar una sección que está a pantalla completa la devuelve a su sitio
     if (plegada && ((S.grande === 'est' && (k === 'lres' || k === 'ires' || k === 'jres')) || (S.grande === 'lis' && (k === 'llis' || k === 'ilis' || k === 'jlis')))) { S.grande = S.replegar = null; G.aplicarGrande(); }
-    if (((k === 'mapa' || k === 'lmapa') && !plegada) || (k === 'pjmapa' && !plegada) || k === 'llis' || k === 'ilis' || k === 'jlis') render(); // el mapa se vuelve a pintar con su nuevo tamaño (al plegar el listado ocupa todo el ancho)
+    if (((k === 'mapa' || k === 'lmapa') && !plegada) || k === 'llis' || k === 'ilis' || k === 'jlis') render(); // el mapa se vuelve a pintar con su nuevo tamaño (al plegar el listado ocupa todo el ancho)
     if ((k === 'lres' || k === 'ires') && !plegada) alinearEst();
   }, true);
   // Mayús+clic en el listado elige un tramo: que no seleccione además el texto de las filas
