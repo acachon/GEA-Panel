@@ -223,99 +223,25 @@
     + (o.posicion ? '<span><i class="pin" style="background:#4b5563"></i>Última posición</span>' : '')
     + (o.pins || o.estados ? '<span class="bordes">' + (o.pins ? '<i class="pin ini"></i>Inicio <i class="pin fin"></i>Fin' : '') + (o.pins && o.estados ? ' · ' : '')
       + (o.estados ? triSvg('#e4e7dd', '#fff', 14) + 'Pendiente ' + triSvg('#e4e7dd', '#111', 14) + 'Resuelta' : '') + '</span>' : '') + '</div>';
-  // Datos que dibuja el mapa de Inicio (también sirven para su leyenda)
-  const datosInicio = (D, f) => ({
-    acts: D.acts.filter(a => (!f.emp || a.nombre === f.emp) && !a.L.jornada && !a.L.pausa && (!f.lab || a.L.k === f.lab) && (D.pts.get(a.id) || []).length),
-    inc: D.inc.filter(i => i.lat != null && i.lon != null && (!f.emp || i.nombre === f.emp))
-  });
-  // Mapa de Inicio: recorridos y áreas de las labores, última posición de cada empleado e incidencias (con el mismo triángulo que en Incidencias)
-  function pintarMapa(el, D, f) {
-    if (!el) return;
-    const b = [], X = datosInicio(D, f);
-    const m = mapaBase(el, { puntos: () => b });
-    const pol = L.layerGroup(), lin = L.layerGroup();
-    X.acts.forEach(a => {
-      const l = D.pts.get(a.id).map(p => [p.lat, p.lon]), tip = esc(a.nombre) + ' · ' + esc(a.L.n) + ' · ' + G.hhmm(a.t);
-      areaDe(l, a.L.c, tip, pol); trazo(l, a.L.c, tip, lin); b.push(...l);
-    });
-    controlVista(m, [[pol, () => verMapa.area], [lin, () => verMapa.recorrido]]);
-    D.empleados.filter(e => !f.emp || e === f.emp).forEach(e => {
-      let u = null; D.acts.forEach(a => { if (a.nombre !== e || a.dia !== f.dia) return; const l = D.pts.get(a.id); if (l && l.length && (!u || l[l.length - 1].t > u.t)) u = l[l.length - 1]; });
-      if (!u) return;
-      L.marker([u.lat, u.lon], { zIndexOffset: 800, icon: L.divIcon({ className: 'mk', html: '<div class="p" style="background:' + G.colorEmp(D.empleados, e) + '">' + esc(G.inicial(e)) + '</div>', iconSize: [30, 30], iconAnchor: [15, 15] }) })
-        .bindTooltip(esc(e) + ' · ' + G.hhmm(u.t), { direction: 'top', offset: [0, -14] }).addTo(m);
-      b.push([u.lat, u.lon]);
-    });
-    X.inc.forEach(i => {
-      L.marker([i.lat, i.lon], { zIndexOffset: 900, icon: triangulo(i, '', false) })
-        .bindPopup('<b>' + esc(i.tipo) + '</b><br>' + esc(i.comentario) + '<br><span style="color:#5b6c5f">' + esc(i.nombre) + ' · ' + G.diaCorto(i.dia) + ' ' + G.hhmm(i.t) + ' · ' + esc(i.estado) + '</span>').addTo(m);
-      b.push([i.lat, i.lon]);
-    });
-    if (!encuadrar(m, b)) m.setView(BASE, 15);
-    setTimeout(() => { if (mapaActual === m) m.invalidateSize(); }, 80);
-  }
-  const refDia = () => { const d = G.periodo(); return d[d.length - 1]; };
 
   /* ---------- Piezas comunes ---------- */
-  const chipEstado = e => e.sinSenal ? '<span class="chip c-mal">Sin señal</span>' : e.pausa ? '<span class="chip c-av">En pausa</span>' : e.enCurso ? '<span class="chip c-ok">Activo</span>' : '<span class="chip c-gr">Terminó</span>';
   const lista = (D, f) => {
     f = f || {};
     return G.jornadas(D, S().cfg, { emp: f.emp, lab: f.lab });
   };
   const vacio = t => '<div class="vacio">' + t + '</div>';
-  const kpi = (l, v, s, extra) => '<div class="card kpi"' + (extra || '') + '><span class="lbl">' + l + '</span><span class="v">' + v + '</span><span class="sub">' + s + '</span></div>';
-  const barras = (filas, max) => filas.map(([n, v, c, txt]) => '<div><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700"><span><i class="dot" style="background:' + c + '"></i>' + esc(n) + '</span><span class="num">' + txt + '</span></div><div class="bar" style="margin-top:4px"><i style="width:' + Math.max(1.5, v / (max || 1) * 100) + '%;background:' + c + '"></i></div></div>').join('');
   const horasPorLabor = (D, f) => {
     const t = {};
     D.acts.forEach(a => { if (a.L.jornada || a.L.pausa || (f.emp && a.nombre !== f.emp) || (f.lab && a.L.k !== f.lab)) return; t[a.L.k] = t[a.L.k] || { L: a.L, min: 0, km: 0, ha: 0, n: 0 }; const x = t[a.L.k]; x.min += a.trab; x.km += a.km || 0; x.ha += a.ha || 0; x.n++; });
     return Object.values(t).sort((a, b) => b.min - a.min);
   };
 
-  /* ---------- Resumen ---------- */
-  function resumen() {
-    const s = S(), D = s.data, f = { emp: s.emp, lab: s.lab }, dia = refDia(), hoy = G.dayKey(new Date());
-    const J = lista(D, f), est = G.estadoAhora(D, dia).filter(e => !f.emp || e.emp === f.emp);
-    const trab = J.reduce((a, j) => a + j.trab, 0), km = J.reduce((a, j) => a + j.km, 0), ha = J.reduce((a, j) => a + j.ha, 0);
-    const jornales = J.filter(j => j.jornal).length, extra = J.reduce((a, j) => a + j.extra, 0);
-    const incs = D.inc.filter(i => !f.emp || i.nombre === f.emp);
-    const k1 = dia === hoy && G.periodo().length === 1
-      ? kpi('En jornada ahora', est.filter(e => e.enCurso).length + ' <span style="font-size:16px;color:#5b6c5f">de ' + est.length + '</span>', est.filter(e => e.enCurso && !e.pausa && !e.sinSenal).length + ' activos · ' + est.filter(e => e.pausa).length + ' en pausa · ' + est.filter(e => e.sinSenal).length + ' sin señal')
-      : kpi('Empleados con jornada', new Set(J.map(j => j.emp)).size, J.length + ' jornadas en el periodo');
-    const labs = horasPorLabor(D, f), maxL = labs.length ? labs[0].min : 1;
-    const dias = G.periodo(), X = datosInicio(D, f);
-    const leyInicio = G.leyendaMapa({ labores: Array.from(new Map(X.acts.map(a => [a.L.k, a.L])).values()), tipos: Array.from(new Set(X.inc.map(i => i.tipo))).sort((a, b) => a.localeCompare(b, 'es')), posicion: true, estados: X.inc.length > 0 });
-    const porDia = dias.map(d => ({ d, n: J.filter(j => j.dia === d && j.jornal).length, ex: J.filter(j => j.dia === d).reduce((a, j) => a + j.extra, 0) })), maxN = Math.max(1, ...porDia.map(x => x.n));
-    return '<div class="kpis">' + k1
-      + kpi('Horas trabajadas', G.fmtMin(trab), J.length ? 'Media ' + G.fmtMin(trab / J.length) + ' por jornada' : 'Sin jornadas')
-      + kpi('Distancia recorrida', G.fmtNum(km, 1) + ' km', 'Suma de los recorridos GPS')
-      + kpi('Superficie cubierta', G.fmtNum(ha, 1) + ' ha', 'Según las labores registradas')
-      + kpi('Incidencias', incs.length, incs.length ? incs.filter(i => i.estado !== 'Resuelta').length + ' pendientes · ' + incs.filter(i => i.estado === 'Resuelta').length + ' resueltas' : 'Ninguna en el periodo')
-      + kpi('Jornales', jornales, 'Con ' + (s.cfg.jornalH) + ' h o más · ' + G.fmtMin(extra) + ' extra')
-      + '</div>'
-      + '<div class="fila"><div class="card" style="flex:2 1 560px;min-width:0;display:flex;flex-direction:column;gap:10px"><div><h2>Posición y recorridos</h2></div><div id="mapa" class="mapa"></div>' + leyInicio + '</div>'
-      + '<div style="flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:16px"><div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Personal · ' + G.diaCorto(dia) + '</h2><a href="#personal">Ver jornales →</a></div><div class="lista">'
-      + (est.length ? est.map(e => '<div class="it"><span class="av" style="background:' + G.colorEmp(D.empleados, e.emp) + '">' + esc(G.inicial(e.emp)) + '</span><div style="flex:1;min-width:0"><div style="font-weight:700">' + esc(e.emp) + '</div><div class="sub">' + esc(e.act.actividad) + ' · desde ' + G.hhmm(e.desde) + (e.ult ? ' · último punto ' + G.hhmm(e.ult.t) : ' · sin puntos GPS') + '</div></div>' + chipEstado(e) + '</div>').join('') : vacio('Nadie ha registrado actividad este día.'))
-      + '</div></div><div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Incidencias recientes</h2><a href="#incidencias">Ver todas →</a></div><div class="lista">'
-      + (incs.length ? incs.slice(0, 4).map(i => '<div class="it"><span class="chip c-gr">' + esc(i.tipo) + '</span><div class="itx" style="flex:1;min-width:0"><div style="font-weight:700">' + esc(i.comentario || 'Sin comentario') + '</div><div class="sub">' + esc(i.nombre) + ' · ' + G.diaCorto(i.dia) + ' ' + G.hhmm(i.t) + '</div></div>' + chipEst(i.estado) + '</div>').join('') : vacio('Sin incidencias.'))
-      + '</div></div></div></div>'
-      + '<div class="fila"><div class="card" style="flex:2 1 560px;min-width:0"><h2>Jornada por empleado · ' + G.diaCorto(dia) + '</h2><div style="margin-top:10px">' + gantt(D, dia, f) + '</div></div>'
-      + '<div class="card" style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:10px"><h2>Horas por labor</h2>' + (labs.length ? barras(labs.map(l => [l.L.n, l.min, l.L.c, G.fmtMin(l.min)]), maxL) : vacio('Sin labores en el periodo.')) + '</div>'
-      + (dias.length > 1 ? '<div class="card" style="flex:1 1 300px;min-width:0"><h2>Jornales por día</h2><div style="display:flex;align-items:flex-end;gap:8px;height:130px;margin-top:10px">' + porDia.map(x => '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span class="num" style="font-size:13px;font-weight:800">' + x.n + '</span><div style="width:100%;max-width:44px;height:' + Math.max(3, x.n / maxN * 90) + 'px;background:#0f4d2a;border-radius:6px 6px 0 0"></div></div>').join('') + '</div><div style="display:flex;gap:8px;text-align:center;font-size:12px;font-weight:700;margin-top:4px">' + porDia.map(x => '<span style="flex:1">' + G.diaCorto(x.d) + '</span>').join('') + '</div><div class="sub" style="margin-top:8px">Jornal = ' + s.cfg.jornalH + ' h o más. Extra desde las ' + esc(s.cfg.finHora) + '.</div></div>' : '')
-      + '</div>';
-  }
-  function gantt(D, dia, f) {
-    const acts = D.acts.filter(a => a.dia === dia && (!f.emp || a.nombre === f.emp));
-    if (!acts.length) return vacio('Sin actividades este día.');
-    const d0 = G.parseDay(dia).getTime(), H = 3600000;
-    let h0 = Math.min(8, Math.floor((Math.min(...acts.map(a => a.t)) - d0) / H)), h1 = Math.max(17, Math.ceil((Math.max(...acts.map(a => a.fin)) - d0) / H));
-    h0 = Math.max(0, h0); h1 = Math.min(24, Math.max(h1, h0 + 4));
-    const pc = t => Math.min(100, Math.max(0, ((t - d0) / H - h0) / (h1 - h0) * 100)), emps = Array.from(new Set(acts.map(a => a.nombre)));
-    let eje = '<div class="eje">'; for (let h = h0; h <= h1; h += 2) eje += '<span style="left:' + ((h - h0) / (h1 - h0) * 100) + '%">' + String(h).padStart(2, '0') + '</span>'; eje += '</div>';
-    return '<div class="gantt">' + eje + emps.map(e => '<div class="fl"><span class="nom">' + esc(e) + '</span><div class="pista" style="--h:' + (100 / (h1 - h0)) + '%">' + acts.filter(a => a.nombre === e && !a.L.jornada).map(a => '<div class="gb blq" title="' + esc(a.actividad) + ' ' + G.hhmm(a.t) + '–' + G.hhmm(a.fin) + '" style="left:' + pc(a.t) + '%;width:' + Math.max(.4, pc(a.fin) - pc(a.t)) + '%;' + (a.L.pausa ? 'background:repeating-linear-gradient(45deg,#e0a63a 0,#e0a63a 3px,#fff 3px,#fff 6px)' : 'background:' + a.L.c) + '"></div>').join('') + '</div></div>').join('') + '</div>'
-      + '<div style="display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;font-weight:600;margin-top:10px">' + G.LABORES.filter(l => !l.pausa).map(l => '<span><i class="dot" style="background:' + l.c + '"></i>' + l.n + '</span>').join('') + '</div>';
-  }
+  /* ---------- Inicio ---------- */
+  // Las mismas tres secciones que Labores o Incidencias (Estadísticas, Listado y ficha con mapa), con su misma funcionalidad:
+  // el selector «Labores | Incidencias» de la cabecera decide cuál se ve (S.ini). Comparte filtros y selección con esa pestaña
+  const inicio = () => S().ini === 'incidencias' ? incidencias() : labores();
+  const inicioMapa = () => S().ini === 'incidencias' ? miniMapa() : mapaLab();
 
-  /* ---------- Mapa ---------- */
   /* ---------- Jornales ---------- */
   // Sección plegable de Jornales (tarjeta entera): se recuerda si está plegada en S.plegadas. extra = botones a la derecha del título
   const secc = (k, titulo, cuerpo, extra) => '<details class="card pleg sec" data-pleg="' + k + '"' + ((S().plegadas || {})[k] ? '' : ' open') + ' style="min-width:0"><summary><h2>' + titulo + '</h2>' + (extra || '') + '</summary><div class="plegc">' + cuerpo + '</div></details>';
@@ -987,7 +913,7 @@
   }
 
   G.vistas = {
-    resumen: { t: 'Inicio', f: resumen, post: () => pintarMapa(document.getElementById('mapa'), S().data, { emp: S().emp, lab: S().lab, dia: refDia() }) },
+    resumen: { t: 'Inicio', f: inicio, post: inicioMapa },
     personal: { t: 'Jornales', f: personal },
     incidencias: { t: 'Incidencias', f: incidencias, post: miniMapa },
     labores: { t: 'Labores', f: labores, post: mapaLab },

@@ -8,7 +8,7 @@
 
   // Filtros, búsquedas, ordenaciones y selectores con su valor por defecto (el botón Actualizar los devuelve a estos valores)
   const porDefectoVista = () => ({ emp: '', lab: '', tipo: '', est: '', q: '', lq: '', orden: 'fecha', lorden: 'fecha', svis: 'lab', sval: 'v', isvis: 'tipo', isval: 'v', isord: { k: 'n', dir: -1 }, sord: { k: 'min', dir: -1 }, kpi: 'dur' });
-  const S = G.state = Object.assign({ vista: 'resumen', modo: 'hoy', dia: hoy(), dias: [], cal: null, incSels: [], incAncla: null, labSels: [], labAncla: null }, porDefectoVista(), { plegadas: {}, incMsg: null, borrador: null, guardando: false, data: null, cargando: false, error: null, actualizado: null, cfg: leerCfg() });
+  const S = G.state = Object.assign({ vista: 'resumen', ini: 'labores', modo: 'hoy', dia: hoy(), dias: [], cal: null, incSels: [], incAncla: null, labSels: [], labAncla: null }, porDefectoVista(), { plegadas: {}, incMsg: null, borrador: null, guardando: false, data: null, cargando: false, error: null, actualizado: null, cfg: leerCfg() });
   const MAX_DIAS = 92; // días que se pueden elegir a la vez en el calendario
   const ultimos = n => { const h = hoy(); return Array.from({ length: n }, (_, i) => G.addDays(h, i - n + 1)); };
   G.periodo = () => {
@@ -28,6 +28,8 @@
     S.cargando = false; render();
   }
 
+  // Pestaña cuyos filtros y secciones se ven: Inicio muestra Labores o Incidencias según su selector
+  const ve = G.vistaEf = () => S.vista === 'resumen' ? S.ini : S.vista;
   function cabecera(v) {
     if (S.vista === 'config') return '<div class="cab"><div><h1>' + v.t + '</h1></div></div>';
     const p = G.periodo(), D = S.data, seguidos = esSeguido(p);
@@ -35,15 +37,18 @@
     const ddmm = k => k.split('-').reverse().slice(0, 2).join('/');
     const txtDias = p.length === 1 ? p[0].split('-').reverse().join('/') : seguidos ? ddmm(p[0]) + ' – ' + ddmm(p[p.length - 1]) : p.length + ' días';
     const opts = (lista, sel, vacio) => '<option value="">' + vacio + '</option>' + lista.map(x => '<option value="' + esc(x[0]) + '"' + (x[0] === sel ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join('');
-    return '<div class="cab"><div class="barra"><h1>' + v.t + '</h1></div><div class="barra"><div class="seg">' + seg('hoy', 'Hoy') + seg('ayer', 'Ayer') + seg('7d', '7 días') + seg('30d', '30 días') + '</div>'
+    return '<div class="cab"><div class="barra"><h1>' + v.t + '</h1>'
+      // Inicio: elegir qué se ve (las tres secciones de Labores o las de Incidencias)
+      + (S.vista === 'resumen' ? '<div class="seg selini" role="group" aria-label="Qué ver en Inicio"><button data-ini="labores" class="' + (S.ini === 'labores' ? 'on' : '') + '" aria-pressed="' + (S.ini === 'labores') + '">Labores</button><button data-ini="incidencias" class="' + (S.ini === 'incidencias' ? 'on' : '') + '" aria-pressed="' + (S.ini === 'incidencias') + '">Incidencias</button></div>' : '')
+      + '</div><div class="barra"><div class="seg">' + seg('hoy', 'Hoy') + seg('ayer', 'Ayer') + seg('7d', '7 días') + seg('30d', '30 días') + '</div>'
       // Calendario: solo el icono (los días que se ven ya salen en el menú de la izquierda; aquí, en el globo)
       + '<div class="calw"><button type="button" class="ico calico" id="bCal" aria-haspopup="dialog" aria-expanded="' + !!S.cal + '" title="Elegir rango de fechas (ahora: ' + txtDias + ')" aria-label="Elegir rango de fechas · ahora ' + txtDias + '">' + ICO_CAL + '</button>' + (S.cal ? htmlCal() : '') + '</div>'
-      + (D ? (S.vista === 'incidencias' || S.vista === 'labores' ? '' : '<label class="campo"><span>Empleado</span><select id="fEmp">' + opts(D.empleados.map(e => [e, e]), S.emp, 'Todos') + '</select></label>'
+      + (D ? (ve() === 'incidencias' || ve() === 'labores' ? '' : '<label class="campo"><span>Empleado</span><select id="fEmp">' + opts(D.empleados.map(e => [e, e]), S.emp, 'Todos') + '</select></label>'
         // Personal con varios días: KPI (con todos los empleados, el de la tabla y la línea de la gráfica; con uno, el de la línea) que muestra la matriz empleados × fecha, a la derecha del selector de Empleado
         + (S.vista === 'personal' && p.length > 1 ? '<label class="campo"><span>KPI</span><select id="fKpi">' + G.KPIS_PERSONAL.map(k => '<option value="' + k.k + '"' + (k.k === S.kpi ? ' selected' : '') + '>' + k.n + '</option>').join('') + '</select></label>' : ''))
-        + (S.vista === 'resumen' ? '<label class="campo"><span>Labor</span><select id="fLab">' + opts(G.LABORES.filter(l => !l.pausa).map(l => [l.k, l.n]), S.lab, 'Todas') + '</select></label>' : '') : '')
+        : '')
       // En Incidencias y Labores, Actualizar va en la fila de filtros (a la derecha de la lupa), porque también los restablece
-      + (D && (D.acts.length || D.inc.length) && (S.vista === 'incidencias' || S.vista === 'labores') ? '' : G.botonAct()) + '</div></div>';
+      + (D && (D.acts.length || D.inc.length) && (ve() === 'incidencias' || ve() === 'labores') ? '' : G.botonAct()) + '</div></div>';
   }
   // Botón Actualizar: vuelve a leer los datos y deja filtros, búsqueda, orden y selectores como al abrir el panel; gira mientras carga
   G.botonAct = () => '<button type="button" class="ico act' + (S.cargando ? ' gira' : '') + '" id="bAct"' + (S.cargando ? ' disabled' : '')
@@ -269,8 +274,9 @@
       return;
     }
     if (S.cal && !e.target.closest('.cal')) { S.cal = null; pintarCal(); }
-    const t = e.target.closest('[data-modo],[data-inc],[data-ir],[data-demo],[data-adj],[data-carr],[data-est],[data-lab],[data-flab],[data-fcel],[data-svis],[data-sval],[data-femp],[data-sord],[data-ftipo],[data-fcei],[data-isvis],[data-isval],[data-isord],#bSeg,#bAct,#bProbar,#bCsv,#bCsvL'); if (!t) return;
+    const t = e.target.closest('[data-ini],[data-modo],[data-inc],[data-ir],[data-demo],[data-adj],[data-carr],[data-est],[data-lab],[data-flab],[data-fcel],[data-svis],[data-sval],[data-femp],[data-sord],[data-ftipo],[data-fcei],[data-isvis],[data-isval],[data-isord],#bSeg,#bAct,#bProbar,#bCsv,#bCsvL'); if (!t) return;
     if (t.dataset.modo) { S.modo = t.dataset.modo; cargar(false); }
+    else if (t.dataset.ini) { if (S.ini !== t.dataset.ini) { S.ini = t.dataset.ini; G.filtroAbierto = false; render(); } }
     else if (t.dataset.est) {
       // Botones de estado del seguimiento: el pulsado pasa a ser el elegido; si ya lo era, se cambia al otro (toggle)
       const h = $('#incEstado'), v = h.value === t.dataset.est ? (t.dataset.est === 'Resuelta' ? 'Pendiente' : 'Resuelta') : t.dataset.est;
@@ -290,7 +296,7 @@
     else if (t.dataset.sval) { S.sval = t.dataset.sval; render(); }
     // Ordenar la tabla de Estadísticas por una columna: la primera vez, de mayor a menor; otra vez, al revés
     else if (t.dataset.sord) { const k = t.dataset.sord, o = S.sord || { k: 'min', dir: -1 }; S.sord = { k, dir: o.k === k ? -o.dir : -1 }; render(); }
-    else if (t.dataset.femp) { S.emp = S.emp === t.dataset.femp ? '' : t.dataset.femp; if (S.vista === 'incidencias') elegirTodasInc(S.emp); else elegirTodosLab(S.emp); render(); }
+    else if (t.dataset.femp) { S.emp = S.emp === t.dataset.femp ? '' : t.dataset.femp; if (ve() === 'incidencias') elegirTodasInc(S.emp); else elegirTodosLab(S.emp); render(); }
     else if (t.dataset.fcel) { const [emp, lab] = t.dataset.fcel.split('|'), igual = S.emp === emp && S.lab === lab; S.emp = igual ? '' : emp; S.lab = igual ? '' : lab; render(); }
     // Estadísticas de Incidencias: barra de un tipo, celda operario|tipo, selectores Tipos/Operarios y Número/%, y orden por columna
     else if (t.dataset.ftipo) { S.tipo = S.tipo === t.dataset.ftipo ? '' : t.dataset.ftipo; S.incMsg = null; elegirTodasInc(S.tipo); render(); }
