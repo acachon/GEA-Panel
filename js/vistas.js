@@ -754,7 +754,8 @@
   // Icono de la labor con su nombre corto debajo (como el tipo en Incidencias)
   const icoLab = L => '<span class="tipoico" title="' + esc(L.n) + '"><img alt="" src="' + G.iconoLabor(L) + '"><b>' + esc(G.laborCorta(L)) + '</b></span>';
 
-  function labores() {
+  // panel: la disposición de la pestaña «Labores 2» (mismos datos, filtros y selección)
+  function labores(panel) {
     const s = S(), D = s.data, pl = s.plegadas || {};
     const plegable = (k, titulo, cuerpo, clase) => '<details class="pleg' + (clase ? ' ' + clase : '') + '" data-pleg="' + k + '"' + (pl[k] ? '' : ' open') + '><summary><h2>' + titulo + '</h2></summary><div class="plegc">' + cuerpo + '</div></details>';
     const op = (v, t, a) => '<option value="' + esc(v) + '"' + (v === a ? ' selected' : '') + '>' + esc(t) + '</option>';
@@ -852,7 +853,11 @@
       + '<h2>Listado Labores</h2><span class="chip c-gr num" aria-label="' + l.length + ' registros">' + l.length + '</span><span style="flex:1"></span>'
       + '<button type="button" class="ico" id="bCsvL"' + (l.length ? '' : ' disabled') + ' title="' + (multi ? 'Exportar a Excel los ' + sels.length + ' registros seleccionados' : 'Exportar a Excel el registro seleccionado') + '" aria-label="Exportar a Excel los registros seleccionados">' + ICO_EXP + '</button></summary><div class="plegc">' + cuerpo + '</div></details>';
     if (!D.acts.some(a => !a.L.jornada && !a.L.pausa)) return vacio('No hay labores registradas en el periodo.');
-    if (!l.length) return barra + resumenH + '<div class="fila">' + ficha(vacio('Ningún registro cumple los filtros.')) + '</div>';
+    // «Labores 2»: mapa en toda la mitad izquierda; a la derecha, Estadísticas arriba y el listado debajo, todo a la vista
+    const leyenda = G.leyendaMapa({ labores: Array.from(new Map(l.map(a => [a.L.k, a.L])).values()), pins: true });
+    const enPanel = lista => barra + '<div class="pl2"><div class="card pmapa"><div id="mapa" class="mapa" aria-label="Recorridos de las labores"></div>' + leyenda + '</div>'
+      + '<div class="pder"><div class="pest">' + resumenH + '</div><div class="plis">' + ficha(lista) + '</div></div></div>';
+    if (!l.length) return panel ? enPanel(vacio('Ningún registro cumple los filtros.')) : barra + resumenH + '<div class="fila">' + ficha(vacio('Ningún registro cumple los filtros.')) + '</div>';
 
     // Fila: casilla, número (con el color de la labor, el mismo que su recorrido en el mapa), icono de la labor, operario y horario,
     // fecha, horario inicio–fin y duración; bajo el operario, distancia · superficie · velocidad
@@ -870,8 +875,8 @@
     const suma = fn => sels.reduce((t, a) => t + (fn(a) || 0), 0);
     const trab = suma(a => a.trab), km = suma(a => a.km), ha = suma(a => a.ha), vel = trab ? km / (trab / 60) : 0;
     const dato = (t, v) => '<div><span class="sub">' + t + '</span><br><b class="num">' + v + '</b></div>';
+    if (panel) return enPanel('<div class="lista larga">' + l.map(item).join('') + '</div>');
     const conGps = sels.filter(a => (D.pts.get(a.id) || []).length);
-    const leyenda = G.leyendaMapa({ labores: Array.from(new Map(l.map(a => [a.L.k, a.L])).values()), pins: true });
     const detalle = '<div class="card" style="flex:1 1 400px;min-width:0;display:flex;flex-direction:column;gap:14px">'
       + '<div>' + (labC || estC ? '<div class="barra" style="gap:8px">' + (labC ? '<span class="lbl">' + esc(labC.n) + '</span>' : '') + (estC || '') + '</div>' : '')
       + '<div style="display:flex;align-items:center;gap:12px;margin-top:6px">' + (labC ? '<img class="icodet" alt="" src="' + G.iconoLabor(labC) + '">' : '')
@@ -957,7 +962,8 @@
   G.vistas = {
     personal: { t: 'Jornales', f: personal },
     incidencias: { t: 'Incidencias', f: incidencias, post: miniMapa },
-    labores: { t: 'Labores', f: labores, post: mapaLab },
+    labores: { t: 'Labores', f: () => labores(), post: mapaLab },
+    labores2: { t: 'Labores 2', f: () => labores(true), post: mapaLab },
     config: { t: 'Configuración', f: config, sinDatos: true }
   };
 

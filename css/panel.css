@@ -532,3 +532,41 @@ details.card.pleg.sec:not([open]) .arbolb{display:none}
 .seg .segsel.on{background:var(--olivo)}
 .seg .segsel.on select{color:#fff}
 .seg .segsel.on select option{color:var(--tinta);background:#fff}
+/* «Labores 2»: arriba, título, fechas y filtros; debajo, el mapa en la mitad izquierda y, a la derecha, Estadísticas y el listado.
+   En escritorio todo cabe en la pantalla; en pantallas estrechas o muy bajas va una cosa debajo de otra */
+.pl2{display:flex;flex-direction:column;gap:12px;min-width:0}
+.pl2 .pmapa{display:flex;flex-direction:column;min-width:0}
+.pl2 .pmapa .mapa{height:420px}
+.pl2 .pder{display:flex;flex-direction:column;gap:12px;min-width:0}
+@media (min-width:901px) and (min-height:560px){
+  #main:has(.pl2){height:100vh;height:100dvh;box-sizing:border-box;overflow:hidden;padding:12px 16px;gap:10px}
+  #main:has(.pl2) .cab{position:static;margin:0;padding:0;flex:none}
+  #main:has(.pl2) .barra.fija{position:relative;top:auto;margin:0;padding:0;flex:none}
+  .pl2{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  .pl2 .pmapa{min-height:0;padding:10px}
+  .pl2 .pmapa .mapa{flex:1 1 0;height:auto;min-height:0}
+  .pl2 .pmapa .mapa.completa{flex:none}
+  .pl2 .pder{min-height:0}
+  .pl2 .pest{flex:none}
+  .pl2 .pest details.card{padding:10px 12px}
+  .pl2 .pest details[data-pleg="lres"] > .plegc{max-height:calc(56vh - 90px);margin-top:4px}
+  .pl2 .pest .estcab{margin:0;padding:0 0 4px}
+  .pl2 .pest .estcab > .esttab{justify-content:flex-end}
+  .pl2 .pest .estcab h3{display:none}
+  .pl2 .pest .estscroll{overflow:visible}
+  .pl2 .pest .estscroll .t tfoot td{position:sticky;bottom:0;background:#fff;z-index:2}
+  .pl2 .pest .bar.apil{height:6px}
+  .pl2 .pest .tdbar .barlab .bl{gap:2px}
+  .pl2 .pest .estscroll .t td.tdbar{padding:2px 4px 2px 0}
+  .pl2 .plis .lista .it{padding-top:6px;padding-bottom:6px}
+  .pl2 .plis{flex:1 1 0;min-height:0;overflow:hidden}
+  .pl2 .plis details.card{margin:0;padding:10px 12px}
+  /* La tabla de Estadísticas, en media pantalla: compacta, sin iconos en las barras y con las celdas en dos líneas si hace falta */
+  .pl2 .pest .estscroll .t .tdbar{width:22%;min-width:92px}
+  .pl2 .pest .tdbar .barlab img,.pl2 .pest .tdbar .barlab .avop{display:none}
+  .pl2 .pest .tdbar .barlab{padding:0 2px}
+  .pl2 .pest .tdbar .barlab .bn{font-size:11px}
+  .pl2 .pest .estscroll .t th:not(.tdbar){font-size:9.5px;padding:4px 1px;overflow-wrap:anywhere}
+  .pl2 .pest .estscroll .t td:not(.tdbar){font-size:11px;padding:3px 1px;white-space:normal}
+  .pl2 .pest .estscroll .tdlab img{width:18px;height:18px}
+}

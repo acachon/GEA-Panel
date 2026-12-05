@@ -29,6 +29,8 @@
   }
 
   const ve = () => S.vista;
+  // Pestañas con fila propia de filtros (y en ella el botón Actualizar)
+  const conFiltros = () => ['incidencias', 'labores', 'labores2'].includes(S.vista);
   function cabecera(v) {
     if (S.vista === 'config') return '<div class="cab"><div><h1>' + v.t + '</h1></div></div>';
     const p = G.periodo(), D = S.data, seguidos = esSeguido(p);
@@ -40,12 +42,12 @@
       + '</div><div class="barra"><div class="seg">' + seg('hoy', 'Hoy') + seg('ayer', 'Ayer') + seg('7d', '7 días') + seg('30d', '30 días') + '</div>'
       // Calendario: solo el icono (los días que se ven ya salen en el menú de la izquierda; aquí, en el globo)
       + '<div class="calw"><button type="button" class="ico calico" id="bCal" aria-haspopup="dialog" aria-expanded="' + !!S.cal + '" title="Elegir rango de fechas (ahora: ' + txtDias + ')" aria-label="Elegir rango de fechas · ahora ' + txtDias + '">' + ICO_CAL + '</button>' + (S.cal ? htmlCal() : '') + '</div>'
-      + (D ? (ve() === 'incidencias' || ve() === 'labores' ? '' : '<label class="campo"><span>Empleado</span><select id="fEmp">' + opts(D.empleados.map(e => [e, e]), S.emp, 'Todos') + '</select></label>'
+      + (D ? (conFiltros() ? '' : '<label class="campo"><span>Empleado</span><select id="fEmp">' + opts(D.empleados.map(e => [e, e]), S.emp, 'Todos') + '</select></label>'
         // Jornales: KPI de la gráfica (y, con varios días y todos los empleados, de la matriz empleados × fecha), a la derecha del selector de Empleado
         + (S.vista === 'personal' ?'<label class="campo"><span>KPI</span><select id="fKpi">' + G.KPIS_PERSONAL.map(k => '<option value="' + k.k + '"' + (k.k === S.kpi ? ' selected' : '') + '>' + k.n + '</option>').join('') + '</select></label>' : ''))
         : '')
       // En Incidencias y Labores, Actualizar va en la fila de filtros (a la derecha de la lupa), porque también los restablece
-      + (D && (D.acts.length || D.inc.length) && (ve() === 'incidencias' || ve() === 'labores') ? '' : G.botonAct()) + '</div></div>';
+      + (D && (D.acts.length || D.inc.length) && conFiltros() ? '' : G.botonAct()) + '</div></div>';
   }
   // Botón Actualizar: vuelve a leer los datos y deja filtros, búsqueda, orden y selectores como al abrir el panel; gira mientras carga
   G.botonAct = () => '<button type="button" class="ico act' + (S.cargando ? ' gira' : '') + '" id="bAct"' + (S.cargando ? ' disabled' : '')
@@ -142,6 +144,16 @@
   // Labores e Incidencias en escritorio: el listado de la izquierda mide lo mismo que la ficha de la derecha (con Adjuntos, Mapa y
   // Seguimiento desplegados o plegados); si tiene más filas, se desplaza por dentro. Con listado y ficha uno debajo del otro, alto normal
   function igualarListado() {
+    // «Labores 2» en escritorio: el listado llega hasta abajo de la pantalla (a la altura del final del mapa) y se desplaza por dentro
+    const hueco = $('.pl2 .plis');
+    if (hueco) {
+      const d = hueco.querySelector('details.lis'), li = d && d.querySelector('.lista.larga'); if (!li) return;
+      li.style.height = li.style.maxHeight = li.style.minHeight = '';
+      if (!d.open || !matchMedia('(min-width:901px) and (min-height:560px)').matches) return;
+      const alto = Math.max(80, hueco.getBoundingClientRect().bottom - li.getBoundingClientRect().top - parseFloat(getComputedStyle(d).paddingBottom) - 2) + 'px';
+      li.style.height = li.style.maxHeight = alto; li.style.minHeight = '0';
+      return;
+    }
     const lis = $('.fila > details.pleg.lis'), der = lis && lis.nextElementSibling, lista = lis && lis.querySelector('.lista.larga');
     if (!lista) return;
     lista.style.height = lista.style.maxHeight = lista.style.minHeight = '';
@@ -156,6 +168,7 @@
     if (obsFicha) obsFicha.disconnect();
     const lis = $('.fila > details.pleg.lis'), der = lis && lis.nextElementSibling;
     if (der && obsFicha) obsFicha.observe(der);
+    const est = $('.pl2 .pest'); if (est && obsFicha) { obsFicha.observe(est); obsFicha.observe($('.pl2 .plis')); }
     igualarListado();
   }
   document.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('details.pleg.lis')) setTimeout(igualarListado, 0); }, true);
