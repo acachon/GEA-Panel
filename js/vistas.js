@@ -639,17 +639,24 @@
       // Fecha de la incidencia en una caja del color de su estado (ámbar pendiente, verde resuelta)
       + '<span class="chip num ' + (i.estado === 'Resuelta' ? 'c-ok' : 'c-av') + '" title="' + esc(i.estado || 'Pendiente') + '">' + G.diaCorto(i.dia) + '</span></div>';
     // Cabecera de la ficha (la misma con una o varias elegidas), encima del mapa. Con varias: el título dice cuántas; operario, tipo,
-    // fecha y estado se muestran si coinciden en todas («Varios», «Varias» si no)
+    // fecha y estado se muestran si coinciden en todas (si no, cuántos operarios son y «Varias» fechas).
+    // Después, los indicadores de la tabla de Estadísticas y en su orden (sin Adjuntos, que ya salen debajo del mapa), con el nombre
+    // abreviado (entero al pasar el ratón) para que quepan en una fila: con varias, el total de las elegidas
     const uno = f => { const v = new Set(sels.map(f)); return v.size === 1 ? f(sel) : null; };
+    const dato = (t, v, largo) => '<div' + (largo ? ' title="' + largo + '"' : '') + '><span class="sub">' + t + '</span><br><b class="num">' + v + '</b></div>';
+    const resueltas = sels.filter(i => i.estado === 'Resuelta').length;
+    const kpis = [['Incid.', sels.length, 'Incidencias'], ['Pend.', sels.length - resueltas, 'Pendientes'], ['Resuel.', resueltas, 'Resueltas'],
+      ['Seguim.', sels.reduce((t, i) => t + G.apuntes(i), 0), 'Seguimiento']];
     const tipoC = uno(i => i.tipo), nombreC = uno(i => i.nombre), diaC = uno(i => i.dia), estC = uno(i => i.estado);
     const cabFicha = '<div>' + (tipoC || estC ? '<div class="barra" style="gap:8px">' + (tipoC ? '<span class="lbl">' + esc(tipoC) + '</span>' : '') + (estC ? chipEst(estC) : '') + '</div>' : '')
       // Título y, a su derecha, el botón para abrir la ubicación en Google Maps (solo con una incidencia con GPS)
       + '<div style="display:flex;align-items:center;gap:12px;margin-top:6px">' + (tipoC ? '<img class="icodet" alt="" src="' + G.iconoTipo(tipoC) + '">' : '') + '<h2 style="font-size:20px;flex:1;min-width:0">' + (multi ? sels.length + ' incidencias seleccionadas' : esc(sel.comentario || 'Sin comentario')) + '</h2>'
       + (!multi && sel.lat != null ? '<a class="ico gmaps" href="https://maps.google.com/?q=' + encodeURIComponent(sel.lat + ',' + sel.lon) + '" target="_blank" rel="noopener" title="Abrir en Google Maps" aria-label="Abrir en Google Maps">' + ICO_GMAPS + '</a>' : '') + '</div></div>'
-      + '<div style="display:flex;flex-wrap:wrap;gap:8px 24px;font-size:14px"><div><span class="sub">Registrada por</span><br><b>' + esc(nombreC || 'Varios') + '</b></div>'
-      + (multi ? '<div><span class="sub">Fecha</span><br><b class="num">' + (diaC ? G.diaCorto(diaC) : 'Varias') + '</b></div>'
-        : '<div><span class="sub">Fecha y hora</span><br><b class="num">' + G.diaCorto(sel.dia) + ' · ' + G.hhmm(sel.t) + '</b></div>'
-        + (sel.fechaEstado && !isNaN(new Date(sel.fechaEstado)) ? '<div><span class="sub">' + (sel.estado === 'Resuelta' ? 'Resuelta' : 'Último cambio') + '</span><br><b class="num">' + G.diaCorto(G.dayKey(new Date(sel.fechaEstado))) + ' · ' + G.hhmm(new Date(sel.fechaEstado).getTime()) + '</b></div>' : '')) + '</div>';
+      + '<div class="datos">' + dato('Operario', nombreC ? esc(nombreC) : new Set(sels.map(i => i.nombre)).size + ' operarios')
+      + (multi ? dato('Fecha', diaC ? G.diaCorto(diaC) : 'Varias')
+        : dato('Fecha', G.diaCorto(sel.dia) + ' · ' + G.hhmm(sel.t))
+        + (sel.fechaEstado && !isNaN(new Date(sel.fechaEstado)) ? dato(sel.estado === 'Resuelta' ? 'Resuelta' : 'Cambio', G.diaCorto(G.dayKey(new Date(sel.fechaEstado))) + ' · ' + G.hhmm(new Date(sel.fechaEstado).getTime())) : ''))
+      + kpis.map(k => dato(...k)).join('') + '</div>';
     // Adjuntos de la selección (de todas si hay varias): miniatura de las fotos (si Drive la da) e icono para vídeos y audios;
     // con varias, delante del icono va el número de su incidencia en el listado. Al pulsar se abren en el visor.
     const va = G.adjsSeleccion(), todosAdj = sels.flatMap(i => (i.adjuntos || []).map(a => ({ a, i, n: l.indexOf(i) + 1 })));

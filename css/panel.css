@@ -661,3 +661,8 @@ details.card.pleg.sec:not([open]) .arbolb{display:none}
   .cabini .dl::after{content:'d';font-size:11.5px}
   .cabini .ico.calico{width:30px}
 }
+/* «Panel»: en escritorio, los datos de la ficha en una sola fila (cada valor sin partirse) */
+@media (min-width:901px){
+  .pl2 .mficha .datos{gap:6px 8px}
+  .pl2 .mficha .datos > div{white-space:nowrap}
+}
