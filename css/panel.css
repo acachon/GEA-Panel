@@ -638,3 +638,17 @@ details.card.pleg.sec:not([open]) .arbolb{display:none}
   .pl2 .pmapa:has(.mpie){overflow:auto}
   .pl2 > .pmapa.grande:has(.mpie) .mapa{min-height:45vh}
 }
+/* Cabecera de «Inicio»: el título arriba; debajo, Labores | Incidencias a la izquierda y, en esa misma fila, las fechas a la derecha */
+.cab.cabini{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:'tit tit' 'sel per';align-items:center;gap:8px 12px}
+.cabini > .ctit{grid-area:tit}
+.cabini > .selini{grid-area:sel;justify-self:start}
+.cabini > .cper{grid-area:per;justify-self:end;justify-content:flex-end}
+/* En el móvil: las fechas suben a la fila del título, a la derecha, y Labores | Incidencias queda debajo del título */
+@media (max-width:600px){
+  .cab.cabini{position:relative;grid-template-areas:'tit per' 'sel sel';gap:8px 6px}
+  .cabini > .ctit h1{font-size:23px}
+  .cabini > .cper{gap:4px;flex-wrap:nowrap}
+  .cabini > .barra.cper:last-child{position:static}
+  .cabini > .cper .seg button{padding:6px}
+  .cabini .cal{left:auto;right:0}
+}
