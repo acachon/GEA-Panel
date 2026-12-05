@@ -8,7 +8,7 @@
 
   // Filtros, búsquedas, ordenaciones y selectores con su valor por defecto (el botón Actualizar los devuelve a estos valores)
   const porDefectoVista = () => ({ emp: '', lab: '', tipo: '', est: '', q: '', lq: '', orden: 'fecha', lorden: 'fecha', svis: 'lab', sval: 'v', skpi: 'min', isvis: 'tipo', isval: 'v', iskpi: 'n', isord: { k: 'n', dir: -1 }, sord: { k: 'min', dir: -1 }, kpi: 'dur' });
-  const S = G.state = Object.assign({ vista: 'inicio', ini: 'lab', modo: 'hoy', dia: hoy(), dias: [], cal: null, incSels: [], incAncla: null, labSels: [], labAncla: null }, porDefectoVista(), { plegadas: {}, incMsg: null, borrador: null, guardando: false, data: null, cargando: false, error: null, actualizado: null, cfg: leerCfg() });
+  const S = G.state = Object.assign({ vista: 'panel', ini: 'lab', modo: 'hoy', dia: hoy(), dias: [], cal: null, incSels: [], incAncla: null, labSels: [], labAncla: null }, porDefectoVista(), { plegadas: {}, incMsg: null, borrador: null, guardando: false, data: null, cargando: false, error: null, actualizado: null, cfg: leerCfg() });
   const MAX_DIAS = 92; // días que se pueden elegir a la vez en el calendario
   const ultimos = n => { const h = hoy(); return Array.from({ length: n }, (_, i) => G.addDays(h, i - n + 1)); };
   G.periodo = () => {
@@ -30,11 +30,11 @@
 
   const ve = () => S.vista;
   // Pestañas con fila propia de filtros (y en ella el botón Actualizar)
-  const conFiltros = () => ['inicio', 'incidencias', 'labores'].includes(S.vista);
-  // ¿Se están viendo incidencias? (su pestaña, o «Inicio» con ese selector)
-  const enInc = () => S.vista === 'incidencias' || (S.vista === 'inicio' && S.ini === 'inc');
-  // Selector de «Inicio»: debajo del título, a la izquierda (ver .cabini en panel.css)
-  const selIni = () => S.vista !== 'inicio' ? '' : '<div class="seg selini" role="group" aria-label="Qué ver">' + [['lab', 'Labores'], ['inc', 'Incidencias']].map(([k, t]) => '<button type="button" data-ini="' + k + '" class="' + (S.ini === k ? 'on' : '') + '" aria-pressed="' + (S.ini === k) + '">' + t + '</button>').join('') + '</div>';
+  const conFiltros = () => S.vista === 'panel';
+  // ¿Se están viendo incidencias en el Panel?
+  const enInc = () => S.vista === 'panel' && S.ini === 'inc';
+  // Selector de «Panel»: debajo del título, a la izquierda (ver .cabini en panel.css)
+  const selIni = () => S.vista !== 'panel' ? '' : '<div class="seg selini" role="group" aria-label="Qué ver">' + [['lab', 'Labores'], ['inc', 'Incidencias']].map(([k, t]) => '<button type="button" data-ini="' + k + '" class="' + (S.ini === k ? 'on' : '') + '" aria-pressed="' + (S.ini === k) + '">' + t + '</button>').join('') + '</div>';
   function cabecera(v) {
     if (S.vista === 'config') return '<div class="cab"><div><h1>' + v.t + '</h1></div></div>';
     const p = G.periodo(), D = S.data, seguidos = esSeguido(p);
@@ -42,7 +42,7 @@
     const ddmm = k => k.split('-').reverse().slice(0, 2).join('/');
     const txtDias = p.length === 1 ? p[0].split('-').reverse().join('/') : seguidos ? ddmm(p[0]) + ' – ' + ddmm(p[p.length - 1]) : p.length + ' días';
     const opts = (lista, sel, vacio) => '<option value="">' + vacio + '</option>' + lista.map(x => '<option value="' + esc(x[0]) + '"' + (x[0] === sel ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join('');
-    const ini = S.vista === 'inicio';
+    const ini = S.vista === 'panel';
     return '<div class="cab' + (ini ? ' cabini' : '') + '"><div class="barra ctit"><h1>' + v.t + '</h1></div>' + selIni()
       + '<div class="barra cper"><div class="seg">' + seg('hoy', 'Hoy') + seg('ayer', 'Ayer') + seg('7d', '7 días') + seg('30d', '30 días') + '</div>'
       // Calendario: solo el icono (los días que se ven ya salen en el menú de la izquierda; aquí, en el globo)
@@ -149,7 +149,7 @@
   // Labores e Incidencias en escritorio: el listado de la izquierda mide lo mismo que la ficha de la derecha (con Adjuntos, Mapa y
   // Seguimiento desplegados o plegados); si tiene más filas, se desplaza por dentro. Con listado y ficha uno debajo del otro, alto normal
   function igualarListado() {
-    // «Inicio» en escritorio: el listado llega hasta abajo de la pantalla (a la altura del final del mapa) y se desplaza por dentro
+    // «Panel» en escritorio: el listado llega hasta abajo de la pantalla (a la altura del final del mapa) y se desplaza por dentro
     const hueco = $('.pl2 .plis');
     if (hueco) {
       const d = hueco.querySelector('details.lis'), li = d && d.querySelector('.lista.larga'); if (!li) return;
@@ -197,7 +197,7 @@
 
   function render() {
     G.destruirMapa();
-    const v = G.vistas[S.vista] || G.vistas.inicio;
+    const v = G.vistas[S.vista] || G.vistas.panel;
     document.querySelectorAll('#nav a.item').forEach(a => { const on = a.dataset.v === S.vista; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     pintarEstado();
     // En el móvil el menú es un carrusel: se desliza hasta la sección abierta
@@ -274,7 +274,13 @@
     render();
   }
 
-  function ruta() { const v = (location.hash || '#inicio').slice(1); S.vista = G.vistas[v] ? v : 'inicio'; S.grande = null; render(); }
+  // Los enlaces guardados a las antiguas pestañas (#incidencias, #labores, #inicio) abren el Panel, con Incidencias o Labores a la vista
+  function ruta() {
+    const v = (location.hash || '#panel').slice(1); S.vista = G.vistas[v] ? v : 'panel'; S.grande = null;
+    if (v === 'incidencias' || v === 'labores') S.ini = v === 'incidencias' ? 'inc' : 'lab';
+    if (['incidencias', 'labores', 'inicio'].includes(v)) history.replaceState(null, '', '#panel');
+    render();
+  }
   function ponerGrande(k) {
     S.grande = k;
     if (k === 'mapa' && S.plegadas.pmapa) { S.plegadas.pmapa = false; return render(); }
@@ -331,7 +337,7 @@
     else if (t.dataset.isord) { const k = t.dataset.isord, o = S.isord || { k: 'n', dir: -1 }; S.isord = { k, dir: o.k === k ? -o.dir : -1 }; render(); }
     else if (t.id === 'bCsvL') G.exportarLab();
     else if (t.id === 'bCsvEst') G.exportarEst();
-    // «Inicio»: pantalla completa de una sección (otra pulsación la quita; si estaba plegada, se despliega) y plegado del mapa
+    // «Panel»: pantalla completa de una sección (otra pulsación la quita; si estaba plegada, se despliega) y plegado del mapa
     else if (t.dataset.gr) ponerGrande(S.grande === t.dataset.gr ? null : t.dataset.gr);
     else if ('pmapa' in t.dataset) { S.plegadas.pmapa = !S.plegadas.pmapa; if (S.plegadas.pmapa && S.grande === 'mapa') S.grande = null; render(); }
     else if (t.dataset.ir) { S.emp = t.dataset.emp || ''; }
@@ -418,7 +424,7 @@
     if (e.target.id !== 'formCfg') return; e.preventDefault();
     S.cfg = { url: $('#cUrl').value.trim(), clave: $('#cClave').value.trim(), usuario: $('#cUsuario').value.replace(/[\[\]\r\n]/g, '').trim() || 'Admin', jornalH: Number($('#cJornal').value) || 5, iniHora: $('#cIni').value || '08:00', retrasoMin: Math.max(0, Number($('#cRetraso').value) || 0), finHora: $('#cFin').value || '17:00', prueba: $('#cPrueba').checked, demo: $('#cDemo').checked };
     guardarCfg(S.cfg); G.api.vaciar(); S.emp = ''; S.lab = '';
-    $('#cEstado').textContent = 'Guardado.'; cargar(true).then(() => { if (conectado()) location.hash = '#inicio'; });
+    $('#cEstado').textContent = 'Guardado.'; cargar(true).then(() => { if (conectado()) location.hash = '#panel'; });
   });
   async function probar() {
     const est = $('#cEstado'), c = { url: $('#cUrl').value.trim(), clave: $('#cClave').value.trim() };

@@ -161,7 +161,7 @@
   const avisoMapa = (m, t) => L.popup().setLatLng(m.getCenter()).setContent(t).openOn(m);
   // «Ver todo»: encuadra todo lo que da puntos() en ese momento (en Incidencias y Labores, todo lo listado, elegido o no)
   const botonVerTodo = (m, t, puntos) => [t, ICO_TODO, () => { if (!encuadrar(m, puntos())) avisoMapa(m, 'No hay nada con ubicación.'); }];
-  /* Base común de todos los mapas del panel (Inicio, Incidencias y Labores): mismos fondos (recordados), mismas capas del Catastro
+  /* Base común de todos los mapas del panel (Labores e Incidencias): mismos fondos (recordados), mismas capas del Catastro
      (parcelas y cultivos, recordadas), pantalla completa, «Zoom a lo seleccionado», «Ver todo» y, si se pide, selección con polígono.
      o = { puntos: () => [[lat, lon]…] para «Ver todo», titTodo, seleccion: () => [[lat, lon]…] de lo seleccionado (sin ella no hay botón
      de zoom), lazo: función que elige lo que cae en el polígono, rueda: zoom con la rueda } */
@@ -556,7 +556,7 @@
       + '</div></details>';
   }
 
-  // Disposición de «Inicio» (Labores o Incidencias): mapa en toda la mitad izquierda; a la derecha, Estadísticas arriba y el listado debajo.
+  // Disposición de «Panel» (Labores o Incidencias): mapa en toda la mitad izquierda; a la derecha, Estadísticas arriba y el listado debajo.
   // Las tres secciones se pliegan y se pueden poner a pantalla completa; con el mapa plegado, Estadísticas y listado ocupan todo el ancho
   const NOM_GR = { mapa: 'Mapa', est: 'Estadísticas', lis: 'Listado' };
   const rotuloGr = (k, v) => v ? 'Salir de pantalla completa' : NOM_GR[k] + ' a pantalla completa';
@@ -565,7 +565,7 @@
   const ICO_LADO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
   // cab: la cabecera de la ficha de lo elegido (etiqueta, título y datos, con su fecha), que va encima del mapa en la misma sección
   // pie: en Incidencias, las subsecciones desplegables Adjuntos y Seguimiento, debajo del mapa
-  const enInicio = (barra, leyenda, est, lista, cab, pie) => {
+  const disposicion = (barra, leyenda, est, lista, cab, pie) => {
     const sin = !!(S().plegadas || {}).pmapa, t = sin ? 'Desplegar el mapa' : 'Plegar el mapa';
     return barra + '<div class="pl2' + (sin ? ' sinmapa' : '') + '"><div class="card pmapa' + clGr('mapa') + '"><div class="mcab"><h2>Mapa</h2>' + botonGr('mapa')
       + '<button type="button" class="ico bpm" data-pmapa title="' + t + '" aria-label="' + t + '" aria-expanded="' + !sin + '">' + ICO_LADO + '</button></div>'
@@ -575,7 +575,7 @@
       + '</div><div class="plis' + clGr('lis') + '">' + lista.replace('</summary>', botonGr('lis') + '</summary>') + '</div></div></div>';
   };
   // Pone a pantalla completa la sección elegida (S.grande) sin repintar: el mapa conserva su encuadre y las tablas, su desplazamiento
-  // En «Inicio» el mapa cambia de alto al plegar o desplegar lo que lo rodea: se le avisa para que vuelva a medirse
+  // En «Panel» el mapa cambia de alto al plegar o desplegar lo que lo rodea: se le avisa para que vuelva a medirse
   const obsMapa = window.ResizeObserver ? new ResizeObserver(() => { if (mapaActual && document.querySelector('.pl2 #mapa')) mapaActual.invalidateSize(); }) : null;
   G.aplicarGrande = () => {
     if (obsMapa) { obsMapa.disconnect(); const em = document.querySelector('.pl2 #mapa'); if (em) obsMapa.observe(em); }
@@ -604,8 +604,8 @@
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
 
-  // panel: la disposición de «Inicio» (mismos datos, filtros y selección)
-  function incidencias(panel) {
+  // Datos, filtros y selección en la disposición del Panel
+  function incidencias() {
     const s = S(), D = s.data;
     const tipos = Array.from(new Set(D.inc.map(i => i.tipo))).sort((a, b) => a.localeCompare(b, 'es'));
     const l = G.incFiltradas(), sels = G.incSeleccionadas(), sel = sels[0], multi = sels.length > 1, enSel = new Set(sels.map(i => i.id));
@@ -627,8 +627,7 @@
       + '<button type="button" class="ico" id="bCsv"' + (l.length ? '' : ' disabled') + ' title="' + (sels.length > 1 ? 'Exportar a Excel las ' + sels.length + ' incidencias seleccionadas' : 'Exportar a Excel la incidencia seleccionada') + ', con su seguimiento" aria-label="Exportar a Excel las incidencias seleccionadas">' + ICO_EXP + '</button></summary><div class="plegc">' + cuerpo + '</div></details>';
     // Leyenda del mapa (la común): color de cada tipo del listado y qué indica el borde del triángulo
     const leyInc = G.leyendaMapa({ tipos: Array.from(new Set(l.map(i => i.tipo))).sort((a, b) => a.localeCompare(b, 'es')), estados: true });
-    if (!l.length) { const nada = ficha(vacio(D.inc.length ? 'Ninguna incidencia cumple los filtros.' : 'No hay incidencias en el periodo.'));
-      return panel ? enInicio(barra + msg, leyInc, estH, nada) : barra + msg + estH + '<div class="fila">' + nada + '</div>'; }
+    if (!l.length) return disposicion(barra + msg, leyInc, estH, ficha(vacio(D.inc.length ? 'Ninguna incidencia cumple los filtros.' : 'No hay incidencias en el periodo.')));
 
     // Tipo: el icono de la app de registro con su nombre corto debajo, siempre del mismo ancho (nombre completo al pasar el ratón)
     // El número (con el color del tipo) es el mismo que lleva su triángulo en el mapa
@@ -684,18 +683,8 @@
     // Adjuntos en carrusel (una fila que se desliza, con ‹ › si no caben)
     const secAdj = plegable('adj', 'Adjuntos' + (todosAdj.length ? ' <span class="chip c-gr num">' + todosAdj.length + '</span>' : ''),
       todosAdj.length ? '<div class="carr"><button type="button" class="carrb" data-carr="-1" aria-label="Adjuntos anteriores" hidden>‹</button><div class="adjs">' + todosAdj.map(tesela).join('') + '</div><button type="button" class="carrb" data-carr="1" aria-label="Más adjuntos" hidden>›</button></div>' : '<span class="sub">Sin adjuntos.</span>');
-    // En «Inicio»: la cabecera de la ficha va encima del mapa y, debajo, Adjuntos y Seguimiento
-    if (panel) return enInicio(barra + msg, leyInc, estH, ficha('<div class="lista larga">' + l.map(item).join('') + '</div>'), cabFicha, secAdj + seguimiento);
-    // Ficha de detalle: la cabecera y, debajo, mapa (todas las elegidas), adjuntos de todas en el mismo carrusel y seguimiento
-    const detalle = '<div class="card" style="flex:1 1 400px;min-width:0;display:flex;flex-direction:column;gap:14px">'
-      + cabFicha
-      + plegable('mapa', 'Mapa', sels.some(i => i.lat != null) ? '<div id="mapa" class="mapa mini" aria-label="' + (multi ? 'Ubicación de las incidencias seleccionadas' : 'Ubicación de la incidencia') + '"></div>'
-        // Leyenda bajo el mapa (la común): color de cada tipo del listado y qué indica el borde del triángulo
-        + G.leyendaMapa({ tipos: Array.from(new Set(l.map(i => i.tipo))).sort((a, b) => a.localeCompare(b, 'es')), estados: true }) : '<span class="sub">Sin posición GPS.</span>')
-      // Adjuntos, debajo del mapa (el mapa va primero, como en Labores)
-      + secAdj
-      + seguimiento + '</div>';
-    return barra + msg + estH + '<div class="fila">' + ficha('<div class="lista larga">' + l.map(item).join('') + '</div>') + detalle + '</div>';
+    // La cabecera de la ficha va encima del mapa y, debajo, Adjuntos y Seguimiento
+    return disposicion(barra + msg, leyInc, estH, ficha('<div class="lista larga">' + l.map(item).join('') + '</div>'), cabFicha, secAdj + seguimiento);
   }
 
   // Mapa pequeño del detalle: la incidencia elegida y, más pequeñas, las demás del listado (al pulsarlas se eligen)
@@ -710,7 +699,7 @@
   const ICO_GMAPS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
   function miniMapa() {
     const el = document.getElementById('mapa'), l = G.incFiltradas(), sels = G.incSeleccionadas().filter(i => i.lat != null), sel = sels[0];
-    if (!el || (!sel && !el.closest('.pl2'))) return; // en «Inicio» el mapa se ve siempre
+    if (!el || (!sel && !el.closest('.pl2'))) return; // en «Panel» el mapa se ve siempre
     const enSel = new Set(sels.map(i => i.id));
     G.destruirMapa();
     if (el.closest("details:not([open])")) return; // Sección «Mapa» plegada: se pinta al desplegarla
@@ -812,8 +801,8 @@
   // Icono de la labor con su nombre corto debajo (como el tipo en Incidencias)
   const icoLab = L => '<span class="tipoico" title="' + esc(L.n) + '"><img alt="" src="' + G.iconoLabor(L) + '"><b>' + esc(G.laborCorta(L)) + '</b></span>';
 
-  // panel: la disposición de «Inicio» (mismos datos, filtros y selección)
-  function labores(panel) {
+  // Datos, filtros y selección en la disposición del Panel
+  function labores() {
     const s = S(), D = s.data, pl = s.plegadas || {};
     const plegable = (k, titulo, cuerpo, clase) => '<details class="pleg' + (clase ? ' ' + clase : '') + '" data-pleg="' + k + '"' + (pl[k] ? '' : ' open') + '><summary><h2>' + titulo + '</h2></summary><div class="plegc">' + cuerpo + '</div></details>';
     const op = (v, t, a) => '<option value="' + esc(v) + '"' + (v === a ? ' selected' : '') + '>' + esc(t) + '</option>';
@@ -912,8 +901,8 @@
       + '<button type="button" class="ico" id="bCsvL"' + (l.length ? '' : ' disabled') + ' title="' + (multi ? 'Exportar a Excel los ' + sels.length + ' registros seleccionados' : 'Exportar a Excel el registro seleccionado') + '" aria-label="Exportar a Excel los registros seleccionados">' + ICO_EXP + '</button></summary><div class="plegc">' + cuerpo + '</div></details>';
     if (!D.acts.some(a => !a.L.jornada && !a.L.pausa)) return vacio('No hay labores registradas en el periodo.');
     const leyenda = G.leyendaMapa({ labores: Array.from(new Map(l.map(a => [a.L.k, a.L])).values()), pins: true });
-    const enPanel = (lista, cab) => enInicio(barra, leyenda, resumenH, ficha(lista), cab);
-    if (!l.length) return panel ? enPanel(vacio('Ningún registro cumple los filtros.')) : barra + resumenH + '<div class="fila">' + ficha(vacio('Ningún registro cumple los filtros.')) + '</div>';
+    const enPanel = (lista, cab) => disposicion(barra, leyenda, resumenH, ficha(lista), cab);
+    if (!l.length) return enPanel(vacio('Ningún registro cumple los filtros.'));
 
     // Fila: casilla, número (con el color de la labor, el mismo que su recorrido en el mapa), icono de la labor, operario y horario,
     // fecha, horario inicio–fin y duración; bajo el operario, distancia · superficie · velocidad
@@ -939,13 +928,7 @@
       + '<div class="datos">' + dato('Operario', esc(nomC || 'Varios')) + dato('Fecha', diaC ? G.diaCorto(diaC) : 'Varias')
         + dato('Horario', multi ? 'Varios' : horario(sel)) + dato(multi ? 'Duración (suma)' : 'Duración', G.fmtMin(trab))
         + dato('Distancia', G.fmtNum(km, 2) + ' km') + dato('Superficie', G.fmtNum(ha, 2) + ' ha') + dato('Velocidad', vel ? G.fmtNum(vel, 1) + ' km/h' : '—') + '</div>';
-    if (panel) return enPanel('<div class="lista larga">' + l.map(item).join('') + '</div>', cabFicha);
-    const conGps = sels.filter(a => (D.pts.get(a.id) || []).length);
-    const detalle = '<div class="card" style="flex:1 1 400px;min-width:0;display:flex;flex-direction:column;gap:14px">'
-      + cabFicha
-      + plegable('lmapa', 'Mapa', conGps.length ? '<div id="mapa" class="mapa mini" aria-label="Recorrido de ' + (multi ? 'los registros seleccionados' : 'la labor') + '"></div>' + leyenda : '<span class="sub">Sin puntos GPS.</span>')
-      + '</div>';
-    return barra + resumenH + '<div class="fila">' + ficha('<div class="lista larga">' + l.map(item).join('') + '</div>') + detalle + '</div>';
+    return enPanel('<div class="lista larga">' + l.map(item).join('') + '</div>', cabFicha);
   }
 
   // Mapa del detalle de Labores: los recorridos elegidos, gruesos y con su inicio y fin; los demás del listado, finos y atenuados
@@ -1019,9 +1002,7 @@
 
   G.vistas = {
     personal: { t: 'Jornales', f: personal },
-    incidencias: { t: 'Incidencias', f: incidencias, post: miniMapa },
-    labores: { t: 'Labores', f: () => labores(), post: mapaLab },
-    inicio: { t: 'Inicio', f: () => S().ini === 'inc' ? incidencias(true) : labores(true), post: () => (S().ini === 'inc' ? miniMapa : mapaLab)() },
+    panel: { t: 'Panel', f: () => S().ini === 'inc' ? incidencias() : labores(), post: () => (S().ini === 'inc' ? miniMapa : mapaLab)() },
     config: { t: 'Configuración', f: config, sinDatos: true }
   };
 

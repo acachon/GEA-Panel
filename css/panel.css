@@ -532,7 +532,7 @@ details.card.pleg.sec:not([open]) .arbolb{display:none}
 .seg .segsel.on{background:var(--olivo)}
 .seg .segsel.on select{color:#fff}
 .seg .segsel.on select option{color:var(--tinta);background:#fff}
-/* «Inicio» (Labores o Incidencias): arriba, título, fechas y filtros; debajo, el mapa en la mitad izquierda y, a la derecha, Estadísticas y el listado.
+/* «Panel» (Labores o Incidencias): arriba, título, fechas y filtros; debajo, el mapa en la mitad izquierda y, a la derecha, Estadísticas y el listado.
    En escritorio todo cabe en la pantalla; en pantallas estrechas o muy bajas va una cosa debajo de otra */
 .pl2{display:flex;flex-direction:column;gap:12px;min-width:0}
 .pl2 .pmapa{display:flex;flex-direction:column;min-width:0}
@@ -574,13 +574,13 @@ details.card.pleg.sec:not([open]) .arbolb{display:none}
   .pl2 .pest .estscroll .t tfoot td{position:sticky;bottom:0;background:#fff;z-index:2}
   .pl2 .pest .estscroll .t tfoot td.tdbar{left:0;z-index:3}
 }
-/* «Inicio»: en las cabeceras de Estadísticas y del listado, el botón de descargar (CSV) y el de plegar, del mismo aspecto */
+/* «Panel»: en las cabeceras de Estadísticas y del listado, el botón de descargar (CSV) y el de plegar, del mismo aspecto */
 .pl2 details.card > summary{display:flex;align-items:center;gap:10px}
 .pl2 .pest details.card > summary h2{font-size:16px;margin-right:auto}
 .pl2 details.card > summary::after{content:'';flex:none;width:40px;height:40px;box-sizing:border-box;margin:0;transform:none;border:1px solid var(--borde);border-radius:10px;
   background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%2316642f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 15l6-6 6 6'/%3E%3C/svg%3E") center no-repeat}
 .pl2 details.card:not([open]) > summary::after{transform:rotate(180deg)}
-/* «Inicio»: cabecera del mapa (título, pantalla completa y plegar), mapa plegado y secciones a pantalla completa */
+/* «Panel»: cabecera del mapa (título, pantalla completa y plegar), mapa plegado y secciones a pantalla completa */
 .pl2 .mcab{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex:none}
 .pl2 .mcab h2{font-size:16px;margin:0 auto 0 0}
 .pl2 .pmapa .leaflet-control.completo{display:none}
@@ -605,7 +605,7 @@ details.card.pleg.sec:not([open]) .arbolb{display:none}
 .pl2 .pder > .pest.grande details > .plegc{max-height:none;overflow:visible}
 .pl2 .pder > .pest.grande .estscroll{overflow:auto;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px)}
 .pl2 .pder > .plis.grande .lista.larga{overflow:auto}
-/* «Inicio»: la ficha de lo elegido, encima del mapa; compacta para dejarle sitio */
+/* «Panel»: la ficha de lo elegido, encima del mapa; compacta para dejarle sitio */
 .pl2 .mficha{flex:none;display:flex;flex-direction:column;gap:6px;margin-bottom:8px;min-width:0}
 .pl2 .mficha .barra{margin:0}
 .pl2 .mficha h2{font-size:17px!important;overflow-wrap:anywhere}
@@ -617,13 +617,13 @@ details.card.pleg.sec:not([open]) .arbolb{display:none}
   .pl2 .pmapa .mapa{min-height:160px}
   .pl2 > .pmapa.grande .mficha{max-height:none}
 }
-/* «Inicio», Incidencias: Adjuntos y Seguimiento debajo del mapa. En escritorio, si no caben, se desplazan por dentro */
+/* «Panel», Incidencias: Adjuntos y Seguimiento debajo del mapa. En escritorio, si no caben, se desplazan por dentro */
 .pl2 .mpie{flex:none;display:flex;flex-direction:column;gap:8px;margin-top:8px;min-width:0}
 @media (min-width:901px) and (min-height:560px){
   .pl2 .mpie{max-height:34%;overflow:auto;overscroll-behavior:contain}
   .pl2 > .pmapa.grande .mpie{max-height:40%}
 }
-/* Adjuntos y Seguimiento compactos en «Inicio», para dejarle alto al mapa */
+/* Adjuntos y Seguimiento compactos en «Panel», para dejarle alto al mapa */
 @media (min-width:901px) and (min-height:560px){
   .pl2 .mpie details.pleg{margin:0;padding-top:6px}
   .pl2 .mpie details.pleg > summary h2{font-size:15px}
@@ -638,7 +638,7 @@ details.card.pleg.sec:not([open]) .arbolb{display:none}
   .pl2 .pmapa:has(.mpie){overflow:auto}
   .pl2 > .pmapa.grande:has(.mpie) .mapa{min-height:45vh}
 }
-/* Cabecera de «Inicio»: el título arriba; debajo, Labores | Incidencias a la izquierda y, en esa misma fila, las fechas a la derecha */
+/* Cabecera de «Panel»: el título arriba; debajo, Labores | Incidencias a la izquierda y, en esa misma fila, las fechas a la derecha */
 .cab.cabini{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:'tit tit' 'sel per';align-items:center;gap:8px 12px}
 .cabini > .ctit{grid-area:tit}
 .cabini > .selini{grid-area:sel;justify-self:start}

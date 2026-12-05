@@ -1,15 +1,12 @@
 # GEA · Panel de gestión (finca El Caimbo)
 
 Panel web para el dueño o capataz de la explotación. Lee del **Registro central** (la Hoja de Google «GEA - Registro central») las
-actividades, incidencias y puntos GPS que envía la app GEA, y los muestra en cinco pantallas:
+actividades, incidencias y puntos GPS que envía la app GEA, y los muestra en dos pantallas (más Configuración):
 
 | Pantalla | Qué enseña |
 |---|---|
-| Resumen | Indicadores del día, posición de cada empleado, recorridos, jornada por empleado, horas por labor |
-| Mapa | Recorridos por labor, recorrido de la jornada, última posición e incidencias sobre imagen aérea o mapa |
-| Personal | Jornadas, horas trabajadas, jornales y horas extra por empleado y día |
-| Incidencias | Lista por tipo, comentario, ubicación y adjuntos (enlaces de Drive) |
-| Labores | Horas, distancia y superficie por labor y quién la ha hecho |
+| Panel | Selector Labores / Incidencias: mapa con la ficha de lo elegido, estadísticas y listado (en Incidencias, adjuntos y seguimiento) |
+| Jornales | Jornadas, horas trabajadas, jornales y horas extra por empleado y día |
 
 Es una web **estática** (HTML + JS, sin servidor ni compilación). Funciona en GitHub Pages.
 
