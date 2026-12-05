@@ -8,7 +8,7 @@
 
   // Filtros, búsquedas, ordenaciones y selectores con su valor por defecto (el botón Actualizar los devuelve a estos valores)
   const porDefectoVista = () => ({ emp: '', lab: '', tipo: '', est: '', q: '', lq: '', orden: 'fecha', lorden: 'fecha', svis: 'lab', sval: 'v', skpi: 'min', isvis: 'tipo', isval: 'v', iskpi: 'n', isord: { k: 'n', dir: -1 }, sord: { k: 'min', dir: -1 }, kpi: 'dur' });
-  const S = G.state = Object.assign({ vista: 'resumen', ini: 'labores', modo: 'hoy', dia: hoy(), dias: [], cal: null, incSels: [], incAncla: null, labSels: [], labAncla: null }, porDefectoVista(), { plegadas: {}, incMsg: null, borrador: null, guardando: false, data: null, cargando: false, error: null, actualizado: null, cfg: leerCfg() });
+  const S = G.state = Object.assign({ vista: 'labores', modo: 'hoy', dia: hoy(), dias: [], cal: null, incSels: [], incAncla: null, labSels: [], labAncla: null }, porDefectoVista(), { plegadas: {}, incMsg: null, borrador: null, guardando: false, data: null, cargando: false, error: null, actualizado: null, cfg: leerCfg() });
   const MAX_DIAS = 92; // días que se pueden elegir a la vez en el calendario
   const ultimos = n => { const h = hoy(); return Array.from({ length: n }, (_, i) => G.addDays(h, i - n + 1)); };
   G.periodo = () => {
@@ -28,8 +28,7 @@
     S.cargando = false; render();
   }
 
-  // Pestaña cuyos filtros y secciones se ven: Inicio muestra Labores o Incidencias según su selector
-  const ve = G.vistaEf = () => S.vista === 'resumen' ? S.ini : S.vista;
+  const ve = () => S.vista;
   function cabecera(v) {
     if (S.vista === 'config') return '<div class="cab"><div><h1>' + v.t + '</h1></div></div>';
     const p = G.periodo(), D = S.data, seguidos = esSeguido(p);
@@ -38,8 +37,6 @@
     const txtDias = p.length === 1 ? p[0].split('-').reverse().join('/') : seguidos ? ddmm(p[0]) + ' – ' + ddmm(p[p.length - 1]) : p.length + ' días';
     const opts = (lista, sel, vacio) => '<option value="">' + vacio + '</option>' + lista.map(x => '<option value="' + esc(x[0]) + '"' + (x[0] === sel ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join('');
     return '<div class="cab"><div class="barra"><h1>' + v.t + '</h1>'
-      // Inicio: elegir qué se ve (las tres secciones de Labores o las de Incidencias)
-      + (S.vista === 'resumen' ? '<div class="seg selini" role="group" aria-label="Qué ver en Inicio"><button data-ini="labores" class="' + (S.ini === 'labores' ? 'on' : '') + '" aria-pressed="' + (S.ini === 'labores') + '">Labores</button><button data-ini="incidencias" class="' + (S.ini === 'incidencias' ? 'on' : '') + '" aria-pressed="' + (S.ini === 'incidencias') + '">Incidencias</button></div>' : '')
       + '</div><div class="barra"><div class="seg">' + seg('hoy', 'Hoy') + seg('ayer', 'Ayer') + seg('7d', '7 días') + seg('30d', '30 días') + '</div>'
       // Calendario: solo el icono (los días que se ven ya salen en el menú de la izquierda; aquí, en el globo)
       + '<div class="calw"><button type="button" class="ico calico" id="bCal" aria-haspopup="dialog" aria-expanded="' + !!S.cal + '" title="Elegir rango de fechas (ahora: ' + txtDias + ')" aria-label="Elegir rango de fechas · ahora ' + txtDias + '">' + ICO_CAL + '</button>' + (S.cal ? htmlCal() : '') + '</div>'
@@ -182,7 +179,7 @@
 
   function render() {
     G.destruirMapa();
-    const v = G.vistas[S.vista] || G.vistas.resumen;
+    const v = G.vistas[S.vista] || G.vistas.labores;
     document.querySelectorAll('#nav a.item').forEach(a => { const on = a.dataset.v === S.vista; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     pintarEstado();
     // En el móvil el menú es un carrusel: se desliza hasta la sección abierta
@@ -258,7 +255,7 @@
     render();
   }
 
-  function ruta() { const v = (location.hash || '#resumen').slice(1); S.vista = G.vistas[v] ? v : 'resumen'; render(); }
+  function ruta() { const v = (location.hash || '#labores').slice(1); S.vista = G.vistas[v] ? v : 'labores'; render(); }
   window.addEventListener('hashchange', ruta);
 
   document.addEventListener('click', e => {
@@ -274,9 +271,8 @@
       return;
     }
     if (S.cal && !e.target.closest('.cal')) { S.cal = null; pintarCal(); }
-    const t = e.target.closest('[data-ini],[data-modo],[data-inc],[data-ir],[data-demo],[data-adj],[data-carr],[data-est],[data-lab],[data-flab],[data-fcel],[data-svis],[data-sval],[data-femp],[data-sord],[data-ftipo],[data-fcei],[data-isvis],[data-isval],[data-isord],#bSeg,#bAct,#bProbar,#bCsv,#bCsvL'); if (!t) return;
+    const t = e.target.closest('[data-modo],[data-inc],[data-ir],[data-demo],[data-adj],[data-carr],[data-est],[data-lab],[data-flab],[data-fcel],[data-svis],[data-sval],[data-femp],[data-sord],[data-ftipo],[data-fcei],[data-isvis],[data-isval],[data-isord],#bSeg,#bAct,#bProbar,#bCsv,#bCsvL'); if (!t) return;
     if (t.dataset.modo) { S.modo = t.dataset.modo; cargar(false); }
-    else if (t.dataset.ini) { if (S.ini !== t.dataset.ini) { S.ini = t.dataset.ini; G.filtroAbierto = false; render(); } }
     else if (t.dataset.est) {
       // Botones de estado del seguimiento: el pulsado pasa a ser el elegido; si ya lo era, se cambia al otro (toggle)
       const h = $('#incEstado'), v = h.value === t.dataset.est ? (t.dataset.est === 'Resuelta' ? 'Pendiente' : 'Resuelta') : t.dataset.est;
@@ -373,7 +369,7 @@
     if (e.target.id !== 'formCfg') return; e.preventDefault();
     S.cfg = { url: $('#cUrl').value.trim(), clave: $('#cClave').value.trim(), usuario: $('#cUsuario').value.replace(/[\[\]\r\n]/g, '').trim() || 'Admin', jornalH: Number($('#cJornal').value) || 5, iniHora: $('#cIni').value || '08:00', retrasoMin: Math.max(0, Number($('#cRetraso').value) || 0), finHora: $('#cFin').value || '17:00', prueba: $('#cPrueba').checked, demo: $('#cDemo').checked };
     guardarCfg(S.cfg); G.api.vaciar(); S.emp = ''; S.lab = '';
-    $('#cEstado').textContent = 'Guardado.'; cargar(true).then(() => { if (conectado()) location.hash = '#resumen'; });
+    $('#cEstado').textContent = 'Guardado.'; cargar(true).then(() => { if (conectado()) location.hash = '#labores'; });
   });
   async function probar() {
     const est = $('#cEstado'), c = { url: $('#cUrl').value.trim(), clave: $('#cClave').value.trim() };

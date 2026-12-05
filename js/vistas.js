@@ -241,12 +241,6 @@
     return Object.values(t).sort((a, b) => b.min - a.min);
   };
 
-  /* ---------- Inicio ---------- */
-  // Las mismas tres secciones que Labores o Incidencias (Estadísticas, Listado y ficha con mapa), con su misma funcionalidad:
-  // el selector «Labores | Incidencias» de la cabecera decide cuál se ve (S.ini). Comparte filtros y selección con esa pestaña
-  const inicio = () => S().ini === 'incidencias' ? incidencias() : labores();
-  const inicioMapa = () => S().ini === 'incidencias' ? miniMapa() : mapaLab();
-
   /* ---------- Jornales ---------- */
   // Sección plegable de Jornales (tarjeta entera): se recuerda si está plegada en S.plegadas. extra = botones a la derecha del título
   const secc = (k, titulo, cuerpo, extra) => '<details class="card pleg sec" data-pleg="' + k + '"' + ((S().plegadas || {})[k] ? '' : ' open') + ' style="min-width:0"><summary><h2>' + titulo + '</h2>' + (extra || '') + '</summary><div class="plegc">' + cuerpo + '</div></details>';
@@ -928,7 +922,6 @@
   }
 
   G.vistas = {
-    resumen: { t: 'Inicio', f: inicio, post: inicioMapa },
     personal: { t: 'Jornales', f: personal },
     incidencias: { t: 'Incidencias', f: incidencias, post: miniMapa },
     labores: { t: 'Labores', f: labores, post: mapaLab },
