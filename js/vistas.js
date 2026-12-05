@@ -133,6 +133,11 @@
   }
   // Estadísticas (Labores e Incidencias): una fila de cabecera (título de las barras · título de la tabla y selectores), que queda fija
   // arriba al bajar por dentro, y debajo las barras (una cuarta parte) alineadas con las filas de la tabla (el resto)
+  // Selector «KPI | %» de Estadísticas (Labores e Incidencias): el primer tramo es un desplegable con el KPI de las celdas (valor absoluto);
+  // «%», ese KPI en % del total de su fila. id: id del desplegable; attr: atributo del botón (data-sval o data-isval)
+  const selKpi = (id, attr, METR, KC, enPct) => '<div class="seg svis" role="group" aria-label="Mostrar las celdas en">'
+    + '<label class="segsel' + (enPct ? '' : ' on') + '"' + (enPct ? ' ' + attr + '="v"' : '') + ' title="KPI de las celdas (valor absoluto)"><select id="' + id + '" aria-label="KPI de las celdas">' + Object.keys(METR).map(k => '<option value="' + k + '"' + (k === KC ? ' selected' : '') + '>' + METR[k] + '</option>').join('') + '</select></label>'
+    + '<button type="button" ' + attr + '="p" class="' + (enPct ? 'on' : '') + '" aria-pressed="' + enPct + '" title="' + METR[KC] + ' en % del total de cada fila">%</button></div>';
   const cuerpoEst = (titBarras, barras, titTabla, selectores, tabla) =>
     '<div class="estcab"><h3 class="lbl estbar">' + titBarras + '</h3><div class="esttab"><h3 class="lbl">' + titTabla + '</h3><span class="estsel">' + selectores + '</span></div></div>'
     + '<div class="fila" style="margin:0"><div class="estbar"><div class="estbars">' + barras.join('') + '</div></div><div class="esttab">' + tabla + '</div></div>';
@@ -485,17 +490,20 @@
     const filas = (porEmp ? emps.map(e => Object.assign({ id: e, nombre: e }, suma(base.filter(i => i.nombre === e))))
       : tipos.map(t => Object.assign({ id: t, nombre: t }, suma(base.filter(i => i.tipo === t)))));
     const cols = porEmp ? tipos.map(t => ({ k: 'c:' + t, t })) : emps.map(e => ({ k: 'c:' + e, e }));
-    const valCol = (r, k) => (porEmp ? cruce(r.id, k.slice(2)) : cruce(k.slice(2), r.id)).n;
     const METR = { n: 'Incidencias', pend: 'Pendientes', res: 'Resueltas', adj: 'Adjuntos', seg: 'Seguimiento' };
+    // KPI de las celdas operario × tipo (selector «KPI | %»)
+    const KC = METR[s.iskpi] ? s.iskpi : 'n';
+    const valCol = (r, k) => (porEmp ? cruce(r.id, k.slice(2)) : cruce(k.slice(2), r.id))[KC];
     let ord = s.isord || { k: 'n', dir: -1 }; if (!METR[ord.k] && !cols.some(c => c.k === ord.k)) ord = { k: 'n', dir: -1 };
     const val = r => METR[ord.k] ? r[ord.k] : valCol(r, ord.k);
     filas.sort((a, b) => (val(a) - val(b)) * ord.dir || b.n - a.n || es(a.nombre, b.nombre));
-    const mk = METR[ord.k] ? ord.k : 'n', soloCol = METR[ord.k] ? null : ord.k.slice(2);
+    const mk = METR[ord.k] ? ord.k : KC, soloCol = METR[ord.k] ? null : ord.k.slice(2);
     const uds = { n: ['incidencia', 'incidencias'], pend: ['pendiente', 'pendientes'], res: ['resuelta', 'resueltas'], adj: ['adjunto', 'adjuntos'], seg: ['apunte', 'apuntes'] };
     const fmtVal = (k, v) => v + ' ' + uds[k][v === 1 ? 0 : 1];
     const total = filas.reduce((t, r) => t + val(r), 0) || 1;
     const pct = v => { const p = v / total * 100; return (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %'; };
-    const nomCol = METR[ord.k] ? METR[ord.k].toLowerCase() : (porEmp ? 'incidencias de tipo ' + esc(ord.k.slice(2)) : 'incidencias de ' + esc(ord.k.slice(2)));
+    const nomKC = METR[KC].toLowerCase();
+    const nomCol = METR[ord.k] ? METR[ord.k].toLowerCase() : (porEmp ? nomKC + ' de tipo ' + esc(ord.k.slice(2)) : nomKC + ' de ' + esc(ord.k.slice(2)));
     const globo = (e, t, x) => esc(e) + ' · ' + esc(t) + '\n' + fmtVal('n', x.n) + ' (' + x.pend + ' pend., ' + x.res + (x.res === 1 ? ' resuelta)' : ' resueltas)') + (x.adj ? '\n' + fmtVal('adj', x.adj) : '') + (x.seg ? '\n' + fmtVal('seg', x.seg) + ' de seguimiento' : '');
     const barras = filas.map(r => {
       const on = porEmp ? s.emp === r.id : s.tipo === r.id, v = val(r);
@@ -510,8 +518,8 @@
         + '<span class="bar apil"><i style="width:' + (v ? Math.max(1.5, v / total * 100) : 0) + '%">' + tramos + '</i></span></span></button>'; }); // una por fila: a la izquierda de la tabla y, en el móvil, en su primera columna
     const maxCel = Math.max(1, ...filas.flatMap(r => cols.map(c => valCol(r, c.k))));
     const calor = (m, max) => m ? 'background:rgba(31,93,28,' + (0.08 + 0.55 * m / max).toFixed(2) + ');' + (m / max > .6 ? 'color:#fff;' : '') : '';
-    const celda = (e, t, totFila) => { const m = cruce(e, t).n, on = s.emp === e && s.tipo === t, p = totFila ? m / totFila * 100 : 0;
-      return '<td class="r' + (m ? ' clic' : '') + (on ? ' on' : '') + '" style="' + (enPct ? calor(p, 100) : calor(m, maxCel)) + '"' + (m ? ' data-fcei="' + esc(e) + '|' + esc(t) + '" title="' + (on ? 'Quitar el filtro' : 'Ver solo ' + esc(e) + ' · ' + esc(t)) + ' · ' + fmtVal('n', m) + ' (' + G.fmtNum(p, 0) + ' % de la fila)"' : '') + '>'
+    const celda = (e, t, totFila) => { const m = cruce(e, t)[KC], on = s.emp === e && s.tipo === t, p = totFila ? m / totFila * 100 : 0;
+      return '<td class="r' + (m ? ' clic' : '') + (on ? ' on' : '') + '" style="' + (enPct ? calor(p, 100) : calor(m, maxCel)) + '"' + (m ? ' data-fcei="' + esc(e) + '|' + esc(t) + '" title="' + (on ? 'Quitar el filtro' : 'Ver solo ' + esc(e) + ' · ' + esc(t)) + ' · ' + fmtVal(KC, m) + ' (' + G.fmtNum(p, 0) + ' % de la fila)"' : '') + '>'
         + (m ? (enPct ? (p > 0 && p < 1 ? '<1' : G.fmtNum(p, 0)) + ' %' : m) : '—') + '</td>'; };
     const th = (k, contenido, tit) => { const on = ord.k === k; return '<th class="r ord' + (on ? ' on' : '') + '" data-isord="' + esc(k) + '" title="Ordenar por ' + esc(tit) + '" aria-sort="' + (on ? (ord.dir < 0 ? 'descending' : 'ascending') : 'none') + '">' + contenido + '<i class="fl">' + (on ? (ord.dir < 0 ? '▼' : '▲') : '') + '</i></th>'; };
     const tdTipo = t => '<span class="tdlab"><img alt="" src="' + G.iconoTipo(t) + '"><b>' + esc(t) + '</b></span>';
@@ -520,13 +528,13 @@
       + cols.map(c => porEmp ? th(c.k, '<span class="tdlab"><img alt="" src="' + G.iconoTipo(c.t) + '">' + esc(G.tipoCorto(c.t)) + '</span>', c.t) : th(c.k, esc(c.e), c.e)).join('') + '</tr></thead><tbody>'
       + filas.map((r, i) => '<tr><td class="tdbar">' + barras[i] + '</td><td class="tdnom">' + (porEmp ? '<b>' + esc(r.nombre) + '</b>' : tdTipo(r.id)) + '</td>'
         + '<td class="r"><b>' + r.n + '</b></td><td class="r">' + r.pend + '</td><td class="r">' + r.res + '</td><td class="r">' + r.adj + '</td><td class="r">' + r.seg + '</td>'
-        + cols.map(c => porEmp ? celda(r.id, c.t, r.n) : celda(c.e, r.id, r.n)).join('') + '</tr>').join('')
+        + cols.map(c => porEmp ? celda(r.id, c.t, r[KC]) : celda(c.e, r.id, r[KC])).join('') + '</tr>').join('')
       + '</tbody></table></div>';
     const sel = (attr, ops, act, et) => '<div class="seg svis" role="group" aria-label="' + et + '">' + ops.map(([k, t, tit]) => '<button type="button" ' + attr + '="' + k + '" class="' + (act === k ? 'on' : '') + '" aria-pressed="' + (act === k) + '"' + (tit ? ' title="' + tit + '"' : '') + '>' + t + '</button>').join('') + '</div>';
-    const selVal = sel('data-isval', [['v', 'Número', 'Número de incidencias'], ['p', '%', 'En % del total de cada fila']], enPct ? 'p' : 'v', 'Mostrar las incidencias en');
+    const selVal = selKpi('fIskpi', 'data-isval', METR, KC, enPct);
     const selVis = sel('data-isvis', [['tipo', 'Incidenc.', 'Por tipo de incidencia'], ['emp', 'Operario', 'Por operario']], porEmp ? 'emp' : 'tipo', 'Ver por');
     return '<details class="pleg card" data-pleg="ires"' + (pl.ires ? '' : ' open') + '><summary><h2>Estadísticas</h2></summary><div class="plegc">'
-      + cuerpoEst((porEmp ? 'Por operario' : 'Por tipo') + ' · % de ' + nomCol, barras, 'Distribución de las incidencias por ' + (porEmp ? 'tipo' : 'operario'), selVal + selVis, tabla)
+      + cuerpoEst((porEmp ? 'Por operario' : 'Por tipo') + ' · % de ' + nomCol, barras, 'Distribución de ' + ({ n: 'las incidencias', pend: 'las pendientes', res: 'las resueltas', adj: 'los adjuntos', seg: 'el seguimiento' })[KC] + ' por ' + (porEmp ? 'tipo' : 'operario'), selVal + selVis, tabla)
       + '</div></details>';
   }
 
@@ -804,10 +812,7 @@
         + cols.map(c => porEmp ? celda(r.id, c.L, r[KC]) : celda(c.e, r.L, r[KC])).join('') + '</tr>').join('')
       + '</tbody></table></div>';
     const selVis = '<div class="seg svis" role="group" aria-label="Ver por">' + [['lab', 'Labor'], ['emp', 'Operario']].map(([k, t]) => '<button type="button" data-svis="' + k + '" class="' + ((porEmp ? 'emp' : 'lab') === k ? 'on' : '') + '" aria-pressed="' + ((porEmp ? 'emp' : 'lab') === k) + '">' + t + '</button>').join('') + '</div>';
-    // Selector «KPI | %»: el primer botón es un desplegable con el KPI de las celdas (valor absoluto); «%», ese KPI en % del total de su fila
-    const selVal = '<div class="seg svis" role="group" aria-label="Mostrar las celdas en">'
-      + '<label class="segsel' + (enPct ? '' : ' on') + '"' + (enPct ? ' data-sval="v"' : '') + ' title="KPI de las celdas (valor absoluto)"><select id="fSkpi" aria-label="KPI de las celdas">' + Object.keys(METR).map(k => '<option value="' + k + '"' + (k === KC ? ' selected' : '') + '>' + METR[k] + '</option>').join('') + '</select></label>'
-      + '<button type="button" data-sval="p" class="' + (enPct ? 'on' : '') + '" aria-pressed="' + enPct + '" title="' + METR[KC] + ' en % del total de cada fila">%</button></div>';
+    const selVal = selKpi('fSkpi', 'data-sval', METR, KC, enPct);
     const resumenH = labs.length ? plegable('lres', 'Estadísticas', cuerpoEst((porEmp ? 'Por operario' : 'Por labor') + ' · % de ' + nomCol, barras, 'Distribución de ' + (KC === 'n' ? 'los registros' : 'la ' + nomKC) + ' por ' + (porEmp ? 'labor' : 'jornalero'), selVal + selVis, tabla), 'card') : '';
 
     const l = G.labFiltradas(), sels = G.labSeleccionadas(), sel = sels[0], multi = sels.length > 1, enSel = new Set(sels.map(a => a.id));
