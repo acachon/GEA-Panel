@@ -404,10 +404,10 @@
   });
   // Filtrar: el botón abre o cierra la lista de criterios; se cierra al pulsar fuera o con Escape. «Quitar filtros» deja todos en «Todos»
   const abrirFiltro = v => { G.filtroAbierto = v; const p = $('.filtrp'), b = $('#bFiltrar'); if (p) p.hidden = !v; if (b) b.setAttribute('aria-expanded', v); };
-  const CAMPO_FILTRO = { fEmp: 'emp', fLab: 'lab', fTipo: 'tipo', fEst: 'est', fJEst: 'jest' };
+  const CAMPO_FILTRO = { fEmp: 'emp', fLab: 'lab', fTipo: 'tipo', fEst: 'est', fJEst: 'jest', fKpi: 'kpi' };
   document.addEventListener('click', e => {
     if (e.target.closest('#bFiltrar')) return abrirFiltro(!G.filtroAbierto);
-    if (e.target.closest('[data-filtrq]')) { document.querySelectorAll('.filtrp select').forEach(s => { S[CAMPO_FILTRO[s.id]] = ''; }); S.incMsg = null; return render(); }
+    if (e.target.closest('[data-filtrq]')) { document.querySelectorAll('.filtrp select').forEach(s => { S[CAMPO_FILTRO[s.id]] = s.id === 'fKpi' ? 'dur' : ''; }); S.incMsg = null; return render(); }
     if (G.filtroAbierto && !e.target.closest('.filtrw')) abrirFiltro(false);
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && G.filtroAbierto) { abrirFiltro(false); const b = $('#bFiltrar'); if (b) b.focus(); } });

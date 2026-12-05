@@ -686,7 +686,6 @@ td[data-jcel]{cursor:pointer}
 .jtit{display:none;margin:0 0 6px}
 .jgraf{overflow:auto}
 .jextra{display:flex;justify-content:flex-end;margin-bottom:6px}
-.barra.fija.bjor > label.campo,.barra.fija.bjor > .filtrw{flex:0 1 180px;width:180px}
 @media (min-width:901px) and (min-height:560px){
   .pl2 .jtit{display:block}
   .pl2 .jgraf{max-height:calc(56vh - 130px);min-height:150px}
@@ -694,20 +693,13 @@ td[data-jcel]{cursor:pointer}
 @media (max-width:600px){
   .estcab .seg.svis{flex-wrap:nowrap}
   .estcab .seg.svis button{padding-left:7px;padding-right:7px}
-  .barra.fija.bjor > label.campo,.barra.fija.bjor > .filtrw{flex:1 1 0;width:auto}
-  .barra.fija.bjor > label.campo > span{display:none}
 }
 @media (max-width:480px){#nav .menu{overflow-x:auto}#nav .menu a.item{min-width:min-content;font-size:12.5px;padding:3px 4px}}
-/* «Panel de jornadas»: que el listado conserve alto bajo las Estadísticas, y que en el móvil se lean los dos selectores */
+/* «Panel de jornadas»: que el listado conserve alto bajo las Estadísticas */
 @media (min-width:901px) and (min-height:560px){
   .pl2 .pder:has(.plis details.lis[open]) .pest:not(.grande) .estscroll:has(table),.pl2 .pder:has(.plis details.lis[open]) .pest:not(.grande) .jgraf{max-height:calc(50vh - 165px);min-height:110px}
 }
 @media (max-width:600px){
-  .barra.fija.bjor > label.campo{flex:1 1 0;padding:0 4px}
-  .barra.fija.bjor > label.campo select{font-size:13px}
-  .barra.fija.bjor > .filtrw{flex:0 0 auto}
-  .barra.fija.bjor > .filtrw > .filtrb{padding:0 8px}
-  .barra.fija.bjor .filtrb .flecha{display:none}
 }
 /* «Panel de jornadas»: los datos de la ficha en una sola fila; la letra se ajusta al ancho de la ficha. En el móvil, en varias */
 .jdatos{container-type:inline-size;min-width:0}
