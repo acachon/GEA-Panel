@@ -1,19 +1,12 @@
-/* Lectura del Registro central a través del servicio de Apps Script («GEA - Código del servicio de sincronización»).
-   Pide los días con { tipo:'leer', clave: CLAVE_LECTURA, rangos:[[desde,hasta],…] } (máximo 3 días por petición).
-   El envío es un POST de texto plano, sin cabeceras, igual que el de la web de registro: así no hay petición previa CORS. */
+/* Lectura del Registro central a través del servicio multiempresa de Apps Script.
+   Pide los días con { tipo:'leer', tenant, token, rangos:[[desde,hasta],…] } (máximo 3 días por petición), con el acceso
+   de quien está dentro (G.pedir, en acceso.js). El envío es un POST de texto plano, sin cabeceras: así no hay petición previa CORS. */
 (function (root) {
   const G = root.GEA;
   const cache = {};            // 'AAAA-MM-DD' → { t, act, inc, pts }
   const TTL_HOY = 60 * 1000;   // el día en curso se vuelve a pedir pasado un minuto
 
-  async function leerRangos(cfg, rangos) {
-    const res = await fetch(cfg.url, { method: 'POST', body: JSON.stringify({ tipo: 'leer', clave: cfg.clave, rangos }) });
-    if (!res.ok) throw new Error('El servicio respondió ' + res.status);
-    let j;
-    try { j = await res.json(); } catch (e) { throw new Error('La respuesta del servicio no es válida: comprueba la dirección'); }
-    if (!j.ok) throw new Error(j.error || 'Error del servicio');
-    return j;
-  }
+  const leerRangos = (cfg, rangos) => G.pedir(G.state.acc, { tipo: 'leer', rangos });
 
   function rangoDia(k) {
     return [G.parseDay(k).toISOString(), G.parseDay(G.addDays(k, 1)).toISOString()];
@@ -40,17 +33,13 @@
     return r;
   }
 
-  // Seguimiento de una incidencia: estado («Pendiente» o «Resuelta») y un comentario nuevo (entrada) firmado por el usuario.
-  // El servicio añade «[DD/MM/AAAA] [Usuario] comentario» al historial. `nota` es el historial ya compuesto aquí: lo usa el modo
-  // demostración y, si el servicio aún es la versión anterior (sin `entrada`), es lo que se guarda.
+  // Seguimiento de una incidencia: estado («Pendiente» o «Resuelta») y un comentario nuevo (entrada). El servicio lo firma con
+  // el nombre de quien está dentro (el de su token) y añade «[DD/MM/AAAA] [Nombre] comentario» al historial. `nota` es el
+  // historial ya compuesto aquí: solo lo usa el modo demostración.
   async function estado(cfg, id, valor, seg) {
     let r = { ok: true, id, estado: valor, nota: seg.nota, fechaEstado: new Date().toISOString() };
     if (!cfg.demo) {
-      const res = await fetch(cfg.url, { method: 'POST', body: JSON.stringify({ tipo: 'estado', clave: cfg.clave, id, estado: valor, entrada: seg.entrada, usuario: seg.usuario, nota: seg.nota }) });
-      if (!res.ok) throw new Error('El servicio respondió ' + res.status);
-      try { r = await res.json(); } catch (e) { throw new Error('La respuesta del servicio no es válida'); }
-      // El servicio antiguo no conoce «estado» y lo trata como un envío con la clave de escritura
-      if (!r.ok) throw new Error(r.error === 'Clave incorrecta' ? 'el servicio aún no sabe guardar el estado. Actualiza su código en Apps Script (ver servicio/LEEME.md)' : (r.error || 'Error del servicio'));
+      r = await G.pedir(G.state.acc, { tipo: 'estado', id, estado: valor, entrada: seg.entrada });
     }
     Object.values(cache).forEach(c => c.inc.forEach(i => { if (i.id === id) Object.assign(i, { estado: r.estado, nota: r.nota, fechaEstado: r.fechaEstado }); }));
     return r;

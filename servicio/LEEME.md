@@ -1,3 +1,7 @@
+> **Nota (rediseño de seguridad, rama `rediseno-seguridad`):** esto describe el servicio ANTIGUO, con claves compartidas, que
+> siguen usando la web publicada y los móviles hasta el paso a producción. El panel de esta rama usa el servicio multiempresa
+> con un token por persona (ver README, «Entrar en el panel»).
+
 # Cambio opcional en el servicio de Apps Script
 
 El panel funciona sin tocar nada más que `CLAVE_LECTURA`. Para que las **duraciones sean exactas** (en vez de estimadas con el último punto GPS),

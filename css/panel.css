@@ -715,3 +715,29 @@ td[data-jcel]{cursor:pointer}
   .cabini .dl::after{font-size:11px}
   .cabini .cper{gap:3px}
 }
+
+/* ---------- Acceso y Personal (rediseño de seguridad) ---------- */
+#nav a.item[hidden]{display:none}
+#nav .sesion{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 4px 0;font-size:13px;font-weight:700}
+#nav .sesion:empty{display:none}
+#nav .sesion span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nav .salir{border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;border-radius:8px;padding:4px 10px;font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap}
+#nav .salir:hover{background:rgba(255,255,255,.12)}
+@media (max-width:900px){#nav .sesion{order:4;flex:1 1 100%;margin:0}}
+.accdl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:14px}
+.accdl dt{color:var(--suave);font-weight:700}.accdl dd{margin:0;font-weight:700}
+.cfg select,.selrol{min-height:44px;padding:0 10px;border:1px solid var(--borde);border-radius:10px;font:inherit;background:#fff}
+.t .selrol{min-height:36px}
+.altafila{align-items:flex-end}.altafila label:first-child{flex:1 1 240px}
+.btn.peq{min-height:34px;padding:0 10px;font-size:13px}
+.btn.mal{border-color:var(--mal);color:var(--mal)}
+.t td.acc>div{white-space:nowrap;display:flex;gap:6px;justify-content:flex-end}
+.t tr.baja td{color:var(--suave)}
+.tscroll{overflow-x:auto}
+.taud td.det{font-size:13px;color:var(--suave);min-width:220px}
+.enlacealta{border:2px solid var(--lima)}
+.enl{display:flex;flex-wrap:wrap;gap:18px;margin-top:10px}
+.enl .qr{flex:0 0 240px;max-width:100%;background:#fff}
+.enl .qr svg{width:100%;height:auto;display:block}
+.enl .enltxt{flex:1 1 300px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.enlurl{min-height:44px;padding:0 12px;border:1px solid var(--borde);border-radius:10px;font:13px/1 ui-monospace,monospace;width:100%}

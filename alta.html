@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GEA · Tu acceso</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 120'%3E%3Cpath d='M50 116C40 100 7 80 7 46a43 43 0 1 1 86 0c0 34-33 54-43 70z' fill='%2316642f'/%3E%3Ccircle cx='50' cy='45' r='23' fill='%23fff'/%3E%3Cpath d='M12 76Q50 58 92 55V64Q50 69 16 86Z' fill='%23a6cd3a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/panel.css?v=20261207acceso1">
+<style>
+  body{display:flex;justify-content:center;padding:20px}
+  .alta{max-width:560px;width:100%;display:flex;flex-direction:column;gap:14px}
+  .alta .logo{font-size:30px;font-weight:800;letter-spacing:-.03em;color:var(--olivo)}.alta .logo b{color:#4ea535}
+  .alta ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+  .alta .btn{width:100%}
+</style>
+</head>
+<body>
+<!-- Página a la que llevan los enlaces y QR de acceso (…/alta.html#alta=CÓDIGO). No envía el código a ningún sitio: solo lo
+     enseña para copiarlo en la App o para entrar en el Panel. El código va tras «#», así que tampoco llega al servidor de la web. -->
+<main class="alta" id="alta">
+  <div class="logo">g<b>e</b>a</div>
+  <div class="card" id="contenido"><p class="sub">Leyendo el enlace…</p></div>
+</main>
+<script src="js/util.js?v=20261207acceso1"></script>
+<script src="js/acceso.js?v=20261207acceso1"></script>
+<script>
+(function () {
+  const G = GEA, esc = G.esc, caja = document.getElementById('contenido');
+  const m = location.hash.match(/[#&]alta=([^&]+)/), codigo = m ? decodeURIComponent(m[1]) : '', a = codigo && G.leerCodigo(codigo);
+  if (!a) { caja.innerHTML = '<h2>Enlace no válido</h2><p class="sub">Este enlace está incompleto. Pide al administrador de tu empresa que te lo envíe de nuevo.</p>'; return; }
+  const quien = a.nombre ? esc(a.nombre) : 'tu usuario', rol = G.ROL_TXT[a.rol] || '', panel = !a.rol || a.rol !== 'operario';
+  caja.innerHTML = '<h2>Acceso de ' + quien + '</h2>'
+    + '<p class="sub" style="margin:6px 0 0">' + (a.empresa ? esc(a.empresa) : esc(a.tenant)) + (rol ? ' · ' + rol : '') + '</p>'
+    + '<div class="aviso inf" style="margin:12px 0">Este enlace es tu llave personal: no lo compartas con nadie.</div>'
+    + '<h3 style="margin:0 0 6px">En la App GEA Registro (tu móvil)</h3>'
+    + '<ol><li>Pulsa <b>Copiar enlace</b>.</li><li>Abre la App y pulsa el engranaje ⚙.</li><li>En <b>Acceso</b>, pega el enlace y pulsa <b>Activar este móvil</b>.</li></ol>'
+    + '<div class="barra" style="margin:12px 0"><button class="btn pri" type="button" id="bCopiar">Copiar enlace</button></div>'
+    + (panel ? '<h3 style="margin:8px 0 6px">En el Panel de gestión</h3><div class="barra"><a class="btn" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" href="index.html#alta=' + encodeURIComponent(codigo) + '">Entrar en el Panel</a></div>' : '')
+    + '<p class="sub" id="estado" role="status" style="margin:10px 0 0"></p>';
+  document.getElementById('bCopiar').addEventListener('click', async () => {
+    const est = document.getElementById('estado');
+    try { await navigator.clipboard.writeText(location.href); est.textContent = 'Copiado. Ahora pégalo en la App.'; }
+    catch (e) { est.textContent = 'No se pudo copiar solo: mantén pulsada la barra de direcciones y copia el enlace completo.'; }
+  });
+})();
+</script>
+</body>
+</html>

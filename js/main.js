@@ -2,13 +2,20 @@
 (function () {
   const G = GEA, esc = G.esc, $ = s => document.querySelector(s), CLAVE_LS = 'gea.panel.cfg';
   const hoy = () => G.dayKey(new Date());
-  const porDefecto = { url: 'https://script.google.com/macros/s/AKfycbwyxG9hLAvFaBGn_bjbZK-2vN-N8m_93iphLB91ertYT56SY0TQI_wEXtFVBdE4BP8o4Q/exec', clave: '', usuario: 'Admin', jornalH: 5, iniHora: '08:00', retrasoMin: 30, finHora: '17:00', prueba: true, demo: false };
-  const leerCfg = () => { try { return Object.assign({}, porDefecto, JSON.parse(localStorage.getItem(CLAVE_LS) || '{}')); } catch (e) { return Object.assign({}, porDefecto); } };
+  // Ajustes de este navegador (reglas de jornada, datos de prueba, demostración). La conexión ya no se configura aquí: va en el
+  // acceso personal de cada uno (acceso.js). La dirección y las claves antiguas que hubiera guardadas se borran.
+  const porDefecto = { jornalH: 5, iniHora: '08:00', retrasoMin: 30, finHora: '17:00', prueba: true, demo: false };
+  const leerCfg = () => {
+    let c; try { c = Object.assign({}, porDefecto, JSON.parse(localStorage.getItem(CLAVE_LS) || '{}')); } catch (e) { c = Object.assign({}, porDefecto); }
+    if ('clave' in c || 'url' in c || 'usuario' in c) { delete c.clave; delete c.url; delete c.usuario; try { localStorage.setItem(CLAVE_LS, JSON.stringify(c)); } catch (e) { /* nada */ } }
+    return c;
+  };
   const guardarCfg = c => { try { localStorage.setItem(CLAVE_LS, JSON.stringify(c)); } catch (e) { /* sin almacenamiento: queda solo en memoria */ } };
 
   // Filtros, búsquedas, ordenaciones y selectores con su valor por defecto (el botón Actualizar los devuelve a estos valores)
   const porDefectoVista = () => ({ emp: '', lab: '', tipo: '', est: '', q: '', lq: '', orden: 'fecha', lorden: 'fecha', svis: 'lab', sval: 'v', skpi: 'min', isvis: 'tipo', isval: 'v', iskpi: 'n', isord: { k: 'n', dir: -1 }, sord: { k: 'min', dir: -1 }, kpi: 'dur', jq: '', jorden: 'fecha', jest: '', jvis: 'res', jord: { k: 'dur', dir: -1 } });
-  const S = G.state = Object.assign({ vista: 'panel', ini: 'lab', modo: 'hoy', dia: hoy(), dias: [], cal: null, incSels: [], incAncla: null, labSels: [], labAncla: null, jorSels: [], jorAncla: null }, porDefectoVista(), { plegadas: {}, incMsg: null, borrador: null, guardando: false, data: null, cargando: false, error: null, actualizado: null, cfg: leerCfg() });
+  const S = G.state = Object.assign({ vista: 'panel', ini: 'lab', modo: 'hoy', dia: hoy(), dias: [], cal: null, incSels: [], incAncla: null, labSels: [], labAncla: null, jorSels: [], jorAncla: null }, porDefectoVista(), { plegadas: {}, incMsg: null, borrador: null, guardando: false, data: null, cargando: false, error: null, actualizado: null, cfg: leerCfg(),
+    acc: G.acceso.leer(), accOk: false, accEstado: '', accMsg: null });
   const MAX_DIAS = 92; // días que se pueden elegir a la vez en el calendario
   const ultimos = n => { const h = hoy(); return Array.from({ length: n }, (_, i) => G.addDays(h, i - n + 1)); };
   G.periodo = () => {
@@ -16,15 +23,65 @@
     if (S.modo === 'dias') return S.dias.length ? S.dias.slice() : [h];
     return S.modo === 'hoy' ? [h] : S.modo === 'ayer' ? [G.addDays(h, -1)] : S.modo === '7d' ? ultimos(7) : S.modo === '30d' ? ultimos(30) : [S.dia];
   };
-  // Usuario que firma el seguimiento de las incidencias (Configuración); por defecto, «Admin»
-  G.usuario = () => String(S.cfg.usuario || '').trim() || 'Admin';
-  const conectado = () => S.cfg.demo || (S.cfg.url && S.cfg.clave);
+  // Quien firma el seguimiento de las incidencias: el nombre de su acceso (el servicio lo pone igualmente)
+  G.usuario = () => (S.acc && S.acc.nombre) || 'Admin';
+  // Hay datos que enseñar con un acceso comprobado (supervisor o administrador) o en modo demostración
+  const conectado = () => S.cfg.demo || S.accOk;
+  const esAdmin = G.esAdmin = () => !S.cfg.demo && S.accOk && !!S.acc && S.acc.rol === 'administrador';
+
+  /* ---------- Acceso: pantalla de bloqueo, entrar y salir ---------- */
+  // Comprueba un acceso con el servicio («yo»): quién es, con qué rol y de qué empresa. Solo supervisores y administradores.
+  async function entrar(a) {
+    S.accEstado = 'comprobando'; S.accMsg = null; render();
+    try {
+      const j = await G.pedir(a, { tipo: 'yo' }, 30000);
+      if (j.rol !== 'supervisor' && j.rol !== 'administrador') {
+        G.acceso.borrar(); S.acc = null; S.accOk = false; S.accEstado = '';
+        S.accMsg = 'Este acceso es de ' + (G.ROL_TXT[j.rol] || j.rol).toLowerCase() + ' (' + j.nombre + '): el Panel es solo para supervisores y administradores. Úsalo en la App.';
+        render(); return;
+      }
+      S.acc = { url: a.url, tenant: a.tenant, token: a.token, id: j.id, nombre: j.nombre, rol: j.rol, empresa: j.empresa };
+      G.acceso.guardar(S.acc); S.accOk = true; S.accEstado = '';
+      if (S.cfg.demo) { S.cfg.demo = false; guardarCfg(S.cfg); }
+      G.api.vaciar(); S.data = null; ruta(); cargar(true);
+    } catch (e) {
+      S.accEstado = ''; S.accOk = false;
+      if (e.sinAcceso) { G.acceso.borrar(); S.acc = null; S.accMsg = 'Este acceso no vale: ' + e.message + '. Pide al administrador un enlace nuevo.'; }
+      else S.accMsg = 'No se pudo comprobar el acceso: ' + e.message + '.';
+      render();
+    }
+  }
+  G.reComprobar = () => { if (S.acc) entrar(S.acc); };
+  // Salir: se borra el acceso de este navegador (para volver a entrar hace falta el enlace o el código)
+  function salir(msg) {
+    G.acceso.borrar(); S.acc = null; S.accOk = false; S.data = null; S.error = null; S.accMsg = msg || null;
+    G.api.vaciar(); if (G.personal) G.personal.vaciar(); render();
+  }
+  function pantallaAcceso() {
+    if (S.accEstado === 'comprobando') return '<div class="vacio">Comprobando el acceso…</div>';
+    return '<form class="card cfg" id="formAcc" autocomplete="off"><h2>Entrar en el Panel</h2>'
+      + '<p class="sub" style="margin:0">Pega el enlace o el código de acceso que te ha dado el administrador de tu empresa. Cada persona tiene el suyo, y sin un acceso válido el panel no muestra nada.</p>'
+      + (S.accMsg ? '<div class="aviso err" role="alert">' + esc(S.accMsg) + '</div>' : '')
+      + '<label>Enlace o código de acceso<input type="password" id="aCodigo" autocomplete="off" spellcheck="false" placeholder="https://…#alta=…"></label>'
+      + '<div class="barra"><button class="btn pri" type="submit">Entrar</button>' + (S.acc ? '<button class="btn" type="button" id="bReintentar">Reintentar con el acceso guardado</button>' : '')
+      + '<button class="btn" type="button" data-demo="1">Ver con datos de ejemplo</button></div></form>';
+  }
+  // Menú: empresa y rol, «Personal» solo para el administrador, y quién está dentro con el botón Salir
+  function pintarNav() {
+    const f = $('#nav .finca'); if (f) f.innerHTML = S.cfg.demo ? 'Datos de ejemplo<br><b>Modo demostración</b>' : S.accOk ? esc(G.ROL_TXT[S.acc.rol] || S.acc.rol) + '<br><b>' + esc(S.acc.empresa) + '</b>' : 'Sin acceso';
+    const p = $('#nav a[data-v="equipo"]'); if (p) p.hidden = !esAdmin();
+    const s = $('#navSesion'); if (s) s.innerHTML = S.cfg.demo ? '<button type="button" class="salir" id="bSalirDemo">Salir de la demostración</button>'
+      : S.accOk ? '<span>' + esc(S.acc.nombre) + '</span><button type="button" class="salir" id="bSalir">Salir</button>' : '';
+  }
 
   async function cargar(forzar, silencioso) {
     if (!conectado()) { S.data = null; S.error = null; render(); return; }
     if (!silencioso) { S.cargando = true; S.error = null; render(); }
     try { const raw = await G.api.dias(S.cfg, G.periodo(), forzar); S.data = G.construir(raw, S.cfg); S.actualizado = Date.now(); S.error = null; }
-    catch (e) { S.error = (e && e.message) || String(e); if (!silencioso) S.data = null; }
+    catch (e) {
+      if (e && e.sinAcceso) { S.cargando = false; return salir('Tu acceso ya no vale (' + e.message + '). Pide al administrador un enlace nuevo.'); }
+      S.error = (e && e.message) || String(e); if (!silencioso) S.data = null;
+    }
     S.cargando = false; render();
   }
 
@@ -37,7 +94,8 @@
   // Selector de «Panel»: debajo del título, a la izquierda (ver .cabini en panel.css)
   const selIni = () => S.vista !== 'panel' ? '' : '<div class="seg selini" role="group" aria-label="Qué ver">' + [['lab', 'Labores', 'Labor.'], ['inc', 'Incidencias', 'Incid.'], ['jor', 'Jornadas', 'Jorn.']].map(([k, t, c]) => '<button type="button" data-ini="' + k + '" class="' + (S.ini === k ? 'on' : '') + '" aria-pressed="' + (S.ini === k) + '" title="' + t + '" aria-label="' + t + '"><span class="nl">' + t + '</span><span class="nc">' + c + '</span></button>').join('') + '</div>';
   function cabecera(v) {
-    if (S.vista === 'config') return '<div class="cab"><div><h1>' + v.t + '</h1></div></div>';
+    if (!conectado()) return '<div class="cab"><div><h1>Panel de gestión</h1></div></div>';
+    if (v.sinDatos) return '<div class="cab"><div><h1>' + v.t + '</h1></div></div>';
     const p = G.periodo(), D = S.data, seguidos = esSeguido(p);
     const seg = (m, t) => '<button data-modo="' + m + '" class="' + (S.modo === m ? 'on' : '') + '">' + t + '</button>';
     const ddmm = k => k.split('-').reverse().slice(0, 2).join('/');
@@ -194,14 +252,15 @@
     G.destruirMapa();
     const v = G.vistas[S.vista] || G.vistas.panel;
     document.querySelectorAll('#nav a.item').forEach(a => { const on = a.dataset.v === S.vista; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    pintarEstado();
+    pintarEstado(); pintarNav();
     // En el móvil el menú es un carrusel: se desliza hasta la sección abierta
     const menu = $('#nav .menu'), on = $('#nav a.item.on');
     if (menu && on && menu.scrollWidth > menu.clientWidth) menu.scrollTo({ left: Math.max(0, on.offsetLeft - menu.offsetLeft - 24), behavior: 'smooth' });
     let h = cabecera(v), hayMapa = false;
-    if (v.sinDatos) h += v.f();
-    else if (!conectado()) h += '<div class="card" style="max-width:640px"><h2>Conecta el panel con el Registro central</h2><p class="sub">Escribe la dirección del servicio y la clave de lectura (las mismas que usa el supervisor en la app) o mira cómo quedaría con datos de ejemplo.</p><div class="barra"><a class="btn pri" style="display:inline-flex;align-items:center;text-decoration:none" href="#config">Configurar conexión</a><button class="btn" data-demo="1">Ver con datos de ejemplo</button></div></div>';
-    else if (S.error) h += '<div class="aviso err" role="alert">No se pudieron leer los datos: ' + esc(S.error) + '. Revisa la conexión en <a href="#config">Configuración</a>.</div>';
+    // Sin un acceso comprobado (o la demostración) no se enseña nada: pantalla de acceso
+    if (!conectado()) h += pantallaAcceso();
+    else if (v.sinDatos) h += v.f();
+    else if (S.error) h += '<div class="aviso err" role="alert">No se pudieron leer los datos: ' + esc(S.error) + '. Pulsa Actualizar para volver a intentarlo.</div>';
     else if (!S.data) h += '<div class="vacio">Cargando datos del Registro central…</div>';
     else if (!S.data.acts.length && !S.data.inc.length) h += '<div class="vacio">El Registro central no tiene datos en este periodo.' + (S.cfg.prueba ? '' : ' Prueba a incluir los «Datos de prueba» en Configuración.') + '</div>';
     else { h += v.f(); hayMapa = !!v.post; }
@@ -275,6 +334,7 @@
   function ruta() {
     if (S.replegar) { S.plegadas[S.replegar] = true; S.replegar = null; }
     const v = (location.hash || '#panel').slice(1); S.vista = G.vistas[v] ? v : 'panel'; S.grande = null;
+    if (S.vista === 'equipo' && !esAdmin() && !(S.accEstado === 'comprobando')) S.vista = 'panel';
     if (v === 'incidencias' || v === 'labores') S.ini = v === 'incidencias' ? 'inc' : 'lab';
     if (v === 'personal' || v === 'pjornadas') S.ini = 'jor';
     if (['incidencias', 'labores', 'personal', 'pjornadas', 'inicio'].includes(v)) history.replaceState(null, '', '#panel');
@@ -348,10 +408,17 @@
     else if (t.dataset.gr) { e.preventDefault(); ponerGrande(S.grande === t.dataset.gr ? null : t.dataset.gr); }
     else if ('pmapa' in t.dataset) { S.plegadas.pmapa = !S.plegadas.pmapa; if (S.plegadas.pmapa && S.grande === 'mapa') S.grande = S.replegar = null; render(); }
     else if (t.dataset.ir) { S.emp = t.dataset.emp || ''; }
-    else if (t.dataset.demo) { S.cfg.demo = true; guardarCfg(S.cfg); cargar(true); }
+    else if (t.dataset.demo) { S.cfg.demo = true; S.accMsg = null; guardarCfg(S.cfg); cargar(true); }
     // Actualizar: vuelve a leer los datos y deja filtros, búsquedas, ordenaciones y selectores (también los del mapa) como al abrir el panel
     else if (t.id === 'bAct') { Object.assign(S, porDefectoVista()); S.incMsg = null; G.filtroAbierto = false; G.lupaAbierta = {}; G.mapaPorDefecto(); cargar(true); }
     else if (t.id === 'bProbar') probar();
+  });
+  // Acceso: Salir, salir de la demostración y reintentar con el acceso guardado
+  document.addEventListener('click', e => {
+    const t = e.target.closest('#bSalir,#bSalirDemo,#bReintentar'); if (!t) return;
+    if (t.id === 'bSalir') { if (confirm('¿Salir del panel? Para volver a entrar hará falta tu enlace o código de acceso.')) { salir(null); location.hash = '#panel'; } }
+    else if (t.id === 'bSalirDemo') { S.cfg.demo = false; guardarCfg(S.cfg); S.data = null; G.api.vaciar(); if (S.acc) entrar(S.acc); else render(); }
+    else if (t.id === 'bReintentar' && S.acc) entrar(S.acc);
   });
   // Secciones plegables de la ficha de incidencia: se recuerda cuáles están plegadas. Al desplegar el mapa se vuelve a pintar,
   // porque Leaflet no puede medirse mientras está oculto. (El evento «toggle» no burbujea: se escucha en captura.)
@@ -431,23 +498,44 @@
     }, 250);
   });
   document.addEventListener('submit', e => {
+    if (e.target.id === 'formAcc') {
+      e.preventDefault();
+      const a = G.leerCodigo($('#aCodigo').value);
+      if (!a) { S.accMsg = 'El enlace o código no es válido: cópialo entero.'; render(); return; }
+      entrar(a); return;
+    }
     if (e.target.id !== 'formCfg') return; e.preventDefault();
-    S.cfg = { url: $('#cUrl').value.trim(), clave: $('#cClave').value.trim(), usuario: $('#cUsuario').value.replace(/[\[\]\r\n]/g, '').trim() || 'Admin', jornalH: Number($('#cJornal').value) || 5, iniHora: $('#cIni').value || '08:00', retrasoMin: Math.max(0, Number($('#cRetraso').value) || 0), finHora: $('#cFin').value || '17:00', prueba: $('#cPrueba').checked, demo: $('#cDemo').checked };
+    S.cfg = { jornalH: Number($('#cJornal').value) || 5, iniHora: $('#cIni').value || '08:00', retrasoMin: Math.max(0, Number($('#cRetraso').value) || 0), finHora: $('#cFin').value || '17:00', prueba: $('#cPrueba').checked, demo: $('#cDemo').checked };
     guardarCfg(S.cfg); G.api.vaciar(); S.emp = ''; S.lab = '';
     $('#cEstado').textContent = 'Guardado.'; cargar(true).then(() => { if (conectado()) location.hash = '#panel'; });
   });
+  // «Comprobar acceso» (Configuración): pregunta al servicio quién es este acceso y lo actualiza (rol, nombre o empresa cambiados)
   async function probar() {
-    const est = $('#cEstado'), c = { url: $('#cUrl').value.trim(), clave: $('#cClave').value.trim() };
-    if (!c.url || !c.clave) { est.textContent = 'Escribe la dirección y la clave.'; return; }
-    est.textContent = 'Probando…';
-    try { const j = await G.api.leerRangos(c, [G.api.rangoDia(hoy())]); est.textContent = 'Conexión correcta: hoy hay ' + j.actividades.length + ' actividades, ' + j.incidencias.length + ' incidencias y ' + j.puntos.length + ' puntos GPS.'; }
-    catch (err) { est.textContent = 'No funciona: ' + (err.message || err); }
+    const est = $('#cEstado'); if (!S.acc) { est.textContent = 'No hay ningún acceso en este navegador.'; return; }
+    est.textContent = 'Comprobando…';
+    try {
+      const j = await G.pedir(S.acc, { tipo: 'yo' }, 30000);
+      if (j.rol !== 'supervisor' && j.rol !== 'administrador') return salir('Tu acceso ahora es de ' + (G.ROL_TXT[j.rol] || j.rol).toLowerCase() + ': el Panel es solo para supervisores y administradores.');
+      Object.assign(S.acc, { id: j.id, nombre: j.nombre, rol: j.rol, empresa: j.empresa }); G.acceso.guardar(S.acc); render();
+      $('#cEstado').textContent = 'Acceso correcto: ' + j.nombre + ' · ' + (G.ROL_TXT[j.rol] || j.rol) + ' · ' + j.empresa + '.';
+    } catch (err) {
+      if (err.sinAcceso) return salir('Tu acceso ya no vale (' + err.message + '). Pide al administrador un enlace nuevo.');
+      est.textContent = 'No se pudo comprobar: ' + (err.message || err);
+    }
   }
 
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.cal) { S.cal = null; pintarCal(); $('#bCal').focus(); } });
 
   // Refresco automático cada 2 minutos mientras se mira el día en curso
   // (no mientras se escribe una nota o una búsqueda, ni con el visor de adjuntos o el calendario abiertos)
-  setInterval(() => { if (!document.hidden && S.vista !== 'config' && !S.guardando && !S.cal && !document.querySelector('.visor') && !(document.activeElement && /^(incNota|fBuscar|fBuscarL|fBuscarJ)$/.test(document.activeElement.id)) && conectado() && G.periodo().includes(hoy())) cargar(false, true); }, 120000);
-  ruta(); cargar(false);
+  setInterval(() => { if (!document.hidden && S.vista === 'panel' && !S.guardando && !S.cal && !document.querySelector('.visor') && !(document.activeElement && /^(incNota|fBuscar|fBuscarL|fBuscarJ)$/.test(document.activeElement.id)) && conectado() && G.periodo().includes(hoy())) cargar(false, true); }, 120000);
+  // Arranque. Un enlace de acceso (…#alta=CÓDIGO) sirve para entrar y se quita de la dirección (que no quede en el historial);
+  // si no, se comprueba el acceso guardado en este navegador antes de enseñar nada
+  let codigo = ''; { const m = location.hash.match(/[#&]alta=([^&]+)/); if (m) { codigo = decodeURIComponent(m[1]); history.replaceState(null, '', location.pathname + location.search + '#panel'); } }
+  ruta();
+  const nuevo = codigo && G.leerCodigo(codigo);
+  if (nuevo) entrar(nuevo);
+  else if (codigo) { S.accMsg = 'El enlace de acceso no es válido: cópialo entero.'; render(); }
+  else if (S.acc && !S.cfg.demo) entrar(S.acc);
+  else cargar(false);
 })();

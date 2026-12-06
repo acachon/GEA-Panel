@@ -1176,16 +1176,17 @@
 
   /* ---------- Configuración ---------- */
   function config() {
-    const c = S().cfg;
-    return '<form class="card cfg" id="formCfg" autocomplete="off"><h2>Conexión con el Registro central</h2>'
-      + '<label>Dirección del servicio<input type="text" id="cUrl" inputmode="url" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(c.url) + '"></label>'
-      + '<label>Clave de lectura<input type="password" id="cClave" autocomplete="new-password" spellcheck="false" placeholder="La CLAVE_LECTURA del servicio" value="' + esc(c.clave) + '"></label>'
-      + '<p class="sub" style="margin:0">La dirección y la clave se guardan solo en este navegador. No están en el código del panel.</p>'
-      + '<label>Usuario <span class="sub" style="font-weight:600">(firma los comentarios de seguimiento de las incidencias)</span><input type="text" id="cUsuario" maxlength="40" autocomplete="name" placeholder="Admin" value="' + esc(G.usuario()) + '"></label>'
+    const c = S().cfg, a = S().acc;
+    // Acceso: quién está dentro (lo dice el servicio según su token; no se escribe aquí). Firma el seguimiento de las incidencias.
+    const acceso = c.demo ? '<p class="sub" style="margin:0">Modo demostración: datos de ejemplo, sin conexión con el Registro central.</p>'
+      : '<dl class="accdl"><dt>Empresa</dt><dd>' + esc(a.empresa) + '</dd><dt>Nombre</dt><dd>' + esc(a.nombre) + '</dd><dt>Rol</dt><dd>' + esc(G.ROL_TXT[a.rol] || a.rol) + '</dd></dl>'
+        + '<p class="sub" style="margin:0">Tu acceso es personal y se guarda solo en este navegador. Con «Salir» se borra de aquí.</p>'
+        + '<div class="barra"><button class="btn" type="button" id="bProbar">Comprobar acceso</button><button class="btn" type="button" id="bSalir">Salir</button></div>';
+    return '<form class="card cfg" id="formCfg" autocomplete="off"><h2>Acceso</h2>' + acceso
       + '<h2 style="margin-top:6px">Reglas de jornada</h2><div class="barra"><label>Horas para contar jornal<input type="number" id="cJornal" min="1" max="12" step="0.5" value="' + esc(c.jornalH) + '"></label><label>Hora de inicio<input type="time" id="cIni" value="' + esc(c.iniHora || '08:00') + '"></label><label>Retraso a partir de (min)<input type="number" id="cRetraso" min="0" max="240" step="5" value="' + esc(c.retrasoMin != null ? c.retrasoMin : 30) + '"></label><label>Hora de fin (extra desde)<input type="time" id="cFin" value="' + esc(c.finHora) + '"></label></div>'
       + '<label class="chk"><input type="checkbox" id="cPrueba"' + (c.prueba ? ' checked' : '') + '> Incluir filas marcadas como «Datos de prueba»</label>'
       + '<label class="chk"><input type="checkbox" id="cDemo"' + (c.demo ? ' checked' : '') + '> Modo demostración (datos de ejemplo, sin conexión)</label>'
-      + '<div class="barra"><button class="btn pri" type="submit">Guardar</button><button class="btn" type="button" id="bProbar">Probar conexión</button></div><div id="cEstado" class="sub" role="status"></div></form>';
+      + '<div class="barra"><button class="btn pri" type="submit">Guardar</button></div><div id="cEstado" class="sub" role="status"></div></form>';
   }
 
   G.vistas = {
