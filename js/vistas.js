@@ -950,11 +950,17 @@
     G.destruirMapa();
     if (el.closest('details:not([open])')) return; // sección «Mapa» plegada: se pinta al desplegarla
     const D = S().data, l = G.labFiltradas(), sels = G.labSeleccionadas(), enSel = new Set(sels.map(a => a.id));
-    const linea = a => (D.pts.get(a.id) || []).map(p => [p.lat, p.lon]);
+    // Recorrido de una labor: su posición de inicio (la que guarda la propia labor) y después sus puntos GPS, por hora.
+    // Así, una labor corta, sin puntos de recorrido, también sale en el mapa (en su punto de inicio), como en la App.
+    const linea = a => {
+      const l = (D.pts.get(a.id) || []).slice();
+      if (a.lat != null && a.lon != null) l.push({ t: a.t, lat: a.lat, lon: a.lon });
+      return l.sort((x, y) => x.t - y.t).map(p => [p.lat, p.lon]);
+    };
     // Ver todo: los recorridos de todas las labores listadas. Polígono: elige las del listado con algún punto de su recorrido dentro (total o parcialmente)
     const m = mapaBase(el, { rueda: false, titTodo: 'Ver en el mapa todo lo listado', puntos: () => G.labFiltradas().flatMap(linea),
       seleccion: () => sels.flatMap(linea),
-      lazo:poli => { const ids = G.labFiltradas().filter(a => (S().data.pts.get(a.id) || []).some(p => dentro([p.lat, p.lon], poli))).map(a => a.id); if (ids.length) { S().labSels = ids; S().labAncla = null; G.render(); } return ids.length; } });
+      lazo:poli => { const ids = G.labFiltradas().filter(a => linea(a).some(p => dentro(p, poli))).map(a => a.id); if (ids.length) { S().labSels = ids; S().labAncla = null; G.render(); } return ids.length; } });
     // Recorrido / Área (los mismos botones que en el mapa general): el recorrido son las líneas GPS con su inicio y fin;
     // el área, el polígono más pequeño que contiene los puntos de cada labor. Se puede ver uno, otro o ambos.
     const lin = L.layerGroup(), pol = L.layerGroup(), ini = L.layerGroup(); // ini: inicio de las elegidas (se oculta con solo «Área»)
@@ -989,7 +995,7 @@
     const cel = v => { let t = String(v == null ? '' : v); if (/^[=+\-@]/.test(t) && !/^-?\d/.test(t)) t = "'" + t; return /[";\r\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
     const dec = (n, d) => n == null ? '' : Number(n).toFixed(d).replace('.', ',');
     const cab = ['Nº', 'Fecha', 'Inicio', 'Fin', 'Operario', 'Labor', 'Estado', 'Tiempo trabajado (min)', 'Tiempo trabajado', 'Pausas (min)', 'Distancia (km)', 'Superficie (ha)', 'Puntos GPS', 'Duración exacta', 'Ver inicio en mapa'];
-    const filas = l.map(a => { const pt = (D.pts.get(a.id) || [])[0];
+    const filas = l.map(a => { const pt = a.lat != null && a.lon != null ? { lat: a.lat, lon: a.lon } : (D.pts.get(a.id) || [])[0];
       return [todas.indexOf(a) + 1, a.dia.split('-').reverse().join('/'), G.hhmm(a.t), G.hhmm(a.fin), a.nombre, a.L.n, a.estado, Math.round(a.trab), G.fmtMin(a.trab), Math.round(a.pausa || 0), dec(a.km || 0, 3), dec(a.ha || 0, 4),
         (D.pts.get(a.id) || []).length, a.exacta ? 'Sí' : 'No (estimada con el GPS)', pt ? 'https://maps.google.com/?q=' + pt.lat + ',' + pt.lon : '']; });
     const txt = '﻿' + [cab].concat(filas).map(f => f.map(cel).join(';')).join('\r\n');
